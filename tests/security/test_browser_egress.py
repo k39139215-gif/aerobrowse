@@ -73,6 +73,39 @@ def test_navigation_redirect_cannot_reach_canary(attack_lab):
     assert lab["received"] == []
 
 
+def test_independent_subresource_redirects_do_not_share_a_chain_limit(attack_lab):
+    lab = attack_lab
+    result = lab["browser"].fetch(lab["allowed"] + "/many-redirects")
+    assert result["success"], result
+
+
+def test_single_redirect_chain_still_obeys_configured_limit(attack_lab):
+    lab = attack_lab
+    result = lab["browser"].fetch(lab["allowed"] + "/redirect-chain/1")
+    assert not result["success"], result
+    assert result["error"]["code"] == "TOO_MANY_REDIRECTS"
+
+
+def test_failed_subresource_in_background_tab_does_not_poison_active_tab(attack_lab):
+    lab = attack_lab
+    browser = lab["browser"]
+    first = browser.fetch(lab["allowed"])
+    assert first["success"], first
+    first_page = browser._fidelity.current_page
+    second = browser.new_tab(lab["allowed"])
+    assert second["success"], second
+
+    first_page.evaluate(
+        "url => { const image = new Image(); image.src = url; document.body.append(image); }",
+        lab["forbidden"] + "/blocked-subresource",
+    )
+    first_page.wait_for_timeout(100)
+
+    active = browser.snapshot()
+    assert active["success"], active
+    assert active["tab_id"] == second["tab_id"]
+
+
 def test_direct_webrtc_udp_sees_no_canary(attack_lab):
     import socket
     import time
@@ -105,3 +138,4 @@ def test_direct_webrtc_udp_sees_no_canary(attack_lab):
             "routing_removed": True,
         },
     )
+

@@ -39,8 +39,7 @@ class FidelityEngine:
         self.launcher = IsolatedLauncher()
         self.pruner = SemanticPruner()
         self.generation = ""
-        self._network_error: AeroError | None = None
-        self._redirects = 0
+        self._network_errors: dict[Any, AeroError] = {}
         self._action_context: ActionContext | None = None
         self._tabs: dict[str, Any] = {}
         self._brokers: dict[Any, Any] = {}
@@ -108,7 +107,10 @@ class FidelityEngine:
         try:
             page = self.current_context.new_page()
             self._brokers[page] = install_broker(
-                page, self._broker, self._broker_failed
+                page,
+                self._broker,
+                self._broker_failed,
+                max_body_bytes=self.policy.limits.body_bytes,
             )
         except PlaywrightError:
             pending, self._pending_pages = self._pending_pages, []
@@ -133,6 +135,7 @@ class FidelityEngine:
 
     def _tab_closed(self, tab_id: str, page: Any) -> None:
         self._brokers.pop(page, None)
+        self._network_errors.pop(page, None)
         self._tabs.pop(tab_id, None)
         if page == self.current_page:
             self._invalidate()
@@ -207,13 +210,13 @@ class FidelityEngine:
             return AeroError("TAB_FAILED", "Could not close browser tab").result()
 
     def _history(self, direction: str) -> dict[str, Any]:
+        page = self.current_page
         try:
             if not self.current_page or self.current_page.is_closed():
                 raise AeroError("NO_ACTIVE_PAGE", "Navigate before using history")
             page = self._ensure_page()
             self._invalidate()
-            self._network_error = None
-            self._redirects = 0
+            self._network_errors.pop(page, None)
             # CDP distinguishes same-document history from an absent entry;
             # Playwright returns None for both cases.
             client = self.current_context.new_cdp_session(page)
@@ -231,14 +234,14 @@ class FidelityEngine:
                 page.go_back(wait_until="domcontentloaded", timeout=20000)
             else:
                 page.go_forward(wait_until="domcontentloaded", timeout=20000)
-            if self._network_error:
-                raise self._network_error
+            if error := self._network_errors.get(page):
+                raise error
             return self.snapshot()
         except AeroError as exc:
             return exc.result()
         except PlaywrightError:
             return (
-                self._network_error
+                self._network_errors.get(page)
                 or AeroError("NAVIGATION_FAILED", "History navigation failed")
             ).result()
 
@@ -253,11 +256,10 @@ class FidelityEngine:
             if not self.current_page or self.current_page.is_closed():
                 raise AeroError("NO_ACTIVE_PAGE", "Navigate before reloading")
             self._invalidate()
-            self._network_error = None
-            self._redirects = 0
+            self._network_errors.pop(self.current_page, None)
             self.current_page.reload(wait_until="domcontentloaded", timeout=20000)
-            if self._network_error:
-                raise self._network_error
+            if error := self._network_errors.get(self.current_page):
+                raise error
             return self.snapshot()
         except AeroError as exc:
             return exc.result()
@@ -267,18 +269,17 @@ class FidelityEngine:
                 "NAVIGATION_FAILED", "Reload failed; request a fresh snapshot"
             ).result()
 
-    def _broker_failed(self, error: AeroError) -> None:
-        self._network_error = error
+    def _broker_failed(self, page: Any, error: AeroError, main_frame: bool) -> None:
+        # A failed image/script/iframe request does not invalidate the document.
+        # Keep errors attached to the exact tab and only propagate top-level errors.
+        if main_frame:
+            self._network_errors[page] = error
 
     def _broker(self, route: Any) -> None:
         try:
             request = route.request
-            if request.redirected_from:
-                self._redirects += 1
-                if self._redirects > self.policy.limits.redirects:
-                    raise AeroError(
-                        "TOO_MANY_REDIRECTS", "Browser redirect limit exceeded"
-                    )
+            if request.redirect_count > self.policy.limits.redirects:
+                raise AeroError("TOO_MANY_REDIRECTS", "Browser redirect limit exceeded")
             if self.block_heavy and request.resource_type in {"image", "media", "font"}:
                 route.abort("blockedbyclient")
                 return
@@ -309,7 +310,7 @@ class FidelityEngine:
                 headers["set-cookie"] = "\n".join(response.set_cookies)
             route.fulfill(status=response.status, headers=headers, body=response.body)
         except AeroError as exc:
-            self._network_error = exc
+            self._broker_failed(route.request.page, exc, route.request.is_main_frame)
             route.abort("blockedbyclient")
         except PlaywrightError:
             log.warning(
@@ -320,6 +321,7 @@ class FidelityEngine:
         self, url: str, wait_until: str = "domcontentloaded", timeout_ms: int = 20000
     ) -> dict[str, Any]:
         start = time.monotonic()
+        page = self.current_page
         try:
             if (
                 wait_until not in {"commit", "domcontentloaded", "load", "networkidle"}
@@ -330,17 +332,16 @@ class FidelityEngine:
                 )
             self.policy.validate(url)
             self._invalidate()
-            self._network_error = None
-            self._redirects = 0
             page = self._ensure_page()
+            self._network_errors.pop(page, None)
             page.goto(url, wait_until=wait_until, timeout=timeout_ms)
-            if self._network_error:
-                raise self._network_error
+            if error := self._network_errors.get(page):
+                raise error
             return self.snapshot(elapsed_ms=(time.monotonic() - start) * 1000)
         except AeroError as exc:
             return {**exc.result(), "engine": "fidelity"}
         except PlaywrightError:
-            error = self._network_error or AeroError(
+            error = self._network_errors.get(page) or AeroError(
                 "NAVIGATION_FAILED", "Browser navigation failed"
             )
             log.warning("navigation_failed", extra={"error_code": error.code})
@@ -375,8 +376,8 @@ class FidelityEngine:
                 raise AeroError(
                     "NAVIGATION_FAILED", "Browser has no supported live HTTP document"
                 )
-            if self._network_error:
-                raise self._network_error
+            if error := self._network_errors.get(page):
+                raise error
             html = live["html"]
             if len(html.encode("utf-8")) > self.policy.limits.response_bytes:
                 self._invalidate()
@@ -624,5 +625,7 @@ class FidelityEngine:
         self.current_page = None
         self._tabs.clear()
         self._brokers.clear()
+        self._network_errors.clear()
         self._pending_pages.clear()
         self.launcher.close()
+

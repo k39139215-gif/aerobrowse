@@ -1,5 +1,6 @@
 """Real host canaries. Only fixture address .1 is allowlisted; .2 must see no traffic."""
 
+import base64
 import json
 import socket
 import threading
@@ -52,10 +53,52 @@ def attack_lab(monkeypatch):
 
     class Fixture(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path.startswith("/redirect"):
+            if self.path == "/redirect":
                 self.send_response(302)
                 self.send_header("Location", forbidden + "/redirect-canary")
                 self.end_headers()
+                return
+            if self.path == "/many-redirects":
+                images = "".join(f"<img src='/hop/{index}'>" for index in range(6))
+                body = f"<html><body>{images}</body></html>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/hop/"):
+                self.send_response(302)
+                self.send_header("Location", "/hop-final")
+                self.end_headers()
+                return
+            if self.path == "/redirect-chain/1":
+                self.send_response(302)
+                self.send_header("Location", "/redirect-chain/2")
+                self.end_headers()
+                return
+            if self.path.startswith("/redirect-chain/"):
+                hop = int(self.path.rsplit("/", 1)[1])
+                if hop < 7:
+                    self.send_response(302)
+                    self.send_header("Location", f"/redirect-chain/{hop + 1}")
+                    self.end_headers()
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(
+                    b"<html><body><h1>Redirect chain target</h1></body></html>"
+                )
+                return
+            if self.path == "/hop-final":
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.end_headers()
+                self.wfile.write(
+                    base64.b64decode(
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+                    )
+                )
                 return
             self.send_response(200)
             self.send_header("Content-Type", "text/html")
@@ -106,3 +149,4 @@ def save_receipt(name, evidence):
     destination = root / (name + ".json")
     # Test evidence includes only controlled fixture addresses, no user data.
     destination.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+
