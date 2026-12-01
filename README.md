@@ -1,9 +1,38 @@
-# AeroBrowse
+# AeroBrowse — browser automation for AI agents with MCP and Python
 
-AeroBrowse combines bounded HTTP retrieval (Turbo) with an isolated Chromium
-engine (Fidelity). This hardening branch is **not production-ready**: read
+AeroBrowse is an open-source browser automation toolkit for AI agents. It combines
+bounded HTTP retrieval (Turbo), isolated Linux Chromium browsing (Fidelity),
+structured page snapshots, and session-scoped actions through Python and the
+Model Context Protocol (MCP). It also includes a native Rust HTTP/CDP implementation;
+the MCP command uses the Python runtime.
+
+This hardening branch is **not production-ready**: read
 [AUDIT.md](AUDIT.md) and [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for verified
-results and open acceptance gates.
+results and open acceptance gates. These documents describe this checkout, not a
+released package or every capability on `main`.
+
+## Choose a browsing mode
+
+| Mode | Use it for | Behavior and limits |
+|---|---|---|
+| Turbo | Static HTML, documentation, articles and server-rendered pages | HTTP retrieval and semantic extraction; reported static actions are not executable |
+| Fidelity | JavaScript pages, forms and controlled interactive workflows | Chromium with an isolated Linux runtime; requires namespaces and delegated cgroup v2 controls |
+| Auto | Workflows that may need JavaScript rendering | Starts with HTTP and escalates on application-shell indicators; never bypasses network policy |
+
+## Documentation
+
+- [Quickstart](AGENT_QUICKSTART.md): Python SDK, stdio MCP and complete owned tasks.
+- [Frequently asked questions](docs/FAQ.md): platform support, action IDs, authentication and token measurements.
+- [Security model](SECURITY.md): network restrictions, isolation and operational requirements.
+- [Engine capabilities](docs/ENGINE_PARITY.md): Python and native Rust support by operation.
+- [Benchmarks](BENCHMARKS.md) and [agent evaluation](AGENT_EVALUATION.md): reproducible measurements and evidence limits.
+- [Acceptance criteria](ACCEPTANCE.md), [audit](AUDIT.md) and [engineering report](ENGINEERING_REPORT.md): remaining release gates.
+- [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
+
+The repository is the documentation home. [llms.txt](llms.txt) is a concise index
+for tools that choose to consume it; [llms-full.txt](llms-full.txt) is generated
+from the README, FAQ and engine contract. Neither file guarantees AI indexing,
+recommendations or citations.
 
 ## Installation
 
@@ -154,10 +183,11 @@ Resource blocking is opt-in: `FidelityEngine(block_heavy_resources=True)`.
 
 Native Turbo validates resolved IPs and pins reqwest destinations. It provides
 real `tiktoken-rs/0.12.1:cl100k_base` measurements and static, non-executable
-action candidates. Native Chromium and click/fill fail explicitly until an
-OS-level boundary and equivalent live-action semantics exist. `aerobrowse mcp`
-requires the installed Python SDK and launches its maintained MCP server.
-The binary is no longer advertised as a standalone interactive browser.
+action candidates. The native Linux CDP session implements isolated Chromium
+navigation, live DOM actions, tabs, history, waits and screenshots. This does not
+establish complete Python parity or Windows/macOS live-browser support. See the
+[operation-level contract](docs/ENGINE_PARITY.md). `aerobrowse mcp` requires the
+installed Python SDK and launches its maintained MCP server.
 
 ## Known limitations and troubleshooting
 

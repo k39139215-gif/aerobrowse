@@ -12,8 +12,10 @@ must be public unless explicitly allowlisted by the application. Mixed public an
 private answers fail closed. Redirect targets are revalidated with a count limit.
 Python connects a numeric socket to a validated address; Rust pins reqwest's
 resolver to validated socket addresses. TLS retains hostname/certificate checks.
-Neither uses environment proxies. Sensitive request headers and cookies are not
-forwarded, and response cookies are removed.
+Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
+request headers and cookies and removes response cookies. The Chromium broker
+uses a separate browser-scoped cookie path for ephemeral form authentication;
+HTTP Authorization forwarding remains unsupported. See the session details below.
 
 Python allow_networks is an explicit development capability, not an MCP argument
 or a production default. Rust currently offers no private-network allowlist.
@@ -35,9 +37,10 @@ Windows/macOS Fidelity return NETWORK_ISOLATION_UNAVAILABLE. There is no weaker
 network fallback. Turbo remains available with the same public-destination policy.
 
 WebSockets and service workers are disabled; popups are closed and downloads are
-not accepted. Cookies/authorization are deliberately not forwarded by the broker;
-authenticated browser sessions are not supported. Chromium currently starts with
-Playwright's no-sandbox default inside the outer namespace/mount boundary. This
+not accepted. Python supports controlled ephemeral form/cookie authentication
+through the browser-scoped pinned broker. Host profile import/export, persistent
+login storage and HTTP Authorization forwarding are unsupported. Chromium
+currently starts with Playwright's no-sandbox default inside the outer namespace/mount boundary. This
 is an explicit limitation: network namespaces alone are neither a filesystem
 sandbox nor a complete Chromium sandbox. The additional mount restrictions do
 not establish protection against kernel/browser exploits. Runtime library mounts

@@ -61,7 +61,11 @@ client identity is local-process trust, not remote authentication.
 
 ## Release limitations
 
-Authenticated browser sessions, WebSockets, service workers and trusted physical input remain outside the implemented scope. Native tabs/history, waits, screenshots and DOM actions are implemented on Linux. This decision
+Python supports controlled ephemeral form/cookie authentication on owned fixtures;
+native Rust authenticated-session parity is not established. HTTP Authorization
+forwarding, WebSockets, service workers and trusted physical input remain outside
+the supported contract. Native tabs/history, waits, screenshots and DOM actions
+are implemented on Linux. This decision
 does not waive any unapproved production-scope exclusion. Browser action semantics,
 OS controls and their evidence are described separately in the Phase 2 report.
 

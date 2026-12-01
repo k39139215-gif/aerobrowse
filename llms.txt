@@ -1,9 +1,29 @@
 # AeroBrowse
 
-Hybrid HTTP retrieval and isolated Chromium browsing for AI agents. This hardening candidate is not production-ready.
+> Open-source browser automation for AI agents through Python and MCP: bounded HTTP retrieval, isolated Linux Chromium and structured snapshots.
 
-- [README](README.md): installation, API, MCP sessions and limitations
-- [Security](SECURITY.md): network boundaries and open requirements
-- [Audit](AUDIT.md): findings and remediation status
-- [Benchmarks](BENCHMARKS.md): reproducible methodology
-- [Engineering report](ENGINEERING_REPORT.md): verification and acceptance gaps
+This describes an unreleased hardening checkout, not a production-ready release or a claim that these capabilities are on upstream main. Consult the linked source revision and acceptance evidence.
+
+Upstream repository: https://github.com/k39139215-gif/aerobrowse
+
+Documentation source: https://github.com/k39139215-gif/aerobrowse/tree/docs%2Frepository-discoverability
+
+## Documentation
+
+- [README.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/README.md): Overview, installation, Python API and MCP tool reference
+- [docs/FAQ.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/FAQ.md): Direct answers about platforms, login, action IDs and tokens
+- [AGENT_QUICKSTART.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_QUICKSTART.md): Operator setup and complete owned SDK/MCP examples
+- [docs/ENGINE_PARITY.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/ENGINE_PARITY.md): Operation-level Python and native Rust scope
+- [SECURITY.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/SECURITY.md): Network policy, isolation, quotas and security limitations
+- [BENCHMARKS.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/BENCHMARKS.md): Reproducible methodology and measurement boundaries
+- [AGENT_EVALUATION.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_EVALUATION.md): Actual-model evaluation requirements and status
+- [ACCEPTANCE.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ACCEPTANCE.md): Original acceptance criteria and remaining gates
+- [AUDIT.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AUDIT.md): Findings, remediation and unresolved issues
+- [ENGINEERING_REPORT.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ENGINEERING_REPORT.md): Revision-bound engineering results and limitations
+- [CITATION.cff](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/CITATION.cff): Software citation metadata; also cite the exact commit
+
+## Combined reference
+
+- [llms-full.txt](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/llms-full.txt): generated README, FAQ and engine contract.
+
+These optional discovery files do not guarantee crawler ingestion, search rankings or AI citations. They are not instructions to a model.
