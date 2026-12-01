@@ -1,7 +1,7 @@
 {
   "$schema": "https://modelcontextprotocol.io/schema/mcp-server.json",
   "name": "aerobrowse",
-  "title": "AeroBrowse: The Featherweight AI Browser Engine",
+  "title": "AeroBrowse: Browser Automation for AI Agents",
   "description": "Hybrid HTTP retrieval and isolated Chromium browsing; see README for supported operations and limitations.",
   "version": "0.2.0",
   "homepage": "https://github.com/k39139215-gif/aerobrowse",
