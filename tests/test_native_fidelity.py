@@ -278,4 +278,3 @@ def test_native_tabs_history_and_discovery_wait(native, native_site):
     assert (
         native.call("switch_tab", tab_id="foreign")["error"]["code"] == "TAB_NOT_FOUND"
     )
-

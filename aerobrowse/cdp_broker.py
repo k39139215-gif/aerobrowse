@@ -153,7 +153,9 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
         )
         try:
             network_id = event.get("networkId")
-            redirects = redirect_counts.get(network_id, 0)
+            redirects = (
+                redirect_counts.get(network_id, 0) if isinstance(network_id, str) else 0
+            )
             broker(
                 Route(
                     session,
@@ -200,4 +202,3 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
         },
     )
     return session
-

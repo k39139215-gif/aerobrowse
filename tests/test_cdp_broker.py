@@ -1,9 +1,12 @@
 """Bounded decoding for intercepted Chromium request bodies."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from aerobrowse.cdp_broker import Request
 from aerobrowse.errors import AeroError
+from aerobrowse.fidelity import _redirect_count
 
 
 def request_for(*, entries=None, post_data=None, max_body_bytes=4):
@@ -89,3 +92,21 @@ def test_text_request_body_limit_uses_encoded_bytes(post_data):
         request_for(post_data=post_data)
     assert error.value.code == "REQUEST_TOO_LARGE"
 
+
+def test_redirect_count_supports_playwright_redirected_from_chain():
+    first = SimpleNamespace(redirected_from=None)
+    second = SimpleNamespace(redirected_from=first)
+    latest = SimpleNamespace(redirected_from=second)
+    assert _redirect_count(latest, limit=5) == 2
+
+
+def test_redirect_count_stops_at_limit_for_long_playwright_chain():
+    request = SimpleNamespace(redirected_from=None)
+    for _ in range(50):
+        request = SimpleNamespace(redirected_from=request)
+    assert _redirect_count(request, limit=3) == 4
+
+
+def test_redirect_count_preserves_broker_adapter_counter():
+    request = SimpleNamespace(redirect_count=2, redirected_from=object())
+    assert _redirect_count(request, limit=5) == 2

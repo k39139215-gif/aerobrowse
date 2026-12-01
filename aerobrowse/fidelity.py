@@ -21,6 +21,24 @@ from aerobrowse.tokens import measure_output
 log = logging.getLogger(__name__)
 
 
+def _redirect_count(request: Any, limit: int) -> int:
+    """Count adapter or Playwright redirects with bounded traversal."""
+    count = getattr(request, "redirect_count", None)
+    if isinstance(count, int) and not isinstance(count, bool):
+        return count
+
+    count = 0
+    seen = {id(request)}
+    previous = getattr(request, "redirected_from", None)
+    while previous is not None and id(previous) not in seen:
+        seen.add(id(previous))
+        count += 1
+        if count > limit:
+            break
+        previous = getattr(previous, "redirected_from", None)
+    return count
+
+
 class FidelityEngine:
     def __init__(
         self,
@@ -278,7 +296,10 @@ class FidelityEngine:
     def _broker(self, route: Any) -> None:
         try:
             request = route.request
-            if request.redirect_count > self.policy.limits.redirects:
+            if (
+                _redirect_count(request, self.policy.limits.redirects)
+                > self.policy.limits.redirects
+            ):
                 raise AeroError("TOO_MANY_REDIRECTS", "Browser redirect limit exceeded")
             if self.block_heavy and request.resource_type in {"image", "media", "font"}:
                 route.abort("blockedbyclient")
@@ -628,4 +649,3 @@ class FidelityEngine:
         self._network_errors.clear()
         self._pending_pages.clear()
         self.launcher.close()
-

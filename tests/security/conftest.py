@@ -149,4 +149,3 @@ def save_receipt(name, evidence):
     destination = root / (name + ".json")
     # Test evidence includes only controlled fixture addresses, no user data.
     destination.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-

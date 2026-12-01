@@ -138,4 +138,3 @@ def test_direct_webrtc_udp_sees_no_canary(attack_lab):
             "routing_removed": True,
         },
     )
-
