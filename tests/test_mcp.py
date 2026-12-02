@@ -2,7 +2,7 @@ import asyncio
 
 from fastmcp import Client
 
-from aerobrowse.mcp_server import mcp, sessions
+from types import SimpleNamespace`n`nfrom aerobrowse.mcp_server import browser_find_text, mcp, sessions
 
 
 def test_protocol_tools_and_cross_client_isolation():
@@ -49,5 +49,29 @@ def test_protocol_tools_and_cross_client_isolation():
             closed = await a.call_tool("browser_close", {"session_id": sid})
             assert closed.data["success"]
         await sessions.close_all()
+
+    asyncio.run(run())
+
+def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
+    async def fake_call(owner, session_id, operation, *args, **kwargs):
+        assert owner == "owner"
+        assert session_id == "s" * 32
+        assert operation == "snapshot"
+        return {"success": True, "markdown": "Start Straße; finish Straße."}
+
+    monkeypatch.setattr(sessions, "call", fake_call)
+
+    async def run():
+        result = await browser_find_text(
+            session_id="s" * 32,
+            query="STRASSE",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert result["success"]
+        assert len(result["matches"]) == 1
+        assert result["matches"][0]["position"] == 6
+        assert "Straße" in result["matches"][0]["snippet"]
+        assert result["truncated"] is True
 
     asyncio.run(run())
