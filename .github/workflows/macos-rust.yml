@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   rust-macos:
-    name: Rust checks (macos-14)
-    runs-on: macos-14
+    name: Rust checks (macos-latest)
+    runs-on: macos-latest
     timeout-minutes: 30
     defaults:
       run:
