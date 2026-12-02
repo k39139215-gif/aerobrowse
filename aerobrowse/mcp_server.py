@@ -6,12 +6,11 @@ import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
-from fastmcp import Context, FastMCP
-from pydantic import Field
-
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
+from fastmcp import Context, FastMCP
+from pydantic import Field
 
 
 def _operator_networks() -> tuple[str, ...]:
@@ -245,6 +244,7 @@ async def browser_reload(session_id: SessionID, ctx: Context) -> dict[str, Any]:
     """Reload the active tab and return fresh generation-scoped actions."""
     return await sessions.call(ctx.session_id, session_id, "reload")
 
+
 @mcp.tool()
 async def browser_find_text(
     session_id: SessionID,
@@ -285,7 +285,9 @@ async def browser_find_text(
         if index < 0:
             break
         end_index = index + len(needle)
-        original_start = original_offsets[index] if original_offsets is not None else index
+        original_start = (
+            original_offsets[index] if original_offsets is not None else index
+        )
         original_end = (
             original_offsets[end_index - 1] + 1
             if original_offsets is not None
@@ -309,6 +311,7 @@ async def browser_find_text(
         "truncated": len(matches) == max_results and haystack.find(needle, offset) >= 0,
     }
 
+
 @mcp.tool()
 async def browser_capabilities() -> dict[str, Any]:
     """Discover supported operations, bounds and recovery instructions before browsing."""
@@ -325,10 +328,9 @@ async def browser_close(session_id: SessionID, ctx: Context) -> dict[str, Any]:
 
 
 async def _run_bounded_stdio() -> None:
+    from aerobrowse.mcp_transport import bounded_stdio_server
     from fastmcp.server.context import reset_transport, set_transport
     from mcp.server.lowlevel import NotificationOptions
-
-    from aerobrowse.mcp_transport import bounded_stdio_server
 
     token = set_transport("stdio")
     try:
