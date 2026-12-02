@@ -245,6 +245,51 @@ async def browser_reload(session_id: SessionID, ctx: Context) -> dict[str, Any]:
     """Reload the active tab and return fresh generation-scoped actions."""
     return await sessions.call(ctx.session_id, session_id, "reload")
 
+@mcp.tool()
+async def browser_find_text(
+    session_id: SessionID,
+    query: Annotated[str, Field(min_length=1, max_length=512)],
+    ctx: Context,
+    case_sensitive: bool = False,
+    max_results: Annotated[int, Field(ge=1, le=20)] = 5,
+) -> dict[str, Any]:
+    """Find bounded text matches in the current snapshot without changing page state."""
+    result = await sessions.call(ctx.session_id, session_id, "snapshot")
+    if not result.get("success"):
+        return result
+    markdown = result.get("markdown")
+    if not isinstance(markdown, str):
+        return {
+            "success": False,
+            "session_id": session_id,
+            "error": {
+                "code": "SNAPSHOT_CONTENT_UNAVAILABLE",
+                "message": "The active page has no searchable text snapshot",
+            },
+        }
+    haystack = markdown if case_sensitive else markdown.casefold()
+    needle = query if case_sensitive else query.casefold()
+    matches: list[dict[str, Any]] = []
+    offset = 0
+    while len(matches) < max_results:
+        index = haystack.find(needle, offset)
+        if index < 0:
+            break
+        matches.append(
+            {
+                "position": index,
+                "snippet": markdown[max(0, index - 80) : min(len(markdown), index + len(query) + 80)],
+            }
+        )
+        offset = index + max(1, len(needle))
+    return {
+        "success": True,
+        "session_id": session_id,
+        "query": query,
+        "case_sensitive": case_sensitive,
+        "matches": matches,
+        "truncated": len(matches) == max_results and haystack.find(needle, offset) >= 0,
+    }
 
 @mcp.tool()
 async def browser_capabilities() -> dict[str, Any]:
