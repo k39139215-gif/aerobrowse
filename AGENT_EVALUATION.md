@@ -1,6 +1,6 @@
-# Agent evaluation
+# Optional AI-agent evaluation
 
-Actual LLM-driven evaluation: **NOT_RUN**. Missing OPENAI_API_KEY and
+Model-driven evaluation: **NOT RUN**. Missing OPENAI_API_KEY and
 AEROBROWSE_EVAL_MODEL in this environment. No agent task success rate is claimed.
 An opt-in GitHub Actions workflow at `.github/workflows/agent-evaluation.yml`
 can run the same harness on a disposable isolated Linux runner. Configure the
@@ -9,7 +9,7 @@ repository secret `OPENAI_API_KEY` and repository variable
 produce an explicit NOT_RUN receipt; the workflow does not print or artifact the
 credential. This setup does not itself constitute a completed model evaluation.
 The runnable harness is `python -m benchmarks.agent.run`; it invokes OpenAI
-chat/completions with explicit model, temperature 0 and bounded tool calls against
+chat/completions with explicit model, temperature 0 and size-limited tool calls against
 the actual AeroBrowse newline-stdio MCP server. No separate SDK is needed for
 model HTTP calls. Credentials are not inherited by browser workers.
 
@@ -59,4 +59,4 @@ Browser68 passes/0 skips;kernel38 passes/2 Windows-only skips;all8 Python jobs
 206 passes/21 explained skips;strict Rust/dependency gates pass. Soak739 cycles
 in1801.544 seconds,zero observed orphan processes/permanent slots. All raw rows
 and81 tested implementation Git blobs verified. See ENGINEERING_REPORT.md for
-final before/after table,limits and remaining NOT_PRODUCTION_READY scope.
+final before/after table,limits and remaining project requirements.

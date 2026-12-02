@@ -1,38 +1,30 @@
-# AeroBrowse — browser automation for AI agents with MCP and Python
+# AeroBrowse: browser automation for AI agents
 
-AeroBrowse is an open-source browser automation toolkit for AI agents. It combines
-bounded HTTP retrieval (Turbo), isolated Linux Chromium browsing (Fidelity),
-structured page snapshots, and session-scoped actions through Python and the
-Model Context Protocol (MCP). It also includes a native Rust HTTP/CDP implementation;
-the MCP command uses the Python runtime.
+AeroBrowse is an open-source toolkit for developers building browser workflows with Python and MCP. Turbo retrieves and reads pages over HTTP. Fidelity opens an isolated Chromium browser on Linux for JavaScript pages and interactive tasks. Page snapshots include readable content and information about available controls. Selected HTTP and browser features are also available in Rust; the MCP server runs on Python.
 
-This hardening branch is **not production-ready**: read
-[AUDIT.md](AUDIT.md) and [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for verified
-results and open acceptance gates. These documents describe this checkout, not a
-released package or every capability on `main`.
+AeroBrowse is in active development. This repository includes source code, setup instructions, test results and known limits so engineers can decide how it fits their work.
 
-## Choose a browsing mode
+## Pick a browsing mode
 
 | Mode | Use it for | Behavior and limits |
 |---|---|---|
-| Turbo | Static HTML, documentation, articles and server-rendered pages | HTTP retrieval and semantic extraction; reported static actions are not executable |
-| Fidelity | JavaScript pages, forms and controlled interactive workflows | Chromium with an isolated Linux runtime; requires namespaces and delegated cgroup v2 controls |
-| Auto | Workflows that may need JavaScript rendering | Starts with HTTP and escalates on application-shell indicators; never bypasses network policy |
+| Turbo | Static HTML, documentation, articles and server-rendered pages | HTTP retrieval and semantic extraction; suggested controls are for reference; they cannot be clicked |
+| Fidelity | JavaScript pages, forms and controlled interactive workflows | Chromium with an isolated Linux runtime; requires Linux namespaces and operator-configured Linux resource controls (Linux resource group v2) resource controls |
+| Auto | Workflows that may need JavaScript rendering | Starts with HTTP and may switch to Chromium when page signals suggest it is needed; this choice may not fit every site |
 
 ## Documentation
 
-- [Quickstart](AGENT_QUICKSTART.md): Python SDK, stdio MCP and complete owned tasks.
+- [Quickstart](AGENT_QUICKSTART.md): Python SDK, stdio MCP and complete SDK and MCP examples.
 - [Frequently asked questions](docs/FAQ.md): platform support, action IDs, authentication and token measurements.
 - [Security model](SECURITY.md): network restrictions, isolation and operational requirements.
 - [Engine capabilities](docs/ENGINE_PARITY.md): Python and native Rust support by operation.
 - [Benchmarks](BENCHMARKS.md) and [agent evaluation](AGENT_EVALUATION.md): reproducible measurements and evidence limits.
-- [Acceptance criteria](ACCEPTANCE.md), [audit](AUDIT.md) and [engineering report](ENGINEERING_REPORT.md): remaining release gates.
+- [Acceptance criteria](ACCEPTANCE.md), [audit](AUDIT.md) and [engineering report](ENGINEERING_REPORT.md): findings, test evidence and remaining work.
 - [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
 
 The repository is the documentation home. [llms.txt](llms.txt) is a concise index
 for tools that choose to consume it; [llms-full.txt](llms-full.txt) is generated
-from the README, FAQ and engine contract. Neither file guarantees AI indexing,
-recommendations or citations.
+from the README, FAQ and engine contract. Search engines and AI tools choose whether to index or cite these optional files.
 
 ## Installation
 
@@ -58,7 +50,7 @@ launched with no network interfaces and host-brokered, validated HTTP requests.
 The public synchronous SDK, CLI and MCP runtime own supervised process workers.
 Low-level engine classes remain trusted internal embedding APIs. See [SECURITY.md](SECURITY.md).
 The CI browser job provisions namespace permissions on its disposable Ubuntu
-runner; production hosts must provision their own restricted execution environment.
+runner; each host must be prepared separately by its operator.
 
 ## Python API
 
@@ -79,15 +71,14 @@ and [AGENT_EVALUATION.md](AGENT_EVALUATION.md) for actual-model evaluation.
 
 Modes: `turbo` does not automatically escalate; `fidelity` requires Chromium; `auto` escalates
 sparse application roots and explicit JavaScript requirements. A network-policy
-error never triggers fallback. These are heuristics, not framework compatibility
-guarantees. Static action candidates have `executable: false`.
+error never triggers fallback. This choice uses page signals; it does not guarantee framework compatibility. Static action candidates have `executable: false`.
 
 `fetch(url, force_fidelity=False)`, `snapshot()`, `click(action_id, generation)`,
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
 `perform("check", action_id, bool, generation)`,
 `perform("press", action_id, key, generation)`, `scroll(x=0, y=600)`,
 `wait(action_id, generation, timeout_ms=5000)`, `screenshot()`, and `close()`
-are implemented in Python. Screenshots return bounded PNG bytes and can contain
+are implemented in Python. Screenshots return size-limited PNG bytes and can contain
 sensitive page content. Numeric IDs and arbitrary CSS selectors are not executable.
 
 When an action follows a Turbo fetch, AeroBrowse navigates Fidelity to the tracked
@@ -102,7 +93,7 @@ quality indicators and token/character measurements. `reduction_pct` now aliases
 separate. Default tokenizer: `tiktoken/cl100k_base`; alternative encodings:
 `SemanticPruner(tokenizer="o200k_base")` or `p50k_base`. Metrics record library
 version. Tokenizer failure is an explicit `TOKENIZER_ERROR`, never an estimate.
-No fixed token saving, RAM footprint or latency is promised.
+There is no fixed token saving, memory use or response-time promise.
 
 ## MCP setup and sessions
 
@@ -151,7 +142,7 @@ session IDs. Do not assume HTTP success from a returned dictionary: inspect
 retires the session and queues cleanup. Retiring resources still count against
 capacity; incomplete cleanup returns CLEANUP_PENDING. Owned process workers are
 forcibly retired on timeout, cancellation or crash; a replacement session loses
-its ephemeral browser login. See AGENT_QUICKSTART.md for recovery.
+its temporary browser login. See AGENT_QUICKSTART.md for recovery.
 
 ## Configuration and network restrictions
 
@@ -183,13 +174,13 @@ Resource blocking is opt-in: `FidelityEngine(block_heavy_resources=True)`.
 
 Native Turbo validates resolved IPs and pins reqwest destinations. It provides
 real `tiktoken-rs/0.12.1:cl100k_base` measurements and static, non-executable
-action candidates. The native Linux CDP session implements isolated Chromium
+action candidates. The native Linux Chrome DevTools Protocol session implements isolated Chromium
 navigation, live DOM actions, tabs, history, waits and screenshots. This does not
 establish complete Python parity or Windows/macOS live-browser support. See the
 [operation-level contract](docs/ENGINE_PARITY.md). `aerobrowse mcp` requires the
 installed Python SDK and launches its maintained MCP server.
 
-## Known limitations and troubleshooting
+## Current limits and common errors
 
 - Ephemeral form/cookie sessions, explicit tabs and history are tested on owned
   fixtures. Host profile import/export, HTTP Authorization, WebSockets, service
@@ -225,9 +216,9 @@ Linux browser tests are marked `browser`; deterministic fixtures are used rather
 than third-party sites. See [BENCHMARKS.md](BENCHMARKS.md), [SECURITY.md](SECURITY.md)
 and [CHANGELOG.md](CHANGELOG.md). MIT license.
 
-## Phase-two runtime contract
+## Runtime behavior and compatibility
 
-[PHASE2_AUDIT.md](PHASE2_AUDIT.md) tracks release blockers.
+[PHASE2_AUDIT.md](PHASE2_AUDIT.md) tracks remaining work.
 [COMPATIBILITY.md](COMPATIBILITY.md) describes real pinned framework fixtures and
 synthetic DOM action semantics. [docs/ENGINE_PARITY.md](docs/ENGINE_PARITY.md)
 selects Python as authoritative browser runtime; native Rust HTTP has a narrower
@@ -262,7 +253,7 @@ Operator-only `AEROBROWSE_ALLOW_NETWORKS` is an optional comma-separated strict
 CIDR allowlist for MCP development fixtures. Empty by default. Never enable broad
 private networks for production; this is not an untrusted tool argument.
 
-## Dynamic controls and operator metrics
+## Finding controls and local metrics
 
 `browser.wait(name="Save", role="button", timeout_ms=5000)` waits for an enabled,
 visible control by exact accessible name and optional role. The MCP equivalent is

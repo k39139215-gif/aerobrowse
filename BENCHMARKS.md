@@ -1,4 +1,4 @@
-# Benchmark methodology
+# How to measure performance and token counts
 
 Run `python -m benchmarks.controlled` from the repository root for an owned local
 HTTP fixture, five cold/warm samples per engine, two concurrent Turbo sessions,
@@ -12,7 +12,7 @@ engine, outcomes/errors, latency, actual tokenizer counts, quality indicators,
 CPU seconds, wall seconds and RSS samples. Inspect failures; do not average
 failed browser launches into successful navigation latency. Cold navigation is
 browser/engine initialization, not Python interpreter startup. Warm Turbo does
-not imply connection pooling: sockets are closed after each bounded operation.
+not imply connection pooling: sockets are closed after each size-limited operation.
 RSS is a sampled high-water mark, not a guaranteed absolute peak. The in-process
 local HTTP fixture and tokenizers contribute to measurements. Thread-based load
 measures SDK Turbo sessions, not a production multi-tenant MCP service.
@@ -91,7 +91,7 @@ worker, navigates, fills, clicks and closes it, verifying descendants and sessio
 slots are released on every iteration. Exclusive JSONL output preserves completed
 iterations if the run fails; the summary is created only after successful completion.
 The CI job runs this on a disposable Linux host. RSS observations alone do not
-prove unlimited-duration boundedness; the kernel quotas remain the hard boundary.
+prove unlimited-duration size-limitedness; the kernel quotas remain the hard boundary.
 
 Raw receipts contain their source commit, OS, Python, configuration, failures and
 limitations. Reruns need a new output filename; do not overwrite historical receipts.

@@ -1,15 +1,14 @@
 # AeroBrowse engineering report
 
-Release recommendation: **NOT_PRODUCTION_READY**. This report describes
-implementation `0450352ae6d1a6504e8827595f6fb854e71583c6`. Original baseline:
+This report describes code revision `0450352ae6d1a6504e8827595f6fb854e71583c6`. Original baseline:
 `44f3e73409d3f0c4e6e376f0c98198abd00ccc0f`.
 
-## Verified implementation
+## What the code does
 
-Python uses a public-only, DNS-pinned HTTP transport and an isolated Linux
+Python uses a public-only, connected to the validated address HTTP transport and an isolated Linux
 Chromium runtime. The host broker validates every destination and redirect;
 Chromium has a separate network namespace, private filesystem mounts, and no
-direct TCP/UDP egress. Required cgroups enforce resource budgets. Unsupported
+direct TCP/UDP outbound network access. Required Linux resource groups enforce resource budgets. Unsupported
 hosts fail closed. Namespace isolation does not establish protection against a
 Chromium/kernel escape or replace an independent security assessment.
 
@@ -21,14 +20,14 @@ by exact accessible name/optional role without activation. Keyboard editing uses
 synthetic events and checks target identity again after cancellable beforeinput.
 
 Owned MCP sessions use serialized process workers, explicit session IDs bound to
-the transport owner, bounded queues, deadlines, cancellation and cleanup. Public
+the transport owner, size-limited queues, deadlines, cancellation and cleanup. Public
 SDK workers use the same supervised runtime. Admission now reserves each declared
 session task/memory budget against its aggregate pool. Two 256-task sessions need
-an explicitly provisioned 512-task pool; production defaults were not raised.
+an explicitly provisioned 512-task pool; default settings were not raised.
 Aggregate PID/OOM events return a resource error and retire the affected worker.
 Separate SDK instances require an enclosing deployment quota.
 
-Extraction preserves bounded headings, lists, nested tables, explicit and inferred
+Extraction preserves size-limited headings, lists, nested tables, explicit and inferred
 header relationships, forms, embedded-content notices, language/direction and
 landmarks. Twelve owned fixtures grade 44 explicit requirements. This corpus is
 not a demonstration of general semantic recall or complete information retention.
@@ -36,20 +35,20 @@ Token counts use versioned real tokenizers and distinguish Markdown, complete
 canonical JSON, and character reduction. Three licensed vocabularies ship with
 upstream checksum verification; worker initialization needs no network or cache.
 
-Rust Turbo retains bounded pinned HTTP. Native Linux Fidelity now provides a
-persistent isolated Chromium CDP session with pinned request brokering, the shared
+Rust Turbo retains size-limited pinned HTTP. Native Linux Fidelity now provides a
+persistent isolated Chromium Chrome DevTools Protocol session with pinned request brokering, the shared
 Python/Rust action runtime, generation-validated click/fill/select/check/press,
 screenshot, exact-name waits, navigation history, tabs and reload. Rust MCP stays
-Python-authoritative for protocol/session parity. Windows/macOS native Fidelity
+Python-authoritative for protocol/session matching behavior. Windows/macOS native Fidelity
 fail closed; trusted physical events, uploads, WebSockets, service workers and
 Authorization remain unsupported.
 
-Local operator JSON/Prometheus APIs provide bounded operation/error/rate/latency
+Local operator JSON/Prometheus APIs provide size-limited operation/error/rate/latency
 and sampled-memory metrics. Request logs contain request/session IDs, engine,
 operation, duration and outcome. Inputs never become metric labels. This is not
 a public metrics endpoint, external aggregation service or exact peak-memory gauge.
 
-## Verification and measurements
+## Tests and measurements
 
 Full engineering run [46006851015](https://github.com/k39139215-gif/aerobrowse/actions/runs/46006851015)
 on head `0450352` succeeded across all 11 jobs: eight Python matrix jobs, Rust,
@@ -64,15 +63,15 @@ still depends on external security review and unresolved original scope requirem
 Focused Linux run [45880812905](https://github.com/k39139215-gif/aerobrowse/actions/runs/45880812905)
 is SUCCESS. All 92 tracked implementation/test/configuration Git blobs match
 PR merge tree `13cf4e086bf0fe11a8febae0e4e247d6e6f97a9d`. The source and
-receipt indexes are in `evidence/developer/`. These are self-collected receipts;
+receipt indexes are in `evidence/developer/`. These are project-collected receipts;
 no independent evidence custody or external assessment is claimed.
 
 | Metric | Before | After / current observation | Evidence |
 |---|---|---|---|
-| Security findings | Original confirmed network/action/session failures in AUDIT.md | Declared fixes have regression coverage; SonarCloud gate SUCCESS; earlier `8db91bf` analyzer inventory is historical; no independent assessment | run46006851015; analyzer receipts |
+| Security findings | Original confirmed network/action/session failures in AUDIT.md | Declared fixes have routbound network accession coverage; SonarCloud gate SUCCESS; earlier `8db91bf` analyzer inventory is historical; no independent assessment | run46006851015; analyzer receipts |
 | Python tests | Original 5 passed; previous full checkpoint 206 | Each of 8 Linux/Windows Python 3.11–3.14 jobs: 206 passed / 21 explained skips (227 total) | run46006851015; matrix XML under `evidence/native/full-0450352/browser-evidence/agent/ci-0530488/full/` |
 | Browser/runtime tests | Earlier checkpoint: 68 browser; 38 runtime passes | Python browser job: 83 tests, 0 failures, 7 expected skips; Python-only collection: 71 tests / 4 skips because native cases run in the separate Rust job; native Chromium/security: 10 passed / 0 skips; Linux runtime job: 42 tests / 2 Windows-only skips | `ci-browser.xml`, `python-tests.xml`, `ci-runtime-kernel.xml`; native run46006841440 |
-| Rust tests | 5 native units at prior checkpoint | 9 unit tests; formatting, strict Clippy, release build; native Linux CDP integration 10/10 pass; cargo audit reports an unmaintained dependency | run46006851015 and native run46006841440 |
+| Rust tests | 5 native units at prior checkpoint | 9 unit tests; formatting, strict Clippy, release build; native Linux Chrome DevTools Protocol integration 10/10 pass; cargo audit reports an unmaintained dependency | run46006851015 and native run46006841440 |
 | Warm Turbo latency | No comparable baseline | p50 3.521 ms; p95 3.870 ms; n=100 | Focused phase2/benchmark-linux.json |
 | Warm Fidelity latency | No comparable baseline | p50 29.042 ms; p95 33.832 ms; n=99 | Same raw operation receipt |
 | Peak RAM | No comparable baseline | Operation-run sampled tree maximum 1,476,448,256 bytes; shared-pool sample maximum 2,465,923,072 bytes; neither is exact peak | Separate operation/shared-load receipts |
@@ -90,7 +89,7 @@ cleanup; its 12 snapshots exclude navigation and the separate queue experiment.
 
 These tiny controlled fixtures establish neither production capacity/fairness nor
 before/after speedups. Memory receipts use different scopes and must not be added
-or treated as physical cgroup peaks. Benchmark dirty=true reflects generated
+or treated as physical Linux resource group peaks. Benchmark dirty=true reflects generated
 evidence files; compare tracked source Git blobs, not that flag alone.
 
 The Python matrix's 21 non-browser skips and Linux runtime suite's 2 Windows-only
@@ -102,16 +101,16 @@ explicit credentials/model are unavailable; scripted success is not a model resu
 
 Windows/macOS native Fidelity currently remains unsupported and fails closed.
 The Rust CI matrix builds/tests both targets and contains a platform-gated
-regression asserting launch returns NETWORK_ISOLATION_UNAVAILABLE without starting
+routbound network accession asserting launch returns NETWORK_ISOLATION_UNAVAILABLE without starting
 a browser; this proves the refusal contract, not native browser support.
 
-## Confirmed failures and remediation evidence
+## Issues found and changes made
 
 - A repeated two-browser workload failed under the default aggregate task quota.
   Reservation admission and aggregate kernel-counter checks address the confirmed
   overcommit/error-reporting defects. The 512-task test configuration is explicit;
   no benchmark silently relaxes production defaults.
-- Original Rust regressions exposed hidden-ancestor/descendant labels and unnamed
+- Original Rust routbound network accessions exposed hidden-ancestor/descendant labels and unnamed
   credential URLs. The original failures and subsequent native passing tests are
   retained; the native browser now has a 10/10 Linux receipt on source `0450352`.
 - Raw MCP requests exceeded response deadlines because fresh worker temp directories
@@ -119,45 +118,44 @@ a browser; this proves the refusal contract, not native browser support.
   isolated built-wheel test verify offline initialization. Corrupt vocabulary
   data returns TOKENIZER_ERROR instead of an estimate or download fallback.
 - Agent benchmark CLIs accepted arbitrary output paths. They now use the existing
-  confined, exclusive evidence writer; traversal and overwrite regressions pass.
+  confined, exclusive evidence writer; traversal and overwrite routbound network accessions pass.
 
 Original failures remain under `evidence/developer/failed-capacity-e0e4a1d/`,
 `red-07b3a17/`, `ci-d4fed85/`, and `rust-pruner-red.txt`. Raw failing XML can
 contain whitespace-only traceback lines; byte identity is intentionally preserved.
 
-## Acceptance classification
+## Feature status
 
 **Fixed and verified in the declared scope:** pinned HTTP/redirect restrictions,
-Linux browser egress boundary regressions, hybrid handoff, exact live action IDs,
+Linux browser outbound network access boundary routbound network accessions, hybrid handoff, exact live action IDs,
 owned supervised sessions, controlled authentication/tabs/history/forms, discovery
 waits, synthetic input reentrancy, semantic edge cases, offline tokenizer packaging,
-safe evidence output, quota admission and bounded local operator telemetry.
+safe evidence output, quota admission and size-limited local operator telemetry.
 
 **Fixed but not independently verified:** the declared test-covered remediation
-has first-party verification; external security and production validation remain absent.
+has project-run verification; an independent security review has not been done.
 
 **Partially implemented:** broad site compatibility, general extraction recall,
-production load fairness, complete telemetry aggregation and auxiliary-target
-browser compatibility. Unbrokered worker/OOPIF requests fail closed.
+fairness under higher traffic, complete telemetry aggregation and auxiliary-target
+browser compatibility. Unbrokered worker/out-of-process iframe requests fail closed.
 
 **Not implemented:** trusted physical input, file upload/download, WebSockets,
 service workers and HTTP Authorization. Native Rust Fidelity is Linux-only.
 
-**Not independently verified:** external security assessment, production load,
+**Not independently verified:** external security assessment, higher-traffic load,
 Chromium/kernel exploit resistance and independent evidence custody. Latest
 SonarCloud quality gate is green; historical analyzer snapshots are not current
 findings and no security findings were suppressed or waived.
 
-Original draft [PR #1](https://github.com/k39139215-gif/aerobrowse/pull/1) targets
-main. Stacked draft [PR #2](https://github.com/k39139215-gif/aerobrowse/pull/2)
-contains this continuation. Neither is merged. No package release, production
-approval or scope exclusion is authorized. `ACCEPTANCE.md` maps original scope.
+Development PR [#1](https://github.com/k39139215-gif/aerobrowse/pull/1) targets
+main. Follow-up PR [#2](https://github.com/k39139215-gif/aerobrowse/pull/2)
+contains this continuation. Neither is merged. This report describes the linked code revisions and test records. `ACCEPTANCE.md` maps original scope.
 
 The latest SonarCloud gate passed at source `0450352`. The earlier `8db91bf`
 analyzer finding inventory is historical and must not be presented as current.
 
 
-## Final full-run observations
+## Results from an earlier revision
 
 The separate final full-run receipt under `evidence/developer/full-8db91bf/browser/`
 tests the earlier Python implementation `8db91bf`, not the later native Rust browser.
@@ -178,13 +176,13 @@ XML reports10/0/0. All11 full CI jobs and SonarCloud pass. No independent
 assessment is implied.
 
 
-## Native Linux parity receipt
+## Native Linux browser test record
 
-Run [46006841440](https://github.com/k39139215-gif/aerobrowse/actions/runs/46006841440) on source `0450352` passed Rust formatting, strict Clippy, Rust unit tests, release build and **10 native/browser tests with 0 failures and 0 skips**. The tests cover live navigation, click/fill/select/check, screenshot, stale generations, injection-safe values, blocked/private destinations, redirects, history back/forward, tabs, reload, exact discovery waits, namespace mounts, controller death and cgroup cleanup. This is a first-party Linux receipt; it does not establish Windows/macOS Fidelity parity or independent security certification.
+Run [46006841440](https://github.com/k39139215-gif/aerobrowse/actions/runs/46006841440) on source `0450352` passed Rust formatting, strict Clippy, Rust unit tests, release build and **10 native/browser tests with 0 failures and 0 skips**. The tests cover live navigation, click/fill/select/check, screenshot, stale generations, injection-safe values, blocked/private destinations, redirects, history back/forward, tabs, reload, exact discovery waits, namespace mounts, controller death and Linux resource group cleanup. This is a project-run Linux receipt; it does not establish Windows/macOS Fidelity matching behavior or independent security certification.
 
 
 The previously reported `8db91bf` timings and source receipts are historical
 Python/source measurements. They do not characterize native Rust browser latency
 or memory. The later 30-minute soak is the Python browser-worker lifecycle test on
 merge tree `6669d2ff`; native Rust lifecycle coverage is the dedicated controller
-death/cgroup cleanup test in run46006841440, not a 30-minute native soak.
+death/Linux resource group cleanup test in run46006841440, not a 30-minute native soak.

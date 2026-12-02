@@ -1,3 +1,7 @@
-# Release gate
+# Developer release checklist
 
-This branch is not production-ready. Do not publish compatibility, fixed token savings, guaranteed RAM or latency claims. Resolve the acceptance gates in ENGINEERING_REPORT.md and AUDIT.md, review the breaking restrictions in CHANGELOG.md, then obtain release authorization.
+Before sharing a developer release, check that feature descriptions match the code,
+link performance figures to the test records that support them, and explain current
+platform and feature limits. Do not promise fixed token savings, memory use or
+latency without repeatable measurements. Keep installation steps and security
+settings aligned with the version being shared.

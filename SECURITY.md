@@ -1,7 +1,6 @@
-# Security model
+# Security and network rules
 
-This branch is a remediation candidate, not a production certification.
-Track open gates in AUDIT.md and ENGINEERING_REPORT.md.
+AeroBrowse is being built for local developer workflows. Read these rules before using it with pages or data you care about. Test coverage applies to named cases and does not replace an independent security review.
 
 ## URL and transport policy
 
@@ -9,12 +8,12 @@ Only HTTP(S) destinations are allowed. Credentials in URLs, control characters,
 backslashes, scoped IPv6, private/non-public addresses and internal hostname
 suffixes are rejected. IDNs are normalized with strict IDNA rules. All DNS answers
 must be public unless explicitly allowlisted by the application. Mixed public and
-private answers fail closed. Redirect targets are revalidated with a count limit.
+private answers stop with an error. Redirect targets are revalidated with a count limit.
 Python connects a numeric socket to a validated address; Rust pins reqwest's
 resolver to validated socket addresses. TLS retains hostname/certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
 request headers and cookies and removes response cookies. The Chromium broker
-uses a separate browser-scoped cookie path for ephemeral form authentication;
+uses a separate browser-scoped cookie path for temporary form authentication;
 HTTP Authorization forwarding remains unsupported. See the session details below.
 
 Python allow_networks is an explicit development capability, not an MCP argument
@@ -28,7 +27,7 @@ Linux Fidelity uses Bubblewrap user, network, mount, PID, IPC and UTS namespaces
 The network namespace has no usable external interface; no broker socket or proxy
 port is exposed to the browser. The trusted host Playwright controller fulfills
 intercepted HTTP(S) requests through SafeTransport, which pins validated numeric
-socket addresses. Routing is a compatibility/mediation layer, not the final egress
+socket addresses. Routing is a compatibility/mediation layer, not the final outbound network access
 boundary. Removing it still leaves the browser without host network access.
 The browser receives only its exact installed distribution, read-only system
 libraries/fonts/certificates, private tmpfs home/tmp/run, a private proc view and
@@ -37,7 +36,7 @@ Windows/macOS Fidelity return NETWORK_ISOLATION_UNAVAILABLE. There is no weaker
 network fallback. Turbo remains available with the same public-destination policy.
 
 WebSockets and service workers are disabled; popups are closed and downloads are
-not accepted. Python supports controlled ephemeral form/cookie authentication
+not accepted. Python supports controlled temporary form/cookie authentication
 through the browser-scoped pinned broker. Host profile import/export, persistent
 login storage and HTTP Authorization forwarding are unsupported. Chromium
 currently starts with Playwright's no-sandbox default inside the outer namespace/mount boundary. This
@@ -49,9 +48,9 @@ secrets in browser distribution or system runtime paths.
 
 ## Workers and kernel quotas
 
-MCP sessions own killable child processes with correlated, bounded JSON IPC,
+MCP sessions own killable child processes with correlated, size-limited JSON IPC,
 serialized actions, startup/request/lifetime deadlines, idle reaping and teardown.
-Linux requires an operator-delegated cgroup v2 root in AEROBROWSE_CGROUP_ROOT for
+Linux requires an operator-delegated Linux resource group v2 root in AEROBROWSE_CGROUP_ROOT for
 Fidelity worker operations. Missing kernel controls return
 RESOURCE_ISOLATION_UNAVAILABLE; only Turbo/snapshot remains available. Workers
 enter the quota before browser startup. Delegation requires the controller process
@@ -76,19 +75,19 @@ to supporting eight concurrent browsers. Low budgets fail with WORKER_RESOURCE_L
 and retire the session; choose and benchmark explicit deployment quotas.
 
 Hard termination precedes slot release. Cleanup failures retain capacity accounting.
-Linux uses cgroup.kill plus process-group termination and a guardian for parent-death
+Linux uses Linux resource group.kill plus process-group termination and a guardian for parent-death
 cleanup; Windows closes Job handles. Tests and evidence must verify each OS path.
 The public synchronous AeroBrowser SDK and CLI own killable process workers and
 kernel resource pools, with request deadlines and session lifetime bounds. Internal
 engine classes remain trusted embedding APIs without supervision. Independent SDK
 instances have independent resource pools; deployment must cap their aggregate. The host controller,
-Python worker, operator and cgroup delegation are trusted. The mount sandbox covers
+Python worker, operator and Linux resource group delegation are trusted. The mount sandbox covers
 Chromium descendants, not the host-side Python process or its dependency supply chain.
 
 ## Browser actions
 
 Action IDs encode a random snapshot generation, retain exact node identities in
-an isolated CDP execution world, and are never resolved by ordinal or selector.
+an isolated Chrome DevTools Protocol execution world, and are never resolved by ordinal or selector.
 Snapshot HTML and actions are captured in one renderer task. MutationObserver
 records, including mutation/restoration, invalidate the generation. Validation
 checks document, URL, identity, visibility, disabled state and fingerprint immediately
@@ -137,26 +136,26 @@ arguments cannot change this setting, and it never enables private-network acces
 
 ## Stateful browsing continuation
 
-The public AeroBrowser SDK and CLI now use bounded supervised process workers,
+The public AeroBrowser SDK and CLI now use size-limited supervised process workers,
 with the same kernel quota requirement for browser actions as MCP. Internal engine
 classes remain low-level trusted embedding APIs. In-memory Chromium cookies are
 forwarded only from intercepted browser-selected request headers through the pinned
 one-hop broker. Ordinary HTTP continues stripping Cookie/Authorization/Set-Cookie.
 Chromium applies Set-Cookie domain/path/Secure/HttpOnly/SameSite/expiry policy;
 there is no host-side credential jar. HTTP Authorization remains unsupported.
-Tabs share the owned context; other sessions have independent ephemeral storage.
-Explicit tabs are bounded at8 and popups remain denied. IDs never execute across
+Tabs share the owned context; other sessions have independent temporary storage.
+Explicit tabs are size-limited at8 and popups remain denied. IDs never execute across
 snapshot/tab/document generations. Operator development allowlists are explicit.
 
 Redirect note: Playwright route() resumes redirect hops without callbacks in the
-pinned build. Supported pages now use direct CDP Fetch interception per request,
+pinned build. Supported pages now use direct Chrome DevTools Protocol Fetch interception per request,
 including every redirect hop. Chromium computes scoped cookies, and the host
 broker pins/validates each destination and enforces bounds. Direct TCP/UDP remains
-blocked at the namespace boundary even after the CDP sessions are detached.
+blocked at the namespace boundary even after the Chrome DevTools Protocol sessions are detached.
 Browser error documents cannot be reported as successful snapshots.
 
-Page CDP Fetch interception does not claim support for every auxiliary Chromium
-target. Requests from separate worker/OOPIF targets that are not brokered remain
+Page Chrome DevTools Protocol Fetch interception does not claim support for every auxiliary Chromium
+target. Requests from separate worker/out-of-process iframe targets that are not brokered remain
 blocked by OS networking. Treat these sites as unsupported,not permission to
 remove isolation. Context-created tabs are the supported page targets.
 
@@ -164,13 +163,13 @@ remove isolation. Context-created tabs are the supported page targets.
 
 Static Rust extraction now excludes hidden/template ancestors and hidden descendant
 label text; unnamed credential-bearing URLs never become action names. Native tests
-cover these disclosure regressions. Native live-browser support remains disabled.
+cover these disclosure routbound network accessions. Native live-browser support remains disabled.
 Synthetic keyboard editing checks exact target identity again after cancellable
 beforeinput; page-induced replacement never receives the value. Discovery waits
 return fresh generations and do not execute discovered controls.
 
 Session admission reserves configured task/memory budgets against the aggregate
-pool. `SESSION_RESOURCE_LIMIT` is explicit backpressure,not a browser startup
+pool. `SESSION_RESOURCE_LIMIT` is explicit capacity limit,not a browser startup
 attempt. Worker response checks include both session and aggregate pids/OOM counters;
-exhaustion retires the worker. Operator metrics have bounded labels and omit request
+exhaustion retires the worker. Operator metrics have size-limited labels and omit request
 inputs; they are local embedding APIs,not MCP tools or a public metrics endpoint.

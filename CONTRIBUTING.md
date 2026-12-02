@@ -1,5 +1,17 @@
 # Contributing
 
-Use Python >=3.11, the locked environment (`uv sync --locked --extra dev`), and current stable Rust. See README.md for Chromium/Linux namespace requirements and all verification commands.
+AeroBrowse is an open-source project for developers. Contributions that improve
+correctness, clarity, security or supported workflows are welcome.
 
-Write regression tests for security/correctness fixes. Use controlled fixtures in CI. Record measurement configuration, failures and tokenizer identity; do not use character estimates as token savings. Preserve public interfaces where safe and document necessary security restrictions in CHANGELOG.md. Review AUDIT.md and ENGINEERING_REPORT.md before declaring acceptance.
+Use Python 3.11 or newer, the locked environment (`uv sync --locked --extra dev`)
+and a current stable Rust toolchain. The README and quickstart explain the Linux
+browser setup and verification commands.
+
+For behavior or security changes, add a regression test using a controlled local
+fixture. Do not make CI depend on public websites. When reporting performance,
+include the machine, software versions, settings, failures and tokenizer version.
+Token savings must come from a tokenizer, not character counts.
+
+Keep existing interfaces when safe. If a security restriction changes how a tool
+works, describe the change in CHANGELOG.md. Before submitting, run the relevant
+Python or Rust checks and include the result in your pull request.

@@ -1,12 +1,10 @@
-# Reproduce verification
+# Run the checks
 
-Current implementation: `8db91bf2bbdd84966cb6032cdd9a86b96e2bc06d`.
-Release recommendation: **NOT_PRODUCTION_READY**. See ACCEPTANCE.md for all
-remaining original scope and ENGINEERING_REPORT.md for measured results.
+The test records below refer to the listed code revisions. See ACCEPTANCE.md for the requirements and ENGINEERING_REPORT.md for measured results.
 
 ## Install and check
 
-Use the locked environment and a supported Linux namespace/cgroup host for browser
+Use the locked environment and a supported Linux namespace/Linux resource group host for browser
 tests; provisioning is in AGENT_QUICKSTART.md and .github/workflows/ci.yml.
 Never remove isolation or quotas to make a test pass.
 
@@ -58,10 +56,9 @@ python evidence/developer/verify.py
 
 This checks selected artifact hashes, 92 tracked Git source blobs, the 1,133 raw
 operation rows and 16 summary calculations, corpus totals, shared-load admission/
-reaping and selected test XML. Full final CI is checked when its receipt exists;
+reaping and selected test XML. Full CI status is checked when its run record exists;
 absence is printed explicitly. PR merge tree13cf4e086bf0fe11a8febae0e4e247d6e6f97a9d
-matches all 92 indexed implementation blobs. These are first-party receipts,
-not independent audit or evidence-custody claims.
+matches all 92 indexed implementation blobs. These are project-run test records, not an independent audit or independently managed record set.
 
 Generated artifacts can produce benchmark dirty=true. Check tracked source blobs
 rather than interpreting that flag as implementation drift. Raw failed XML retains

@@ -13,13 +13,13 @@ INDEX = (
     ("README.md", "Overview, installation, Python API and MCP tool reference"),
     ("docs/FAQ.md", "Direct answers about platforms, login, action IDs and tokens"),
     ("AGENT_QUICKSTART.md", "Operator setup and complete owned SDK/MCP examples"),
-    ("docs/ENGINE_PARITY.md", "Operation-level Python and native Rust scope"),
-    ("SECURITY.md", "Network policy, isolation, quotas and security limitations"),
-    ("BENCHMARKS.md", "Reproducible methodology and measurement boundaries"),
+    ("docs/ENGINE_PARITY.md", "What Python and native Rust can do"),
+    ("SECURITY.md", "Network rules, browser isolation and current limits"),
+    ("BENCHMARKS.md", "How performance and token counts are measured"),
     ("AGENT_EVALUATION.md", "Actual-model evaluation requirements and status"),
-    ("ACCEPTANCE.md", "Original acceptance criteria and remaining gates"),
-    ("AUDIT.md", "Findings, remediation and unresolved issues"),
-    ("ENGINEERING_REPORT.md", "Revision-bound engineering results and limitations"),
+    ("ACCEPTANCE.md", "Project requirements and remaining work"),
+    ("AUDIT.md", "Findings, fixes and current limitations"),
+    ("ENGINEERING_REPORT.md", "Test results and known limits for a named code revision"),
     ("CITATION.cff", "Software citation metadata; also cite the exact commit"),
 )
 
@@ -64,9 +64,8 @@ def expand_links(text: str, source: str, repository: str, ref: str) -> str:
 
 def render(repository: str, ref: str) -> dict[str, str]:
     scope = (
-        "This describes an unreleased hardening checkout, not a production-ready "
-        "release or a claim that these capabilities are on upstream main. "
-        "Consult the linked source revision and acceptance evidence."
+        "AeroBrowse is an open-source developer toolkit in active development. "
+        "Check the linked revision for current features, test results and platform limits."
     )
     header = (
         "# AeroBrowse\n\n"
@@ -110,7 +109,7 @@ def main() -> int:
         type=repository_url,
         default="https://github.com/k39139215-gif/aerobrowse",
     )
-    parser.add_argument("--ref", default="docs/repository-discoverability")
+    parser.add_argument("--ref", default="docs/plain-language")
     parser.add_argument("--check", action="store_true", help="Fail on stale output")
     args = parser.parse_args()
     if not args.ref or re.search(r"\s", args.ref):

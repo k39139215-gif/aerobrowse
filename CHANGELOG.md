@@ -54,7 +54,7 @@ other platforms keep fail-closed Fidelity. Closed session managers cannot reopen
 Live actions may return STALE_ACTION_ID on any observed DOM mutation and arbitrary
 keyboard input is not advertised. See SECURITY.md and docs/ENGINE_PARITY.md.
 
-# Unreleased - production hardening candidate
+# Unreleased developer improvements
 
 ## Implemented
 

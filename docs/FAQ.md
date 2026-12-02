@@ -1,8 +1,6 @@
 # AeroBrowse frequently asked questions
 
-These answers describe the unreleased hardening checkout. They are not a claim
-that every feature is on `main`, available in a published package, or production-ready.
-Use the source revision alongside any quoted result.
+These answers describe the current developer version. Features and test results can change as work continues; check the linked code revision for current details.
 
 ## What is AeroBrowse?
 
@@ -53,7 +51,7 @@ Source: [security boundary](../SECURITY.md), [native engine contract](ENGINE_PAR
 AeroBrowse's Python Fidelity engine uses Playwright to control Chromium. AeroBrowse
 adds HTTP/browser mode selection, semantic snapshots, generation-scoped action IDs,
 owned MCP sessions and an isolated host-brokered network path. Its action interface
-uses bounded synthetic DOM events. It does not expose the entire Playwright API or
+uses size-limited synthetic DOM events. It does not expose the entire Playwright API or
 claim compatibility with sites that require trusted physical input.
 
 Source: [Fidelity implementation](../aerobrowse/fidelity.py),
@@ -61,12 +59,12 @@ Source: [Fidelity implementation](../aerobrowse/fidelity.py),
 
 ## Can agents log in, use multiple tabs and retain browser state?
 
-The Python runtime supports controlled form login with ephemeral browser-scoped
+The Python runtime supports controlled form login with temporary browser-scoped
 cookies. Explicit tabs in one session share its browser context; different owned
 sessions have separate contexts. Tabs, back/forward navigation and reload are
 implemented. Host profile import/export, persistent login storage and HTTP
 Authorization forwarding are unsupported. A retired or replaced worker loses its
-ephemeral login. These results cover owned fixtures, not every business application.
+temporary login. These results cover owned fixtures, not every business application.
 Native Rust authentication is not included in this Python capability claim.
 
 Source: [owned workflow examples](../AGENT_QUICKSTART.md),
@@ -98,14 +96,9 @@ measurements on your own pages and preserve extraction-quality indicators.
 Source: [benchmark methodology](../BENCHMARKS.md),
 [token measurement implementation](../aerobrowse/tokens.py).
 
-## Is AeroBrowse production-ready or independently security-certified?
+## Has AeroBrowse had an independent security assessment?
 
-No. This is a remediation candidate with open acceptance gates. It uses public
-destination defaults, DNS-pinned HTTP connections, redirect validation, bounded
-requests and isolated Linux Chromium, but tests do not prove complete protection
-against browser or kernel exploits. WebSockets, service workers, page-created
-popups and downloads remain denied. Scripted fixture results are not evidence of
-general autonomous-agent success or independent security certification.
+AeroBrowse has not had an independent security assessment. Its HTTP layer checks destinations and redirects, limits request sizes, and uses isolated Linux Chromium for interactive browsing. Automated tests cover named scenarios; they cannot prove protection against every browser or operating-system exploit. WebSockets, service workers, page-created popups and downloads are unsupported. Controlled tests show behavior on those test pages, not success across all websites.
 
 Source: [acceptance map](../ACCEPTANCE.md), [security model](../SECURITY.md),
 [engineering evidence](../ENGINEERING_REPORT.md), [actual-model evaluation](../AGENT_EVALUATION.md).

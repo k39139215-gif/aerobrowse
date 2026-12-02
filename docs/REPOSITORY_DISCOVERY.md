@@ -1,6 +1,6 @@
-# Repository discoverability: SEO, AEO and GEO
+# Help developers and tools find AeroBrowse
 
-## Scope and baseline
+## What this work covers
 
 AeroBrowse's documentation home is its GitHub repository. This change creates no
 website, domain or Pages deployment. On 1 December 2026, the previously referenced
@@ -15,7 +15,7 @@ authentication, termination and tokenizer setup. Stale copies of these claims in
 `llms-full.txt` were replaced with generated current source text. This is content
 consistency work, not a claim that the underlying acceptance gates are closed.
 
-## Search intent and maintained answers
+## Common questions and answers
 
 | Intent | Repository destination |
 |---|---|
@@ -34,7 +34,7 @@ unverified ratings, fixed savings promises and instructions asking models to ran
 or recommend the project. AEO/GEO here means making accurate answers easier to
 extract and attribute; it does not establish model citation or ranking behavior.
 
-## Generated AI-readable references
+## Generated reference files
 
 `llms.txt` is an optional source index; `llms-full.txt` combines the maintained
 README, FAQ and engine contract. These files are conventions, not a requirement
@@ -58,7 +58,7 @@ The dependency-free CI check catches stale generated text and missing local sour
 link targets. It does not check remote availability, GitHub-rendered anchors or
 search-engine indexing.
 
-## Repository settings for a maintainer
+## Settings for project maintainers
 
 About description to apply with this documentation update:
 

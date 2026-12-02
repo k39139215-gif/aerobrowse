@@ -1,13 +1,11 @@
-# Original acceptance map
+# Project requirements and current status
 
 Implementation: `8db91bf2bbdd84966cb6032cdd9a86b96e2bc06d`.
-Release recommendation: **NOT_PRODUCTION_READY**. No original requirement or
-unsupported capability is waived by this map. Draft PRs are not release approval.
-See ENGINEERING_REPORT.md for measurements, exact scope and evidence.
+This table tracks the original engineering requirements and the work completed so far. See ENGINEERING_REPORT.md for test records and measured results.
 
 | Original requirement | Status and demonstrated scope | Remaining gate or limitation |
 |---|---|---|
-| Inspect repository before edits | Baseline inventory and AUDIT.md record tracked source/configuration review | No independent audit certification |
+| Inspect repository before edits | Baseline inventory and AUDIT.md record tracked source/configuration review | No external security assessment |
 | Dedicated branch and PR against main | Original fix/production-hardening draft PR #1; stacked continuation PR #2 | Both remain unmerged; continuation does not bypass original review |
 | Central SSRF/redirect protection | Public-only HTTP, address normalization/all-answer DNS checks, numeric pinning and per-hop redirect validation in Python/native HTTP | Broader native DNS/redirect integration parity assessment incomplete |
 | Chromium network boundary | Required Linux namespace plus host broker; real TCP/UDP canary tests with interception detached | Full auxiliary-target compatibility and Chromium/kernel exploit assessment incomplete; Windows/macOS fail closed |
@@ -27,7 +25,7 @@ See ENGINEERING_REPORT.md for measurements, exact scope and evidence.
 | Functional/framework compatibility | Real pinned plain HTML/React/Vue/Next/Angular fixtures; controlled login/logout, tabs/history/forms/stale recovery | General websites, trusted-input/file-transfer/WebSocket/service-worker/Authorization flows unsupported |
 | CI, dependencies and builds | Python 3.11–3.14 on Linux/Windows, Rust, lint/types/audits/builds/browser tests | Full engineering CI/soak passed; SonarCloud red with 46 open findings, including 2 private-tmpfs findings |
 | Observability | Structured request/session/operation logs, bounded local JSON/Prometheus metrics and sampled memory | External aggregation, public endpoint and exact peak-memory telemetry absent |
-| Documentation and report | README, SECURITY, AUDIT, CHANGELOG, BENCHMARKS, acceptance, quickstart and source-bound evidence updated | Documented limits remain release blockers, not approved exclusions |
+| Documentation and report | README, SECURITY, AUDIT, CHANGELOG, BENCHMARKS, acceptance, quickstart and source-bound evidence updated | The remaining limits are listed in the documentation |
 | Independent verification | Reproducible first-party receipt checks and source/hash bindings | No external security assessment or independent evidence custody |
 
 ## Current verification
