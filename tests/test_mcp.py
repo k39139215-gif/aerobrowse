@@ -81,10 +81,10 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
 
 
 def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
-    markdown = ["ß s"]
+    snapshots = iter(["ß s", "ß", "ß", "sß", "s s"])
 
     async def fake_call(owner, session_id, operation, *args, **kwargs):
-        return {"success": True, "markdown": markdown[0]}
+        return {"success": True, "markdown": next(snapshots)}
 
     monkeypatch.setattr(sessions, "call", fake_call)
 
@@ -106,7 +106,6 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
         assert full["matches"][0]["position"] == 0
         assert full["truncated"] is False
 
-        markdown[0] = "ß"
         trailing_partial = await browser_find_text(
             session_id="s" * 32,
             query="s",
@@ -115,7 +114,6 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
         assert trailing_partial["matches"] == []
         assert trailing_partial["truncated"] is False
 
-        markdown[0] = "sß"
         false_truncation = await browser_find_text(
             session_id="s" * 32,
             query="s",
@@ -125,13 +123,13 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
         assert [match["position"] for match in false_truncation["matches"]] == [0]
         assert false_truncation["truncated"] is False
 
-        markdown[0] = "s s"
         actual_truncation = await browser_find_text(
             session_id="s" * 32,
             query="s",
             ctx=SimpleNamespace(session_id="owner"),
             max_results=1,
         )
+        assert [match["position"] for match in actual_truncation["matches"]] == [0]
         assert actual_truncation["truncated"] is True
 
     asyncio.run(run())
