@@ -267,21 +267,39 @@ async def browser_find_text(
                 "message": "The active page has no searchable text snapshot",
             },
         }
-    haystack = markdown if case_sensitive else markdown.casefold()
-    needle = query if case_sensitive else query.casefold()
+    if case_sensitive:
+        haystack, needle = markdown, query
+        original_offsets = None
+    else:
+        folded: list[str] = []
+        original_offsets: list[int] = []
+        for original_index, character in enumerate(markdown):
+            value = character.casefold()
+            folded.append(value)
+            original_offsets.extend([original_index] * len(value))
+        haystack, needle = "".join(folded), query.casefold()
     matches: list[dict[str, Any]] = []
     offset = 0
     while len(matches) < max_results:
         index = haystack.find(needle, offset)
         if index < 0:
             break
+        end_index = index + len(needle)
+        original_start = original_offsets[index] if original_offsets is not None else index
+        original_end = (
+            original_offsets[end_index - 1] + 1
+            if original_offsets is not None
+            else end_index
+        )
         matches.append(
             {
-                "position": index,
-                "snippet": markdown[max(0, index - 80) : min(len(markdown), index + len(query) + 80)],
+                "position": original_start,
+                "snippet": markdown[
+                    max(0, original_start - 80) : min(len(markdown), original_end + 80)
+                ],
             }
         )
-        offset = index + max(1, len(needle))
+        offset = end_index
     return {
         "success": True,
         "session_id": session_id,
