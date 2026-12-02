@@ -6,11 +6,12 @@ import os
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
+from fastmcp import Context, FastMCP
+from pydantic import Field
+
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
-from fastmcp import Context, FastMCP
-from pydantic import Field
 
 
 def _operator_networks() -> tuple[str, ...]:
@@ -285,6 +286,17 @@ async def browser_find_text(
         if index < 0:
             break
         end_index = index + len(needle)
+        if original_offsets is not None:
+            starts_character = index == 0 or original_offsets[index] != original_offsets[index - 1]
+            ends_character = (
+                end_index == len(haystack)
+                or original_offsets[end_index - 1] != original_offsets[end_index]
+            )
+            if not starts_character or not ends_character:
+                # A match must cover complete original characters. Casefold can expand
+                # one character (for example ß -> ss), so a partial match is spurious.
+                offset = index + 1
+                continue
         original_start = (
             original_offsets[index] if original_offsets is not None else index
         )
@@ -328,9 +340,10 @@ async def browser_close(session_id: SessionID, ctx: Context) -> dict[str, Any]:
 
 
 async def _run_bounded_stdio() -> None:
-    from aerobrowse.mcp_transport import bounded_stdio_server
     from fastmcp.server.context import reset_transport, set_transport
     from mcp.server.lowlevel import NotificationOptions
+
+    from aerobrowse.mcp_transport import bounded_stdio_server
 
     token = set_transport("stdio")
     try:

@@ -21,6 +21,7 @@ def test_protocol_tools_and_cross_client_isolation():
                 "browser_close_tab",
                 "browser_back",
                 "browser_forward",
+                "browser_find_text",
             } <= tools.keys()
             assert "generation" in tools["browser_click"].inputSchema["required"]
             assert tools["browser_wait"].inputSchema["required"] == ["session_id"]
@@ -75,5 +76,34 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
         assert result["matches"][0]["position"] == 6
         assert "Straße" in result["matches"][0]["snippet"]
         assert result["truncated"] is True
+
+    asyncio.run(run())
+
+
+def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
+    async def fake_call(owner, session_id, operation, *args, **kwargs):
+        return {"success": True, "markdown": "ß s"}
+
+    monkeypatch.setattr(sessions, "call", fake_call)
+
+    async def run():
+        partial = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert partial["matches"] == [
+            {"position": 2, "snippet": "ß s"}
+        ]
+        assert partial["truncated"] is False
+
+        full = await browser_find_text(
+            session_id="s" * 32,
+            query="ss",
+            ctx=SimpleNamespace(session_id="owner"),
+        )
+        assert full["matches"][0]["position"] == 0
+        assert full["truncated"] is False
 
     asyncio.run(run())
