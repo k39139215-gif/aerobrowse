@@ -287,7 +287,10 @@ async def browser_find_text(
             break
         end_index = index + len(needle)
         if original_offsets is not None:
-            starts_character = index == 0 or original_offsets[index] != original_offsets[index - 1]
+            starts_character = (
+                index == 0
+                or original_offsets[index] != original_offsets[index - 1]
+            )
             ends_character = (
                 end_index == len(haystack)
                 or original_offsets[end_index - 1] != original_offsets[end_index]
