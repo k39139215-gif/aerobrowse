@@ -2,7 +2,9 @@ import asyncio
 
 from fastmcp import Client
 
-from types import SimpleNamespace`n`nfrom aerobrowse.mcp_server import browser_find_text, mcp, sessions
+from types import SimpleNamespace
+
+from aerobrowse.mcp_server import browser_find_text, mcp, sessions
 
 
 def test_protocol_tools_and_cross_client_isolation():
