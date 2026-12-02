@@ -1,8 +1,9 @@
 import asyncio
+from types import SimpleNamespace
 
 from fastmcp import Client
 
-from aerobrowse.mcp_server import mcp, sessions
+from aerobrowse.mcp_server import browser_find_text, mcp, sessions
 
 
 def test_protocol_tools_and_cross_client_isolation():
@@ -20,6 +21,7 @@ def test_protocol_tools_and_cross_client_isolation():
                 "browser_close_tab",
                 "browser_back",
                 "browser_forward",
+                "browser_find_text",
             } <= tools.keys()
             assert "generation" in tools["browser_click"].inputSchema["required"]
             assert tools["browser_wait"].inputSchema["required"] == ["session_id"]
@@ -49,5 +51,85 @@ def test_protocol_tools_and_cross_client_isolation():
             closed = await a.call_tool("browser_close", {"session_id": sid})
             assert closed.data["success"]
         await sessions.close_all()
+
+    asyncio.run(run())
+
+
+def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
+    async def fake_call(owner, session_id, operation, *args, **kwargs):
+        assert owner == "owner"
+        assert session_id == "s" * 32
+        assert operation == "snapshot"
+        return {"success": True, "markdown": "Start Straße; finish Straße."}
+
+    monkeypatch.setattr(sessions, "call", fake_call)
+
+    async def run():
+        result = await browser_find_text(
+            session_id="s" * 32,
+            query="STRASSE",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert result["success"]
+        assert len(result["matches"]) == 1
+        assert result["matches"][0]["position"] == 6
+        assert "Straße" in result["matches"][0]["snippet"]
+        assert result["truncated"] is True
+
+    asyncio.run(run())
+
+
+def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
+    snapshots = iter(["ß s", "ß", "ß", "sß", "s s"])
+
+    async def fake_call(owner, session_id, operation, *args, **kwargs):
+        return {"success": True, "markdown": next(snapshots)}
+
+    monkeypatch.setattr(sessions, "call", fake_call)
+
+    async def run():
+        partial = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert [match["position"] for match in partial["matches"]] == [2]
+        assert partial["truncated"] is False
+
+        full = await browser_find_text(
+            session_id="s" * 32,
+            query="ss",
+            ctx=SimpleNamespace(session_id="owner"),
+        )
+        assert full["matches"][0]["position"] == 0
+        assert full["truncated"] is False
+
+        trailing_partial = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+        )
+        assert trailing_partial["matches"] == []
+        assert trailing_partial["truncated"] is False
+
+        false_truncation = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert [match["position"] for match in false_truncation["matches"]] == [0]
+        assert false_truncation["truncated"] is False
+
+        actual_truncation = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert [match["position"] for match in actual_truncation["matches"]] == [0]
+        assert actual_truncation["truncated"] is True
 
     asyncio.run(run())
