@@ -122,7 +122,16 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
             ctx=SimpleNamespace(session_id="owner"),
             max_results=1,
         )
-        assert [\n            match["position"] for match in false_truncation["matches"]\n        ] == [0]
+        assert [match["position"] for match in false_truncation["matches"]] == [0]
         assert false_truncation["truncated"] is False
+
+        markdown[0] = "s s"
+        actual_truncation = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert actual_truncation["truncated"] is True
 
     asyncio.run(run())
