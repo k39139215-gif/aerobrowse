@@ -1,8 +1,7 @@
 import asyncio
+from types import SimpleNamespace
 
 from fastmcp import Client
-
-from types import SimpleNamespace
 
 from aerobrowse.mcp_server import browser_find_text, mcp, sessions
 
@@ -53,6 +52,7 @@ def test_protocol_tools_and_cross_client_isolation():
         await sessions.close_all()
 
     asyncio.run(run())
+
 
 def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
     async def fake_call(owner, session_id, operation, *args, **kwargs):
