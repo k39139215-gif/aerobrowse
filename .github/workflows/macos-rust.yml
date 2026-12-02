@@ -1,0 +1,26 @@
+name: Standalone macOS Rust checks
+on:
+  push:
+    branches: [ci/standalone-macos-rust]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: macos-rust-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  rust-macos:
+    name: Rust checks (macos-14)
+    runs-on: macos-14
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: rust_core
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: rustup update stable --no-self-update
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - run: cargo test --locked
+      - run: cargo build --locked --release
