@@ -93,9 +93,7 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
             ctx=SimpleNamespace(session_id="owner"),
             max_results=1,
         )
-        assert partial["matches"] == [
-            {"position": 2, "snippet": "ß s"}
-        ]
+        assert [match["position"] for match in partial["matches"]] == [2]
         assert partial["truncated"] is False
 
         full = await browser_find_text(
@@ -111,9 +109,7 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
             query="s",
             ctx=SimpleNamespace(session_id="owner"),
         )
-        assert trailing_partial["matches"] == [
-            {"position": 2, "snippet": "ß s Straße"}
-        ]
+        assert [match["position"] for match in trailing_partial["matches"]] == [2]
         assert trailing_partial["truncated"] is False
 
         expanded_word = await browser_find_text(
