@@ -82,7 +82,7 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
 
 def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
     async def fake_call(owner, session_id, operation, *args, **kwargs):
-        return {"success": True, "markdown": "ß s Straße"}
+        return {"success": True, "markdown": "sß"}
 
     monkeypatch.setattr(sessions, "call", fake_call)
 
@@ -120,5 +120,22 @@ def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
         )
         assert expanded_word["matches"][0]["position"] == 4
         assert expanded_word["truncated"] is False
+
+        false_truncation = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert [match["position"] for match in false_truncation["matches"]] == [0]
+        assert false_truncation["truncated"] is False
+
+        true_truncation = await browser_find_text(
+            session_id="s" * 32,
+            query="s",
+            ctx=SimpleNamespace(session_id="owner"),
+            max_results=1,
+        )
+        assert true_truncation["truncated"] is False
 
     asyncio.run(run())

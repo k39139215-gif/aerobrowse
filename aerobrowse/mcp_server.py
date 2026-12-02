@@ -281,15 +281,15 @@ async def browser_find_text(
         haystack, needle = "".join(folded), query.casefold()
     matches: list[dict[str, Any]] = []
     offset = 0
-    while len(matches) < max_results:
+    truncated = False
+    while True:
         index = haystack.find(needle, offset)
         if index < 0:
             break
         end_index = index + len(needle)
         if original_offsets is not None:
             starts_character = (
-                index == 0
-                or original_offsets[index] != original_offsets[index - 1]
+                index == 0 or original_offsets[index] != original_offsets[index - 1]
             )
             ends_character = (
                 end_index == len(haystack)
@@ -300,6 +300,9 @@ async def browser_find_text(
                 # one character (for example ß -> ss), so a partial match is spurious.
                 offset = index + 1
                 continue
+        if len(matches) == max_results:
+            truncated = True
+            break
         original_start = (
             original_offsets[index] if original_offsets is not None else index
         )
@@ -323,7 +326,7 @@ async def browser_find_text(
         "query": query,
         "case_sensitive": case_sensitive,
         "matches": matches,
-        "truncated": len(matches) == max_results and haystack.find(needle, offset) >= 0,
+        "truncated": truncated,
     }
 
 
