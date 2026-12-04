@@ -98,8 +98,13 @@ def _sanitize(soup: BeautifulSoup, unwanted_tags: set[str]) -> None:
         node.extract()
     for node in soup.find_all(unwanted_tags):
         node.decompose()
-    for node in soup.select(
-        '[hidden], [inert], [aria-hidden="true"], input[type="hidden"]'
+    for node in soup.find_all(
+        lambda tag: (
+            tag.has_attr("hidden")
+            or tag.has_attr("inert")
+            or tag.get("aria-hidden") == "true"
+            or (tag.name == "input" and tag.get("type") == "hidden")
+        )
     ):
         if node.parent:
             node.decompose()
@@ -116,22 +121,34 @@ def _interactive_candidate(node: Tag) -> bool:
     return node.name != "a" or node.has_attr("href")
 
 
-def _referenced_label(node: Tag, soup: BeautifulSoup) -> str:
+def _referenced_label(
+    node: Tag, soup: BeautifulSoup, identifiers: dict[str, Tag] | None = None
+) -> str:
     if not node.get("aria-labelledby"):
         return ""
     return " ".join(
         found.get_text(" ", strip=True)
         for identifier in str(node["aria-labelledby"]).split()
-        if (found := soup.find(id=identifier)) is not None
+        if (
+            found := identifiers.get(identifier)
+            if identifiers is not None
+            else soup.find(id=identifier)
+        )
+        is not None
     )
 
 
-def _action_label(node: Tag, soup: BeautifulSoup) -> str:
+def _action_label(
+    node: Tag,
+    soup: BeautifulSoup,
+    identifiers: dict[str, Tag],
+    labels_by_target: dict[str, list[Tag]],
+) -> str:
     label = str(node.get("aria-label") or "")
     if not label:
-        label = _referenced_label(node, soup)
+        label = _referenced_label(node, soup, identifiers)
     if not label and node.get("id"):
-        labels = soup.find_all("label", attrs={"for": node["id"]})
+        labels = labels_by_target.get(str(node["id"]), [])
         label = " ".join(_label_text(item) for item in labels)
     if not label and (wrapped := node.find_parent("label")) is not None:
         label = _label_text(wrapped)
@@ -155,9 +172,14 @@ def _label_text(label: Tag) -> str:
 
 
 def _action(
-    node: Tag, soup: BeautifulSoup, base_url: str, index: int
+    node: Tag,
+    soup: BeautifulSoup,
+    base_url: str,
+    index: int,
+    identifiers: dict[str, Tag],
+    labels_by_target: dict[str, list[Tag]],
 ) -> dict[str, Any]:
-    label = _action_label(node, soup)
+    label = _action_label(node, soup, identifiers, labels_by_target)
     return {
         "id": str(index),
         "tag": node.name,
@@ -181,13 +203,29 @@ def _action(
 
 
 def _actions(soup: BeautifulSoup, base_url: str) -> list[dict[str, Any]]:
-    candidates = (node for node in soup.find_all(True) if _interactive_candidate(node))
+    identifiers: dict[str, Tag] = {}
+    labels_by_target: dict[str, list[Tag]] = {}
+    candidates = []
+    for node in soup.find_all(True):
+        if node.has_attr("id"):
+            identifiers.setdefault(str(node["id"]), node)
+        if node.name == "label" and node.has_attr("for"):
+            labels_by_target.setdefault(str(node["for"]), []).append(node)
+        if _interactive_candidate(node):
+            candidates.append(node)
     return [
-        _action(node, soup, base_url, index) for index, node in enumerate(candidates, 1)
+        _action(node, soup, base_url, index, identifiers, labels_by_target)
+        for index, node in enumerate(candidates, 1)
     ]
 
 
 def _table_text(node: Tag, table: Tag) -> str:
+    if node.find("table") is None:
+        return " ".join(
+            str(text).strip()
+            for text in node.find_all(string=True)
+            if str(text).strip()
+        )
     return " ".join(
         str(text).strip()
         for text in node.find_all(string=True)
@@ -515,6 +553,9 @@ class SemanticPruner:
         if len(html.encode("utf-8")) > self.limits.response_bytes:
             raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
         soup = BeautifulSoup(html, "html.parser")
+        return self._prune(soup, html, base_url)
+
+    def _prune(self, soup: BeautifulSoup, html: str, base_url: str) -> dict[str, Any]:
         count = _validate_tree(soup, self.limits)
         title = _document_title(soup, html)
         _sanitize(soup, self.UNWANTED_TAGS)

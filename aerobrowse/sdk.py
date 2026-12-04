@@ -128,12 +128,16 @@ class AeroBrowser:
         result.update(measure_output(result))
         return result
 
-    def fetch(self, url: str, force_fidelity: bool = False) -> dict[str, Any]:
+    def fetch(
+        self, url: str, force_fidelity: bool = False, *, compact: bool = False
+    ) -> dict[str, Any]:
         self.current_url, self.active_engine = None, None
-        return self._call("navigate", url, force_fidelity=force_fidelity)
+        return self._call(
+            "navigate", url, force_fidelity=force_fidelity, compact=compact
+        )
 
-    def snapshot(self) -> dict[str, Any]:
-        return self._call("snapshot")
+    def snapshot(self, *, compact: bool = False) -> dict[str, Any]:
+        return self._call("snapshot", compact=compact)
 
     def perform(
         self,
@@ -182,6 +186,33 @@ class AeroBrowser:
 
     def tabs(self) -> dict[str, Any]:
         return self._call("tabs")
+
+    def pdf(self, landscape: bool = False) -> bytes:
+        result = self._call("pdf", landscape=landscape)
+        if not result.get("success"):
+            error = result["error"]
+            raise AeroError(error["code"], error["message"])
+        return base64.b64decode(result["data"], validate=True)
+
+    def evaluate(self, expression: str, timeout_ms: int = 1000) -> dict[str, Any]:
+        return self._call("evaluate", expression=expression, timeout_ms=timeout_ms)
+
+    def storage(
+        self,
+        area: str = "local",
+        action: str = "get",
+        key: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        return self._call("storage", area=area, action=action, key=key, value=value)
+
+    def cookies(
+        self,
+        action: str = "get",
+        name: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        return self._call("cookies", action=action, name=name, value=value)
 
     def new_tab(self, url: str) -> dict[str, Any]:
         return self._call("new_tab", url)

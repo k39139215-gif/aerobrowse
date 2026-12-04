@@ -2,8 +2,10 @@
 
 import base64
 import binascii
+import inspect
 from typing import Any
 
+from playwright.async_api import CDPSession as AsyncCDPSession
 from playwright.sync_api import Error as PlaywrightError
 
 from aerobrowse.errors import AeroError
@@ -97,6 +99,7 @@ class Route:
         max_body_bytes: int,
     ):
         self.session, self.request_id = session, event["requestId"]
+        self.async_session = AsyncCDPSession(session._impl_obj)
         self.request = Request(
             session,
             event,
@@ -127,9 +130,34 @@ class Route:
             },
         )
 
+    async def abort_async(self) -> None:
+        await self.async_session.send(
+            FAIL_REQUEST,
+            {"requestId": self.request_id, "errorReason": "BlockedByClient"},
+        )
+
+    async def fulfill_async(
+        self, *, status: int, headers: dict[str, str], body: bytes
+    ) -> None:
+        fields = [
+            {"name": name, "value": part}
+            for name, value in headers.items()
+            for part in (value.split("\n") if name.lower() == "set-cookie" else [value])
+        ]
+        await self.async_session.send(
+            "Fetch.fulfillRequest",
+            {
+                "requestId": self.request_id,
+                "responseCode": status,
+                "responseHeaders": fields,
+                "body": base64.b64encode(body).decode("ascii"),
+            },
+        )
+
 
 def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
     session = page.context.new_cdp_session(page)
+    async_session = AsyncCDPSession(session._impl_obj)
     main_frame_id = session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
     redirect_counts: dict[str, int] = {}
 
@@ -146,7 +174,7 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
     session.on("Network.loadingFailed", request_finished)
     session.send("Network.enable")
 
-    def paused(event: dict[str, Any]) -> None:
+    async def paused(event: dict[str, Any]) -> None:
         is_main_frame = (
             event.get("frameId") == main_frame_id
             and event.get("resourceType", "").lower() == "document"
@@ -156,7 +184,7 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
             redirects = (
                 redirect_counts.get(network_id, 0) if isinstance(network_id, str) else 0
             )
-            broker(
+            result = broker(
                 Route(
                     session,
                     event,
@@ -166,9 +194,11 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
                     max_body_bytes=max_body_bytes,
                 )
             )
+            if inspect.isawaitable(result):
+                await result
         except AeroError as exc:
             failed(page, exc, is_main_frame)
-            session.send(
+            await async_session.send(
                 FAIL_REQUEST,
                 {"requestId": event["requestId"], "errorReason": "BlockedByClient"},
             )
@@ -180,7 +210,7 @@ def install(page: Any, broker: Any, failed: Any, *, max_body_bytes: int) -> Any:
                 ),
                 is_main_frame,
             )
-            session.send(
+            await async_session.send(
                 FAIL_REQUEST,
                 {"requestId": event["requestId"], "errorReason": "BlockedByClient"},
             )

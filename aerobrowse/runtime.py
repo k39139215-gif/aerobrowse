@@ -635,6 +635,21 @@ class ProcessWorker:
 def _execute(
     browser: Any, operation: str, args: list[Any], kwargs: dict[str, Any], quotas: bool
 ) -> dict[str, Any]:
+    compact = kwargs.pop("compact", False)
+    if not isinstance(compact, bool):
+        raise AeroError("INVALID_ARGUMENT", "compact must be a boolean")
+    if operation == "prepare":
+        from aerobrowse.tokens import encoding
+
+        encoding("cl100k_base")
+        browser.turbo.pruner.prune(
+            "<html><title>Ready</title><h1>Ready &amp; waiting</h1></html>"
+        )
+        browser.turbo.transport._https_context()
+        if quotas:
+            engine = browser._get_fidelity()
+            engine.transport._https_context()
+        return {"success": True}
     methods = {
         "navigate": "fetch",
         "snapshot": "snapshot",
@@ -644,6 +659,10 @@ def _execute(
         "scroll": "scroll",
         "wait": "wait",
         "screenshot": "screenshot",
+        "pdf": "pdf",
+        "evaluate": "evaluate",
+        "storage": "storage",
+        "cookies": "cookies",
         "perform": "perform",
         **{
             name: name
@@ -680,12 +699,18 @@ def _execute(
             "RESOURCE_ISOLATION_UNAVAILABLE",
             "Dynamic content requires a quota-controlled browser worker",
         )
-    if operation == "screenshot":
+    if operation in {"screenshot", "pdf"}:
         return {
             "success": True,
-            "mime_type": "image/png",
+            "mime_type": "image/png"
+            if operation == "screenshot"
+            else "application/pdf",
             "data": base64.b64encode(value).decode(),
         }
+    if compact:
+        from aerobrowse.output import compact_snapshot
+
+        return compact_snapshot(value)
     return value
 
 
