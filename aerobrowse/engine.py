@@ -2,15 +2,15 @@
 
 import uuid
 from threading import RLock
-from typing import Any, Self
-
-from playwright.sync_api import Error as PlaywrightError
+from typing import TYPE_CHECKING, Any, Self
 
 from aerobrowse.errors import AeroError
-from aerobrowse.fidelity import FidelityEngine
 from aerobrowse.security import NetworkPolicy
 from aerobrowse.tokens import measure_output
 from aerobrowse.turbo import TurboEngine
+
+if TYPE_CHECKING:
+    from aerobrowse.fidelity import FidelityEngine
 
 
 class AeroBrowser:
@@ -29,8 +29,10 @@ class AeroBrowser:
         self._snapshot: dict[str, Any] | None = None
         self._lock = RLock()
 
-    def _get_fidelity(self) -> FidelityEngine:
+    def _get_fidelity(self) -> "FidelityEngine":
         if self._fidelity is None:
+            from aerobrowse.fidelity import FidelityEngine
+
             self._fidelity = FidelityEngine(policy=self.policy)
         return self._fidelity
 
@@ -180,6 +182,8 @@ class AeroBrowser:
             return {**self._get_fidelity().tabs(), "session_id": self.session_id}
 
     def _page_operation(self, operation: str, **kwargs: Any) -> Any:
+        from playwright.sync_api import Error as PlaywrightError
+
         with self._lock:
             if not self.current_url:
                 return AeroError(

@@ -549,13 +549,26 @@ class SemanticPruner:
     def __init__(self, *, limits: Limits | None = None, tokenizer: str = "cl100k_base"):
         self.limits, self.tokenizer = limits or Limits(), tokenizer
 
-    def prune(self, html: str, base_url: str = "") -> dict[str, Any]:
+    def prune(
+        self,
+        html: str,
+        base_url: str = "",
+        *,
+        live_actions: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         if len(html.encode("utf-8")) > self.limits.response_bytes:
             raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
         soup = BeautifulSoup(html, "html.parser")
-        return self._prune(soup, html, base_url)
+        return self._prune(soup, html, base_url, live_actions=live_actions)
 
-    def _prune(self, soup: BeautifulSoup, html: str, base_url: str) -> dict[str, Any]:
+    def _prune(
+        self,
+        soup: BeautifulSoup,
+        html: str,
+        base_url: str,
+        *,
+        live_actions: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         count = _validate_tree(soup, self.limits)
         title = _document_title(soup, html)
         _sanitize(soup, self.UNWANTED_TAGS)
@@ -584,7 +597,9 @@ class SemanticPruner:
             "landmarks": landmarks[:256],
             "language_regions": language_regions[:256],
             "markdown": markdown,
-            "actions": _actions(soup, base_url),
+            "actions": _actions(soup, base_url)
+            if live_actions is None
+            else live_actions,
             "tables": structured_tables,
             "original_chars": len(html),
             "pruned_chars": len(markdown),

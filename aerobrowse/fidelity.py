@@ -86,17 +86,23 @@ class FidelityEngine:
                 launcher = self.launcher.create(
                     self.playwright.chromium.executable_path
                 )
-                self.browser = self.playwright.chromium.launch(
-                    executable_path=launcher,
-                    headless=self.headless,
-                    timeout=15000,
-                    args=[
-                        "--disable-background-networking",
-                        "--disable-extensions",
-                        "--disable-quic",
-                        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-                    ],
-                )
+                try:
+                    self.browser = self.playwright.chromium.launch(
+                        executable_path=launcher,
+                        headless=self.headless,
+                        timeout=15000,
+                        args=[
+                            "--disable-background-networking",
+                            "--disable-extensions",
+                            "--disable-quic",
+                            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                        ],
+                    )
+                except PlaywrightError as exc:
+                    raise AeroError(
+                        "NETWORK_ISOLATION_UNAVAILABLE",
+                        "Isolated browser could not be started",
+                    ) from exc
                 self.current_context = self.browser.new_context(
                     accept_downloads=False,
                     service_workers="block",
@@ -445,7 +451,9 @@ class FidelityEngine:
             if len(html.encode("utf-8")) > self.policy.limits.response_bytes:
                 self._invalidate()
                 raise AeroError("HTML_TOO_LARGE", "Rendered document exceeds limit")
-            parsed = self.pruner.prune(html, base_url=live["url"])
+            parsed = self.pruner.prune(
+                html, base_url=live["url"], live_actions=live["actions"]
+            )
             parsed.update(
                 success=True,
                 url=live["url"],

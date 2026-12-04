@@ -37,3 +37,23 @@ def test_public_package_exports_preserve_class_identity():
     assert set(aerobrowse.__all__) == expected.keys()
     for name, cls in expected.items():
         assert getattr(aerobrowse, name) is cls
+
+
+def test_static_engine_import_leaves_browser_runtime_unloaded():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys; from aerobrowse.engine import AeroBrowser; "
+                "browser = AeroBrowser(); browser.close(); "
+                "assert 'playwright.sync_api' not in sys.modules; "
+                "assert 'aerobrowse.fidelity' not in sys.modules"
+            ),
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 0, result.stderr

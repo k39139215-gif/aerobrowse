@@ -44,7 +44,6 @@ async def lifespan(server: FastMCP):
 
     task = asyncio.create_task(sweep())
     try:
-        await sessions.prepare()
         yield {}
     finally:
         task.cancel()
