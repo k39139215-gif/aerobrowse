@@ -17,6 +17,10 @@ security models. Deploying Rust MCP requires a compatible Python installation.
 | Scroll | Bounded distance | Bounded native distance | Native Linux CDP integration |
 | Wait | Existing live action identity, bounded timeout | Exact accessible-name/role wait with fresh IDs | Native Linux CDP integration |
 | Screenshot | Bounded PNG; sensitive output | Bounded PNG | Native Linux CDP integration |
+| PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | Not exposed by native-session | Python page-tool integration |
+| JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Not exposed by native-session | Python timeout, result-size and policy regressions |
+| Storage and cookies | Current-origin storage and current-URL cookies, owned session | Not exposed by native-session | Python isolation and round-trip regressions |
+| Compact responses | Optional on SDK/MCP navigation and snapshots | Not exposed by native-session | Same content and action IDs with projected metadata |
 | Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | Rust MCP uses same Python SessionManager |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
 | Network policy | Public destinations default; explicit internal CIDR opt-in | Public destinations default; native internal allowlists not exposed | Equivalence limited to shared rejection vectors |

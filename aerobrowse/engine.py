@@ -2,13 +2,15 @@
 
 import uuid
 from threading import RLock
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from aerobrowse.errors import AeroError
-from aerobrowse.fidelity import FidelityEngine
 from aerobrowse.security import NetworkPolicy
 from aerobrowse.tokens import measure_output
 from aerobrowse.turbo import TurboEngine
+
+if TYPE_CHECKING:
+    from aerobrowse.fidelity import FidelityEngine
 
 
 class AeroBrowser:
@@ -27,8 +29,10 @@ class AeroBrowser:
         self._snapshot: dict[str, Any] | None = None
         self._lock = RLock()
 
-    def _get_fidelity(self) -> FidelityEngine:
+    def _get_fidelity(self) -> "FidelityEngine":
         if self._fidelity is None:
+            from aerobrowse.fidelity import FidelityEngine
+
             self._fidelity = FidelityEngine(policy=self.policy)
         return self._fidelity
 
@@ -177,6 +181,61 @@ class AeroBrowser:
         with self._lock:
             return {**self._get_fidelity().tabs(), "session_id": self.session_id}
 
+    def _page_operation(self, operation: str, **kwargs: Any) -> Any:
+        from playwright.sync_api import Error as PlaywrightError
+
+        with self._lock:
+            if not self.current_url:
+                return AeroError(
+                    "NO_ACTIVE_PAGE", "Navigate before using page tools"
+                ).result()
+            fidelity = self._get_fidelity()
+            if self.active_engine != "fidelity":
+                result = self._remember(fidelity.navigate(self.current_url))
+                if not result.get("success"):
+                    return result
+            try:
+                return getattr(fidelity, operation)(**kwargs)
+            except AeroError as exc:
+                return exc.result()
+            except PlaywrightError:
+                return AeroError(
+                    "BROWSER_OPERATION_FAILED", "Page operation failed"
+                ).result()
+            finally:
+                self._snapshot = None
+
+    def pdf(self, landscape: bool = False) -> bytes:
+        result = self._page_operation("pdf", landscape=landscape)
+        if isinstance(result, dict):
+            error = result["error"]
+            raise AeroError(error["code"], error["message"])
+        return result
+
+    def evaluate(self, expression: str, timeout_ms: int = 1000) -> dict[str, Any]:
+        return self._page_operation(
+            "evaluate", expression=expression, timeout_ms=timeout_ms
+        )
+
+    def storage(
+        self,
+        area: str = "local",
+        action: str = "get",
+        key: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        return self._page_operation(
+            "storage", area=area, action=action, key=key, value=value
+        )
+
+    def cookies(
+        self,
+        action: str = "get",
+        name: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        return self._page_operation("cookies", action=action, name=name, value=value)
+
     def new_tab(self, url: str) -> dict[str, Any]:
         with self._lock:
             fidelity = self._get_fidelity()
@@ -253,6 +312,10 @@ class AeroBrowser:
                 "scroll",
                 "wait",
                 "screenshot",
+                "pdf",
+                "evaluate",
+                "storage",
+                "cookies",
                 "tabs",
                 "new_tab",
                 "switch_tab",

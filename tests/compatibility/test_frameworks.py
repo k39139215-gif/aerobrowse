@@ -115,6 +115,10 @@ def test_framework_controlled_state_and_targets(framework):
     ):
         result = browser.fetch(url, force_fidelity=True)
         assert result.get("success"), result
+        if framework == "nextjs":
+            browser._fidelity.current_page.wait_for_selector(
+                "main[data-hydrated='true']", state="attached", timeout=10000
+            )
         snapshot = stable(browser)
         assert "Important compatibility content" in snapshot["markdown"]
         assert not any(a["label"] == "Hidden action" for a in snapshot["actions"])

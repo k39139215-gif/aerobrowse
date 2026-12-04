@@ -42,3 +42,15 @@ def test_deep_html_fails_explicitly():
     with pytest.raises(AeroError) as error:
         SemanticPruner().prune("<div>" * 200 + "text" + "</div>" * 200)
     assert error.value.code == "HTML_LIMIT_EXCEEDED"
+
+
+def test_live_actions_preserve_exact_output_measurement():
+    from aerobrowse.tokens import measure_output
+
+    actions = [{"id": "live:1", "label": "Hydrated control", "executable": True}]
+    result = SemanticPruner().prune(
+        "<h1>Hello 世界</h1><button>Static fallback</button>", live_actions=actions
+    )
+    assert result["actions"] == actions
+    assert "Static fallback" in result["markdown"]
+    assert result["serialized_output"] == measure_output(result)["serialized_output"]

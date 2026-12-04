@@ -54,7 +54,33 @@ class SessionManager:
         self._reaper: asyncio.Task | None = None
         self.closed = False
         self._telemetry = Metrics()
+        self._prepared_worker: ProcessWorker | None = None
+        self._prepare_lock = asyncio.Lock()
+        self._prepare_enabled = False
         self.metrics = {"requests": 0, "failures": 0, "cancelled": 0, "timeouts": 0}
+
+    async def prepare(self) -> None:
+        """Prepare a never-used worker while the server has no active sessions."""
+        self._prepare_enabled = True
+        async with self._prepare_lock:
+            if self.closed or self.active_sessions or self._prepared_worker is not None:
+                return
+            worker = ProcessWorker(self.pool)
+            try:
+                async with asyncio.timeout(self.request_timeout):
+                    result = await asyncio.to_thread(worker.call, "prepare", (), {})
+                if (
+                    result.get("success")
+                    and not self.closed
+                    and not self.active_sessions
+                ):
+                    self._prepared_worker = worker
+                    return
+            except (AeroError, OSError, TimeoutError):
+                log.warning("worker_preparation_failed")
+            finally:
+                if self._prepared_worker is not worker:
+                    await asyncio.to_thread(worker.terminate)
 
     @property
     def active_sessions(self) -> int:
@@ -67,7 +93,11 @@ class SessionManager:
             raise AeroError(
                 "SESSION_OWNER_REQUIRED", "Transport session identity is required"
             )
+        async with self._prepare_lock:
+            pass
         await self.expire()
+        if self.closed:
+            raise AeroError("RUNTIME_CLOSED", "Session manager has shut down")
         if self.active_sessions >= self.max_sessions:
             raise AeroError("SESSION_LIMIT", "Maximum browser sessions reached")
         limits = self.pool.limits
@@ -79,7 +109,8 @@ class SessionManager:
                 "Aggregate pool cannot reserve another session budget",
             )
         sid = secrets.token_urlsafe(32)
-        self._sessions[sid] = Session(owner, ProcessWorker(self.pool))
+        worker, self._prepared_worker = self._prepared_worker, None
+        self._sessions[sid] = Session(owner, worker or ProcessWorker(self.pool))
         if self._reaper is None or self._reaper.done():
             self._reaper = asyncio.create_task(self._reap())
         return sid
@@ -225,9 +256,18 @@ class SessionManager:
                 "CLEANUP_FAILED", "Worker termination could not be verified"
             ).result()
         self._retiring.pop(sid, None)
+        if self._prepare_enabled:
+            await self.prepare()
         return {"success": True, "session_id": sid}
 
     async def expire(self) -> None:
+        prepared = self._prepared_worker
+        if (
+            prepared is not None
+            and time.monotonic() - prepared.started > self.idle_timeout
+        ):
+            self._prepared_worker = None
+            await asyncio.to_thread(prepared.terminate)
         for sid, session in tuple(self._sessions.items()):
             if not session.lock.locked() and self._expired(session):
                 await self.close(session.owner, sid)
@@ -241,6 +281,10 @@ class SessionManager:
 
     async def close_all(self) -> None:
         self.closed = True
+        async with self._prepare_lock:
+            prepared, self._prepared_worker = self._prepared_worker, None
+        if prepared is not None:
+            await asyncio.to_thread(prepared.terminate)
         if self._reaper and self._reaper is not asyncio.current_task():
             self._reaper.cancel()
             await asyncio.gather(self._reaper, return_exceptions=True)

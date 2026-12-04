@@ -1,5 +1,7 @@
 """Chromium lifecycle with mandatory OS network isolation and host HTTP broker."""
 
+import asyncio
+import json
 import logging
 import re
 import sys
@@ -64,6 +66,7 @@ class FidelityEngine:
         self._creating_page = False
         self._pending_pages: list[Any] = []
         self.max_tabs = 8
+        self._broker_slots: asyncio.Semaphore | None = None
 
     def _ensure_page(self) -> Any:
         if self.browser and not self.browser.is_connected():
@@ -83,17 +86,23 @@ class FidelityEngine:
                 launcher = self.launcher.create(
                     self.playwright.chromium.executable_path
                 )
-                self.browser = self.playwright.chromium.launch(
-                    executable_path=launcher,
-                    headless=self.headless,
-                    timeout=15000,
-                    args=[
-                        "--disable-background-networking",
-                        "--disable-extensions",
-                        "--disable-quic",
-                        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-                    ],
-                )
+                try:
+                    self.browser = self.playwright.chromium.launch(
+                        executable_path=launcher,
+                        headless=self.headless,
+                        timeout=15000,
+                        args=[
+                            "--disable-background-networking",
+                            "--disable-extensions",
+                            "--disable-quic",
+                            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+                        ],
+                    )
+                except PlaywrightError as exc:
+                    raise AeroError(
+                        "NETWORK_ISOLATION_UNAVAILABLE",
+                        "Isolated browser could not be started",
+                    ) from exc
                 self.current_context = self.browser.new_context(
                     accept_downloads=False,
                     service_workers="block",
@@ -293,7 +302,12 @@ class FidelityEngine:
         if main_frame:
             self._network_errors[page] = error
 
-    def _broker(self, route: Any) -> None:
+    def _broker(self, route: Any) -> Any:
+        if not hasattr(route, "fulfill_async"):
+            return self._broker_sync(route)
+        return self._broker_async(route)
+
+    def _broker_sync(self, route: Any) -> None:
         try:
             request = route.request
             if (
@@ -307,32 +321,66 @@ class FidelityEngine:
             response = self.transport._browser_request(
                 request.url,
                 method=request.method,
-                # The abbreviated headers property omits security-sensitive cookies.
-                # Chromium computes credentials per destination, including redirects.
                 headers=request.all_headers(),
                 body=request.post_data_buffer or b"",
             )
-            headers = {
-                k: v
-                for k, v in response.headers.items()
-                if k
-                not in {
-                    "content-length",
-                    "transfer-encoding",
-                    "connection",
-                    "content-encoding",
-                    "set-cookie",
-                }
-            }
-            if response.set_cookies:
-                # Playwright's HAR router uses this representation for repeated
-                # Set-Cookie fields. Chromium, rather than a host-side jar, applies
-                # HttpOnly, domain/path, Secure, SameSite and expiry restrictions.
-                headers["set-cookie"] = "\n".join(response.set_cookies)
+            headers = self._response_headers(response)
             route.fulfill(status=response.status, headers=headers, body=response.body)
         except AeroError as exc:
             self._broker_failed(route.request.page, exc, route.request.is_main_frame)
             route.abort("blockedbyclient")
+        except PlaywrightError:
+            log.warning(
+                "broker_route_closed", extra={"error_code": "BROWSER_ROUTE_CLOSED"}
+            )
+
+    @staticmethod
+    def _response_headers(response: Any) -> dict[str, str]:
+        headers = {
+            key: value
+            for key, value in response.headers.items()
+            if key
+            not in {
+                "content-length",
+                "transfer-encoding",
+                "connection",
+                "content-encoding",
+                "set-cookie",
+            }
+        }
+        if response.set_cookies:
+            headers["set-cookie"] = "\n".join(response.set_cookies)
+        return headers
+
+    async def _broker_async(self, route: Any) -> None:
+        try:
+            request = route.request
+            if (
+                _redirect_count(request, self.policy.limits.redirects)
+                > self.policy.limits.redirects
+            ):
+                raise AeroError("TOO_MANY_REDIRECTS", "Browser redirect limit exceeded")
+            if self.block_heavy and request.resource_type in {"image", "media", "font"}:
+                await route.abort_async()
+                return
+            if self._broker_slots is None:
+                self._broker_slots = asyncio.Semaphore(8)
+            async with self._broker_slots:
+                response = await asyncio.to_thread(
+                    self.transport._browser_request,
+                    request.url,
+                    method=request.method,
+                    # Chromium chooses credentials for the intercepted destination.
+                    headers=request.all_headers(),
+                    body=request.post_data_buffer or b"",
+                )
+            headers = self._response_headers(response)
+            await route.fulfill_async(
+                status=response.status, headers=headers, body=response.body
+            )
+        except AeroError as exc:
+            self._broker_failed(route.request.page, exc, route.request.is_main_frame)
+            await route.abort_async()
         except PlaywrightError:
             log.warning(
                 "broker_route_closed", extra={"error_code": "BROWSER_ROUTE_CLOSED"}
@@ -403,7 +451,9 @@ class FidelityEngine:
             if len(html.encode("utf-8")) > self.policy.limits.response_bytes:
                 self._invalidate()
                 raise AeroError("HTML_TOO_LARGE", "Rendered document exceeds limit")
-            parsed = self.pruner.prune(html, base_url=live["url"])
+            parsed = self.pruner.prune(
+                html, base_url=live["url"], live_actions=live["actions"]
+            )
             parsed.update(
                 success=True,
                 url=live["url"],
@@ -566,9 +616,9 @@ class FidelityEngine:
         while True:
             self._check_document_identity(session, identity)
             snapshot = self.snapshot()
+            self._check_document_identity(session, identity)
             if not snapshot.get("success"):
                 return snapshot
-            self._check_document_identity(session, identity)
             matches = [
                 a["id"]
                 for a in snapshot["actions"]
@@ -631,6 +681,177 @@ class FidelityEngine:
             raise AeroError("RESPONSE_TOO_LARGE", "Screenshot exceeds limit")
         return image
 
+    def pdf(self, landscape: bool = False) -> bytes:
+        if not isinstance(landscape, bool):
+            raise AeroError("INVALID_ARGUMENT", "landscape must be a boolean")
+        if not self.current_page or self.current_page.is_closed():
+            raise AeroError("NO_ACTIVE_PAGE", "Navigate before exporting PDF")
+        data = self.current_page.pdf(
+            format="A4", landscape=landscape, print_background=True
+        )
+        if len(data) > self.policy.limits.response_bytes:
+            raise AeroError("RESPONSE_TOO_LARGE", "PDF exceeds response limit")
+        return data
+
+    def evaluate(self, expression: str, timeout_ms: int = 1000) -> dict[str, Any]:
+        if not isinstance(expression, str) or not expression.strip():
+            raise AeroError("INVALID_ARGUMENT", "Supply a JavaScript expression")
+        if len(expression.encode("utf-8")) > self.policy.limits.body_bytes:
+            raise AeroError("REQUEST_TOO_LARGE", "Expression exceeds request limit")
+        if type(timeout_ms) is not int or not 1 <= timeout_ms <= 5000:
+            raise AeroError("INVALID_ARGUMENT", "timeout_ms must be between 1 and 5000")
+        if not self.current_page or self.current_page.is_closed():
+            raise AeroError("NO_ACTIVE_PAGE", "Navigate before evaluating JavaScript")
+        page = self.current_page
+        session = page.context.new_cdp_session(page)
+        limit = min(self.policy.limits.response_bytes, 1_000_000)
+        # Serialize inside Chromium to bound the CDP payload before IPC.
+        wrapped = (
+            "(()=>{const value=(" + expression + ");"
+            "if(value===undefined || (value && typeof value.then==='function'))"
+            "return {error:'UNSUPPORTED_RESULT'};"
+            "const data=JSON.stringify(value);"
+            "if(data===undefined)return {error:'UNSUPPORTED_RESULT'};"
+            "if(data.length>" + str(limit) + ")return {error:'RESPONSE_TOO_LARGE'};"
+            "return {data};})()"
+        )
+        try:
+            response = session.send(
+                "Runtime.evaluate",
+                {"expression": wrapped, "returnByValue": True, "timeout": timeout_ms},
+            )
+            if response.get("exceptionDetails"):
+                raise AeroError("EVALUATION_FAILED", "JavaScript expression failed")
+            value = response.get("result", {}).get("value", {})
+            if value.get("error"):
+                raise AeroError(value["error"], "JavaScript result cannot be returned")
+            encoded = value.get("data")
+            if not isinstance(encoded, str):
+                raise AeroError(
+                    "UNSUPPORTED_RESULT", "Expression must return JSON data"
+                )
+            if len(encoded.encode("utf-8")) > limit:
+                raise AeroError("RESPONSE_TOO_LARGE", "JavaScript result exceeds limit")
+            return {"success": True, "value": json.loads(encoded)}
+        except PlaywrightError as exc:
+            code = (
+                "EVALUATION_TIMEOUT"
+                if any(term in str(exc).lower() for term in ("timed out", "terminated"))
+                else "EVALUATION_FAILED"
+            )
+            raise AeroError(code, "JavaScript evaluation did not complete") from exc
+        finally:
+            self._invalidate()
+            try:
+                session.detach()
+            except PlaywrightError:
+                pass
+
+    def storage(
+        self,
+        area: str = "local",
+        action: str = "get",
+        key: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        if area not in {"local", "session"} or action not in {
+            "get",
+            "set",
+            "remove",
+            "clear",
+        }:
+            raise AeroError("INVALID_ARGUMENT", "Invalid storage area or action")
+        if action in {"set", "remove"} and not isinstance(key, str):
+            raise AeroError("INVALID_ARGUMENT", "This storage action requires a key")
+        if key is not None and not isinstance(key, str):
+            raise AeroError("INVALID_ARGUMENT", "Storage key must be a string")
+        if action == "set" and not isinstance(value, str):
+            raise AeroError("INVALID_ARGUMENT", "Storage value must be a string")
+        if len(json.dumps([key, value]).encode()) > self.policy.limits.body_bytes:
+            raise AeroError("REQUEST_TOO_LARGE", "Storage input exceeds limit")
+        if not self.current_page or self.current_page.is_closed():
+            raise AeroError("NO_ACTIVE_PAGE", "Navigate before accessing storage")
+        context = ActionContext(self.current_page, world_name="AeroBrowse storage")
+        args = json.dumps({"key": key, "value": value, "action": action})
+        limit = min(self.policy.limits.response_bytes, 1_000_000)
+        expression = (
+            "(()=>{const s=window." + area + "Storage,a=" + args + ";"
+            "if(a.action==='set')s.setItem(a.key,a.value);"
+            "if(a.action==='remove')s.removeItem(a.key);"
+            "if(a.action==='clear')s.clear();"
+            "let value=null;"
+            "if(a.action==='get')value=a.key===null?Object.fromEntries(Object.entries(s)):s.getItem(a.key);"
+            "const data=JSON.stringify(value);return data.length>"
+            + str(limit)
+            + "?{error:true}:{data};})()"
+        )
+        try:
+            result = context._evaluate(expression)
+            data = result.get("data", "")
+            if result.get("error") or len(data.encode("utf-8")) > limit:
+                raise AeroError("RESPONSE_TOO_LARGE", "Storage result exceeds limit")
+            return {
+                "success": True,
+                "origin": "/".join(self.current_page.url.split("/", 3)[:3]),
+                "area": area,
+                "value": json.loads(data),
+            }
+        finally:
+            context.close()
+            if action != "get":
+                self._invalidate()
+
+    def cookies(
+        self,
+        action: str = "get",
+        name: str | None = None,
+        value: str | None = None,
+    ) -> dict[str, Any]:
+        if action not in {"get", "set", "clear"}:
+            raise AeroError("INVALID_ARGUMENT", "Invalid cookie action")
+        if name is not None and (
+            not isinstance(name, str)
+            or not re.fullmatch(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+", name)
+        ):
+            raise AeroError("INVALID_ARGUMENT", "Cookie name is invalid")
+        if action == "set" and (not name or not isinstance(value, str)):
+            raise AeroError(
+                "INVALID_ARGUMENT", "Setting a cookie requires name and value"
+            )
+        if value is not None and (
+            not isinstance(value, str)
+            or any(ord(c) < 33 or c in ';,"\\' for c in value)
+        ):
+            raise AeroError("INVALID_ARGUMENT", "Cookie value is invalid")
+        if len(json.dumps([name, value]).encode()) > min(
+            self.policy.limits.body_bytes, 4096
+        ):
+            raise AeroError("REQUEST_TOO_LARGE", "Cookie input exceeds limit")
+        if not self.current_page or self.current_page.is_closed():
+            raise AeroError("NO_ACTIVE_PAGE", "Navigate before accessing cookies")
+        page = self.current_page
+        context = page.context
+        if action == "set":
+            context.add_cookies([{"name": name, "value": value, "url": page.url}])
+        cookies = [
+            cookie
+            for cookie in context.cookies([page.url])
+            if name is None or cookie["name"] == name
+        ]
+        if action == "clear":
+            for cookie in cookies:
+                context.clear_cookies(
+                    name=cookie["name"], domain=cookie["domain"], path=cookie["path"]
+                )
+            cookies = []
+        if action != "get":
+            self._invalidate()
+        if len(json.dumps(cookies).encode()) > min(
+            self.policy.limits.response_bytes, 1_000_000
+        ):
+            raise AeroError("RESPONSE_TOO_LARGE", "Cookie result exceeds limit")
+        return {"success": True, "cookies": cookies}
+
     def close(self) -> None:
         self._invalidate()
         for name in ("current_context", "browser", "playwright"):
@@ -648,4 +869,6 @@ class FidelityEngine:
         self._brokers.clear()
         self._network_errors.clear()
         self._pending_pages.clear()
+        self._broker_slots = None
+        self.transport.close()
         self.launcher.close()
