@@ -635,6 +635,15 @@ class ProcessWorker:
 def _execute(
     browser: Any, operation: str, args: list[Any], kwargs: dict[str, Any], quotas: bool
 ) -> dict[str, Any]:
+    from aerobrowse.tokens import defer_output_measurement
+
+    with defer_output_measurement():
+        return _execute_browser(browser, operation, args, kwargs, quotas)
+
+
+def _execute_browser(
+    browser: Any, operation: str, args: list[Any], kwargs: dict[str, Any], quotas: bool
+) -> dict[str, Any]:
     compact = kwargs.pop("compact", False)
     if not isinstance(compact, bool):
         raise AeroError("INVALID_ARGUMENT", "compact must be a boolean")

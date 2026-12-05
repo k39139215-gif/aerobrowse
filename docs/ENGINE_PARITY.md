@@ -3,7 +3,22 @@
 Decision: **Option B**. Python is the authoritative interactive browser runtime.
 Rust supplies bounded HTTP retrieval and an independent native Linux CDP browser session. The MCP integration command remains Python-authoritative for protocol/session parity.
 No unsupported Rust operation launches unrestricted Chromium or silently changes
-security models. Deploying Rust MCP requires a compatible Python installation.
+security models. The `mcp` command requires a compatible Python installation.
+The additional `native-mcp` command uses the official Rust MCP SDK and native
+Chromium runtime. It serves one connection-owned browser session, always uses
+Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
+hardening differs from the Python server and has independent integration coverage.
+
+Build with `cargo build --manifest-path rust_core/Cargo.toml --release --locked`
+and run `rust_core/target/release/aerobrowse native-mcp` over stdio. Set
+`AEROBROWSE_CHROMIUM` to a Chromium executable and `AEROBROWSE_CGROUP_ROOT` to the
+delegated cgroup subtree. The native runtime defaults to a one-CPU ceiling.
+`AEROBROWSE_NATIVE_CPU_PERCENT` accepts 1 through 200 to set an explicit CPU
+percentage ceiling. Native compact snapshots omit token statistics. Full
+snapshots retain token metrics. Native MCP serves one browser session per
+connection. A bounded input reader applies a 128 KiB frame cap and a ten-second
+absolute partial-frame deadline before the official Rust SDK transport. Idle
+connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 
 | Capability | Authoritative Python behavior | Native Rust behavior | Shared path / evidence |
 |---|---|---|---|
@@ -17,13 +32,13 @@ security models. Deploying Rust MCP requires a compatible Python installation.
 | Scroll | Bounded distance | Bounded native distance | Native Linux CDP integration |
 | Wait | Existing live action identity, bounded timeout | Exact accessible-name/role wait with fresh IDs | Native Linux CDP integration |
 | Screenshot | Bounded PNG; sensitive output | Bounded PNG | Native Linux CDP integration |
-| PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | Not exposed by native-session | Python page-tool integration |
-| JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Not exposed by native-session | Python timeout, result-size and policy regressions |
-| Storage and cookies | Current-origin storage and current-URL cookies, owned session | Not exposed by native-session | Python isolation and round-trip regressions |
-| Compact responses | Optional on SDK/MCP navigation and snapshots | Not exposed by native-session | Same content and action IDs with projected metadata |
-| Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | Rust MCP uses same Python SessionManager |
+| PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | A4 PDF through native-session and native-mcp | Python and native page-tool integration |
+| JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Synchronous JSON expressions with CDP timeout and result bounds | Python and native timeout/result-size regressions |
+| Storage and cookies | Current-origin storage and current-URL cookies, owned session | Current-origin storage and current-URL cookies | Python and native round-trip/session cleanup regressions |
+| Compact responses | Optional on SDK/MCP navigation and snapshots | Optional native snapshots retain content/actions and omit token statistics | Python and native compact control regressions |
+| Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | mcp uses Python SessionManager; native-mcp owns one session per connection |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
-| Network policy | Public destinations default; explicit internal CIDR opt-in | Public destinations default; native internal allowlists not exposed | Equivalence limited to shared rejection vectors |
+| Network policy | Public destinations default; explicit internal CIDR opt-in | Public destinations default; explicit AEROBROWSE_NATIVE_ALLOW_NETWORKS CIDRs | DNS-pinned broker and native rejection/namespace tests |
 | Error behavior | Structured codes, no raw internal exception strings | JSON envelope; native CLI payload shape differs | tests/mcp/test_engine_contract.py (requires built native binary) |
 | Timeouts | Bounded network/action/session/transport deadlines | Bounded native HTTP; MCP Python deadlines | No claim native timeouts identical |
 | Cancellation | MCP SDK cancellation plus owned runtime cleanup | Rust MCP process kill-on-drop; Python handles tool cancellation | Protocol/runtime tests; native fetch cancellation not API-exposed |

@@ -54,3 +54,21 @@ def test_live_actions_preserve_exact_output_measurement():
     assert result["actions"] == actions
     assert "Static fallback" in result["markdown"]
     assert result["serialized_output"] == measure_output(result)["serialized_output"]
+
+
+def test_worker_defers_output_count_until_final_envelope(site):
+    from aerobrowse.engine import AeroBrowser
+    from aerobrowse.runtime import _execute
+    from aerobrowse.security import NetworkPolicy
+    from aerobrowse.tokens import measure_output
+
+    browser = AeroBrowser(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
+    try:
+        result = _execute(browser, "navigate", [site], {"compact": True}, False)
+        assert result["success"] and "serialized_output" not in result
+        result.update(session_id="owned", request_id="request")
+        measured = measure_output(result)
+        assert measured["serialized_output"]["tokens"] > 0
+        assert measured["serialized_output"]["bytes"] > 0
+    finally:
+        browser.close()

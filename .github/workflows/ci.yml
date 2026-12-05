@@ -1,9 +1,9 @@
 name: Engineering verification
 on:
   push:
-    branches: [main, fix/production-hardening, fix/phase2-adversarial-validation]
+    branches: [main, fix/production-hardening, fix/phase2-adversarial-validation, feat/mcp-find-text, perf/browser-latency]
   pull_request:
-    branches: [main, fix/production-hardening]
+    branches: [main, fix/production-hardening, feat/mcp-find-text]
   workflow_dispatch:
 permissions:
   contents: read

@@ -30,6 +30,23 @@ pub struct SemanticPruner;
 
 impl SemanticPruner {
     pub fn prune(html_str: &str, _base_url: &str) -> Result<PrunedResult, String> {
+        Self::extract(html_str, _base_url, true, true)
+    }
+
+    pub fn prune_live(
+        html_str: &str,
+        base_url: &str,
+        token_metrics: bool,
+    ) -> Result<PrunedResult, String> {
+        Self::extract(html_str, base_url, false, token_metrics)
+    }
+
+    fn extract(
+        html_str: &str,
+        _base_url: &str,
+        static_actions: bool,
+        token_metrics: bool,
+    ) -> Result<PrunedResult, String> {
         if html_str.len() > crate::security::MAX_BYTES {
             return Err("HTML_TOO_LARGE".into());
         }
@@ -50,6 +67,9 @@ impl SemanticPruner {
         let mut labels: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
         for element in document.tree.nodes().filter_map(scraper::ElementRef::wrap) {
+            if !static_actions {
+                break;
+            }
             if let Some(id) = element.value().attr("id") {
                 ids.entry(id.to_string()).or_insert(element);
             }
@@ -67,6 +87,9 @@ impl SemanticPruner {
         let selector = Selector::parse("a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=textbox],[role=checkbox],[role=combobox],[role=radio],[role=switch],[role=menuitem]")
             .map_err(|_| "PARSER_ERROR")?;
         for element in document.select(&selector) {
+            if !static_actions {
+                break;
+            }
             if !Self::included(element) {
                 continue;
             }
@@ -104,16 +127,26 @@ impl SemanticPruner {
         let pruned_chars = markdown.chars().count();
         static TOKENIZER: std::sync::OnceLock<Result<tiktoken_rs::CoreBPE, String>> =
             std::sync::OnceLock::new();
-        let enc = TOKENIZER
-            .get_or_init(|| tiktoken_rs::cl100k_base().map_err(|_| "TOKENIZER_ERROR".into()))
-            .as_ref()
-            .map_err(Clone::clone)?;
-        let original_tokens = enc.encode_ordinary(html_str).len();
-        let extracted_tokens = enc.encode_ordinary(&markdown).len();
-        let token_reduction = if original_tokens > 0 {
-            (1.0 - extracted_tokens as f64 / original_tokens as f64) * 100.0
+        let metrics = if token_metrics {
+            let enc = TOKENIZER
+                .get_or_init(|| tiktoken_rs::cl100k_base().map_err(|_| "TOKENIZER_ERROR".into()))
+                .as_ref()
+                .map_err(Clone::clone)?;
+            let original_tokens = enc.encode_ordinary(html_str).len();
+            let extracted_tokens = enc.encode_ordinary(&markdown).len();
+            let token_reduction = if original_tokens > 0 {
+                (1.0 - extracted_tokens as f64 / original_tokens as f64) * 100.0
+            } else {
+                0.0
+            };
+            (
+                Some(original_tokens),
+                Some(extracted_tokens),
+                Some(token_reduction),
+                Some("tiktoken-rs/0.12.1:cl100k_base".into()),
+            )
         } else {
-            0.0
+            (None, None, None, None)
         };
         let reduction_pct = if original_chars > 0 {
             ((1.0 - (pruned_chars as f64 / original_chars as f64)) * 100.0).max(0.0)
@@ -128,7 +161,7 @@ impl SemanticPruner {
             original_chars,
             pruned_chars,
             character_reduction_pct: (reduction_pct * 10.0).round() / 10.0,
-            original_tokens: Some(original_tokens), extracted_tokens: Some(extracted_tokens), token_reduction_pct: Some(token_reduction), tokenizer: Some("tiktoken-rs/0.12.1:cl100k_base".into()),
+            original_tokens: metrics.0, extracted_tokens: metrics.1, token_reduction_pct: metrics.2, tokenizer: metrics.3,
             limitations: vec!["Native static extraction does not provide executable action IDs or verified CSS visibility".into()],
         })
     }

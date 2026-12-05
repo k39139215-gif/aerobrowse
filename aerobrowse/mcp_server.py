@@ -336,13 +336,11 @@ async def browser_find_text(
                 "message": "The active page has no searchable text snapshot",
             },
         }
-    original_offsets: list[int] | None
+    original_offsets: list[int] = []
     if case_sensitive:
         haystack, needle = markdown, query
-        original_offsets = None
     else:
         folded: list[str] = []
-        original_offsets = []
         for original_index, character in enumerate(markdown):
             value = character.casefold()
             folded.append(value)
@@ -356,7 +354,7 @@ async def browser_find_text(
         if index < 0:
             break
         end_index = index + len(needle)
-        if original_offsets is not None:
+        if not case_sensitive:
             starts_character = (
                 index == 0 or original_offsets[index] != original_offsets[index - 1]
             )
@@ -372,13 +370,9 @@ async def browser_find_text(
         if len(matches) == max_results:
             truncated = True
             break
-        original_start = (
-            original_offsets[index] if original_offsets is not None else index
-        )
+        original_start = original_offsets[index] if not case_sensitive else index
         original_end = (
-            original_offsets[end_index - 1] + 1
-            if original_offsets is not None
-            else end_index
+            original_offsets[end_index - 1] + 1 if not case_sensitive else end_index
         )
         matches.append(
             {

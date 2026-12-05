@@ -5,6 +5,8 @@ import gzip
 import hashlib
 import json
 from collections.abc import Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 from importlib.metadata import version
 from importlib.resources import files
@@ -13,6 +15,18 @@ from typing import Any
 import tiktoken
 
 from aerobrowse.errors import AeroError
+
+_defer_output = ContextVar("aero_defer_output_measurement", default=False)
+
+
+@contextmanager
+def defer_output_measurement():
+    """Let the owning SDK/session measure once after its response envelope is complete."""
+    token = _defer_output.set(True)
+    try:
+        yield
+    finally:
+        _defer_output.reset(token)
 
 
 @lru_cache(maxsize=4)
@@ -82,6 +96,8 @@ def measure_output(output: Mapping[str, Any]) -> dict[str, Any]:
     content serialization cost, not MCP framing or a model's chat-template overhead.
     Existing extracted_tokens remains the Markdown-only metric for compatibility.
     """
+    if _defer_output.get():
+        return {}
     try:
         serialized = json.dumps(
             {key: value for key, value in output.items() if key != "serialized_output"},

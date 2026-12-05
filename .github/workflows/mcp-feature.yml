@@ -1,9 +1,9 @@
 name: MCP feature checks
 on:
   push:
-    branches: [feat/mcp-find-text]
+    branches: [feat/mcp-find-text, perf/browser-latency]
   pull_request:
-    branches: [fix/production-hardening]
+    branches: [fix/production-hardening, feat/mcp-find-text]
   workflow_dispatch:
 permissions:
   contents: read

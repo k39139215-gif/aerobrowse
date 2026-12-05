@@ -1,0 +1,694 @@
+[
+  {
+    "name": "browser_navigate",
+    "description": "Navigate; omit session_id to create an owned session, then reuse the returned ID.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "type": "string"
+        },
+        "force_js": {
+          "default": false,
+          "type": "boolean"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "compact": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_snapshot",
+    "description": "Return the active page and fresh live action generation.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "compact": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_pdf",
+    "description": "Export the current page as a base64 PDF with application/pdf MIME type.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "landscape": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_evaluate",
+    "description": "Evaluate a synchronous JavaScript expression returning bounded JSON. Refresh action IDs afterwards.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "expression": {
+          "maxLength": 65536,
+          "minLength": 1,
+          "type": "string"
+        },
+        "timeout_ms": {
+          "default": 1000,
+          "maximum": 5000,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "expression"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_storage",
+    "description": "Get, set, remove or clear current-origin local/session storage in the owned session.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "area": {
+          "default": "local",
+          "type": "string"
+        },
+        "action": {
+          "default": "get",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "maxLength": 65536,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 65536,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_cookies",
+    "description": "Get, set or clear cookies applicable to the current URL in the owned browser context.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action": {
+          "default": "get",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_click",
+    "description": "Click a live action from the specified snapshot generation.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+          "type": "string"
+        },
+        "generation": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "generation"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_fill",
+    "description": "Fill a live field. Values are not echoed or logged.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+          "type": "string"
+        },
+        "generation": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 65536,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "generation",
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_select",
+    "description": "Select an option by value on a live select control.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+          "type": "string"
+        },
+        "generation": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 8192,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "generation",
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_check",
+    "description": "Check or uncheck a live checkbox.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+          "type": "string"
+        },
+        "generation": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "checked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "generation",
+        "checked"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_press",
+    "description": "Send a keyboard key to a live element.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+          "type": "string"
+        },
+        "generation": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "key": {
+          "maxLength": 64,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "generation",
+        "key"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_scroll",
+    "description": "Scroll the active live page by bounded pixels.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "x": {
+          "default": 0,
+          "maximum": 10000,
+          "minimum": -10000,
+          "type": "integer"
+        },
+        "y": {
+          "default": 600,
+          "maximum": 10000,
+          "minimum": -10000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_wait",
+    "description": "Validate an ID, or wait for an enabled control by exact accessible name/role.\n\nDiscovery returns fresh action IDs without executing them. Never remaps old IDs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "action_id": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}:[1-9][0-9]{0,5}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "timeout_ms": {
+          "default": 5000,
+          "maximum": 30000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_screenshot",
+    "description": "Return bounded base64 PNG; screenshots can contain sensitive page content.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_tabs",
+    "description": "List opaque context-owned tab IDs; page-created popups remain denied.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_new_tab",
+    "description": "Open and activate a validated URL, up to eight tabs per owned session.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 8192,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "url"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_switch_tab",
+    "description": "Activate an owned tab and return a fresh action generation.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "tab_id": {
+          "pattern": "^[0-9a-fA-F]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "tab_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_close_tab",
+    "description": "Close an owned tab and return the remaining active page, if any.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "tab_id": {
+          "pattern": "^[0-9a-fA-F]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "tab_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_back",
+    "description": "Navigate backward in the active Chromium tab's validated history.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_forward",
+    "description": "Navigate forward in the active Chromium tab's validated history.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_reload",
+    "description": "Reload the active tab and return fresh generation-scoped actions.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_find_text",
+    "description": "Find bounded text matches in the current snapshot without changing page state.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        },
+        "query": {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        "case_sensitive": {
+          "default": false,
+          "type": "boolean"
+        },
+        "max_results": {
+          "default": 5,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id",
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_capabilities",
+    "description": "Discover supported operations, bounds and recovery instructions before browsing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_close",
+    "description": "Close only this client's specified session.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 128,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  }
+]
