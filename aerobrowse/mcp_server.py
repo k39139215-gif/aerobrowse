@@ -369,4 +369,3 @@ def run_mcp() -> None:
 
 if __name__ == "__main__":
     run_mcp()
-
