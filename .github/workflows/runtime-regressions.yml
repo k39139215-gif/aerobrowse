@@ -1,7 +1,9 @@
 name: Runtime boundary regressions
 on:
   push:
-    branches: [fix/phase2-adversarial-validation]
+    branches: [fix/phase2-adversarial-validation, perf/browser-latency]
+  pull_request:
+    branches: [main, fix/production-hardening, feat/mcp-find-text]
   workflow_dispatch:
 permissions:
   contents: read

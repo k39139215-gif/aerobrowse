@@ -14,8 +14,14 @@ use tokio::process::Command;
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
 const FRAME_LIMIT: usize = 12 * 1024 * 1024;
+const MAX_PENDING_BACKGROUND: usize = 512;
+const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 const ACTION_RUNTIME: &str = include_str!("action_runtime.js");
+type BrokerResult = (String, bool, Result<Value, String>);
+
+#[path = "native_page_tools.rs"]
+mod page_tools;
 
 pub struct FidelitySession {
     child: Child,
@@ -23,12 +29,15 @@ pub struct FidelitySession {
     output: BufReader<ChildStdout>,
     #[cfg(target_os = "linux")]
     resources: LinuxResources,
-    policy: NetworkPolicy,
+    policy: std::sync::Arc<NetworkPolicy>,
+    broker_jobs: tokio::task::JoinSet<BrokerResult>,
+    read_buffer: Vec<u8>,
     next_id: u64,
     pending_background: HashSet<u64>,
     session: String,
     browser_context: String,
     active_target: String,
+    main_frame: String,
     tabs: HashMap<String, String>,
     context: Option<u64>,
     generation: String,
@@ -38,6 +47,7 @@ pub struct FidelitySession {
     redirect_count: usize,
     loaded: bool,
     poisoned: bool,
+    compact_output: bool,
 }
 
 #[cfg(target_os = "linux")]
@@ -70,11 +80,17 @@ impl LinuxResources {
             guardian: None,
             lease: None,
         };
+        let cpu = std::env::var("AEROBROWSE_NATIVE_CPU_PERCENT").unwrap_or_else(|_| "100".into());
+        let cpu: u64 = cpu.parse().map_err(|_| "INVALID_RUNTIME_CONFIG")?;
+        if !(1..=200).contains(&cpu) {
+            return Err("INVALID_RUNTIME_CONFIG".into());
+        }
+        let quota = format!("{} 100000", cpu * 1000);
         for (key, value) in [
             ("memory.max", "1073741824"),
             ("memory.swap.max", "0"),
             ("pids.max", "256"),
-            ("cpu.max", "100000 100000"),
+            ("cpu.max", quota.as_str()),
         ] {
             fs::write(resources.path.join(key), value)
                 .map_err(|_| "RESOURCE_ISOLATION_UNAVAILABLE")?;
@@ -303,12 +319,15 @@ impl FidelitySession {
             input,
             output,
             resources,
-            policy: NetworkPolicy::from_environment()?,
+            policy: std::sync::Arc::new(NetworkPolicy::from_environment()?),
+            broker_jobs: tokio::task::JoinSet::new(),
+            read_buffer: Vec::new(),
             next_id: 0,
             pending_background: HashSet::new(),
             session: String::new(),
             browser_context: String::new(),
             active_target: String::new(),
+            main_frame: String::new(),
             tabs: HashMap::new(),
             context: None,
             generation: String::new(),
@@ -317,6 +336,7 @@ impl FidelitySession {
             redirect_count: 0,
             loaded: false,
             poisoned: false,
+            compact_output: false,
             nonce: tokio::fs::read_to_string("/proc/sys/kernel/random/uuid")
                 .await
                 .map_err(|_| "ENTROPY_UNAVAILABLE")?
@@ -374,6 +394,11 @@ impl FidelitySession {
     async fn configure_page(&mut self) -> Result<(), String> {
         self.call("Page.enable", json!({}), true).await?;
         self.call("Runtime.enable", json!({}), true).await?;
+        let tree = self.call("Page.getFrameTree", json!({}), true).await?;
+        self.main_frame = tree["frameTree"]["frame"]["id"]
+            .as_str()
+            .ok_or("CDP_PROTOCOL_ERROR")?
+            .into();
         self.call("Network.enable", json!({}), true).await?;
         self.call(
             "Network.setBypassServiceWorker",
@@ -417,7 +442,7 @@ impl FidelitySession {
         Ok(self.next_id)
     }
     async fn background(&mut self, method: &str, params: Value, page: bool) -> Result<(), String> {
-        if self.pending_background.len() >= 128 {
+        if self.pending_background.len() >= MAX_PENDING_BACKGROUND {
             return Err("CDP_CAPACITY_EXCEEDED".into());
         }
         let id = self.send(method, params, page).await?;
@@ -425,16 +450,34 @@ impl FidelitySession {
         Ok(())
     }
     async fn read(&mut self) -> Result<Value, String> {
-        let mut raw = Vec::new();
-        let bytes = (&mut self.output)
-            .take(FRAME_LIMIT as u64 + 1)
-            .read_until(0, &mut raw)
-            .await
-            .map_err(|_| "BROWSER_DISCONNECTED")?;
-        if bytes == 0 {
-            return Err("BROWSER_DISCONNECTED".into());
+        loop {
+            let remaining = FRAME_LIMIT.saturating_sub(self.read_buffer.len()) + 1;
+            let mut output = (&mut self.output).take(remaining as u64);
+            tokio::select! {
+                result=output.read_until(0,&mut self.read_buffer)=>{
+                    let bytes=result.map_err(|_|"BROWSER_DISCONNECTED")?;
+                    if bytes==0 {return Err("BROWSER_DISCONNECTED".into());}
+                    break;
+                },
+                result=self.broker_jobs.join_next(), if !self.broker_jobs.is_empty()=>{
+                    let (request_id,main_frame,result)=result.ok_or("CDP_BROKER_FAILED")?.map_err(|_|"CDP_BROKER_FAILED")?;
+                    match result {
+                        Ok(response)=>{
+                            if main_frame && response["responseCode"].as_u64().is_some_and(|status| status >= 400) {
+                                self.network_error=Some("HTTP_ERROR".into());
+                            }
+                            self.background("Fetch.fulfillRequest",response,true).await?;
+                        },
+                        Err(code)=>{
+                            if main_frame {self.network_error=Some(code);}
+                            self.background("Fetch.failRequest",json!({"requestId":request_id,"errorReason":"BlockedByClient"}),true).await?;
+                        }
+                    }
+                }
+            }
         }
-        if bytes > FRAME_LIMIT || raw.last() != Some(&0) {
+        let mut raw = std::mem::take(&mut self.read_buffer);
+        if raw.len() > FRAME_LIMIT || raw.last() != Some(&0) {
             return Err("CDP_FRAME_TOO_LARGE".into());
         }
         raw.pop();
@@ -451,6 +494,14 @@ impl FidelitySession {
             if let Some(response_id) = frame["id"].as_u64() {
                 if response_id == id {
                     if frame.get("error").is_some() {
+                        if method == "Runtime.evaluate"
+                            && frame["error"]["message"].as_str().is_some_and(|message| {
+                                let message = message.to_ascii_lowercase();
+                                message.contains("timed out") || message.contains("terminated")
+                            })
+                        {
+                            return Err("EVALUATION_TIMEOUT".into());
+                        }
                         return Err("CDP_OPERATION_FAILED".into());
                     }
                     return frame
@@ -485,24 +536,27 @@ impl FidelitySession {
                         self.network_error = Some("TOO_MANY_REDIRECTS".into());
                     }
                 }
-                let result = if let Some(code) = &self.network_error {
-                    Err(code.clone())
-                } else {
-                    self.policy.fulfill(params).await
-                };
-                match result {
-                    Ok(response) => {
-                        self.background("Fetch.fulfillRequest", response, true)
-                            .await?
-                    }
-                    Err(code) => {
-                        self.network_error = Some(code);
-                        self.background("Fetch.failRequest", json!({"requestId":params["requestId"],"errorReason":"BlockedByClient"}), true).await?;
-                    }
+                if self.broker_jobs.len() >= MAX_NETWORK_BROKER_JOBS {
+                    return Err("CDP_CAPACITY_EXCEEDED".into());
                 }
+                let params = params.clone();
+                let policy = self.policy.clone();
+                let error = self.network_error.clone();
+                let main_frame = params["resourceType"].as_str() == Some("Document")
+                    && params["frameId"].as_str() == Some(self.main_frame.as_str());
+                self.broker_jobs.spawn(async move {
+                    let id = params["requestId"].as_str().unwrap_or_default().to_string();
+                    let result = match error {
+                        Some(code) => Err(code),
+                        None => policy.fulfill(&params).await,
+                    };
+                    (id, main_frame, result)
+                });
             }
             Some("Page.domContentEventFired") => self.loaded = true,
-            Some("Page.frameNavigated") if event["params"]["frame"].get("parentId").is_none() => {
+            Some("Page.frameNavigated")
+                if event["params"]["type"].as_str() == Some("BackForwardCacheRestore") =>
+            {
                 self.loaded = true
             }
             Some("Inspector.targetCrashed" | "Target.targetCrashed" | "Inspector.detached") => {
@@ -575,7 +629,7 @@ impl FidelitySession {
         let url = live["url"].as_str().ok_or("SNAPSHOT_FAILED")?;
         self.policy.parse(url)?;
         let html = live["html"].as_str().ok_or("SNAPSHOT_FAILED")?;
-        let parsed = SemanticPruner::prune(html, url)?;
+        let parsed = SemanticPruner::prune_live(html, url, !self.compact_output)?;
         let mut result = serde_json::to_value(parsed).map_err(|_| "SERIALIZATION_ERROR")?;
         result["success"] = json!(true);
         result["url"] = json!(url);
@@ -603,15 +657,24 @@ impl FidelitySession {
         self.wait_loaded().await?;
         self.live_snapshot().await
     }
-    async fn bounded(&mut self, operation: &Value) -> Result<Value, String> {
+    pub(crate) async fn bounded(&mut self, operation: &Value) -> Result<Value, String> {
         if self.poisoned {
             return Err("SESSION_CLOSED".into());
         }
         #[cfg(target_os = "linux")]
         self.resources.healthy()?;
+        let compact = match operation.get("compact") {
+            None => false,
+            Some(value) => value.as_bool().ok_or("INVALID_ARGUMENT")?,
+        };
+        self.compact_output = compact;
         let result = tokio::time::timeout(OPERATION_TIMEOUT, self.execute(operation)).await;
         match result {
-            Ok(Ok(value)) => Ok(value),
+            Ok(Ok(value)) => Ok(if compact {
+                page_tools::compact_snapshot(value)
+            } else {
+                value
+            }),
             Ok(Err(code)) => {
                 if [
                     "BROWSER_CRASHED",
@@ -649,6 +712,10 @@ impl FidelitySession {
                     .await
             }
             "snapshot" => self.live_snapshot().await,
+            "pdf" => self.pdf(request).await,
+            "evaluate" => self.page_evaluate(request).await,
+            "storage" => self.storage(request).await,
+            "cookies" => self.cookies(request).await,
             "back" => self.history(-1).await,
             "forward" => self.history(1).await,
             "reload" => {
@@ -788,6 +855,11 @@ impl FidelitySession {
                 self.generation.clear();
                 self.loaded = false;
                 self.network_error = None;
+                let tree = self.call("Page.getFrameTree", json!({}), true).await?;
+                self.main_frame = tree["frameTree"]["frame"]["id"]
+                    .as_str()
+                    .ok_or("CDP_PROTOCOL_ERROR")?
+                    .into();
                 self.live_snapshot().await
             }
             _ => Err("UNSUPPORTED_OPERATION".into()),
@@ -840,7 +912,7 @@ impl FidelitySession {
         let timeout = request["timeout_ms"].as_u64().unwrap_or(5000);
         if name.is_empty()
             || name.len() > 512
-            || !(1..=20000).contains(&timeout)
+            || !(1..=30000).contains(&timeout)
             || request.get("action_id").is_some()
             || request.get("generation").is_some()
         {
@@ -880,7 +952,8 @@ impl FidelitySession {
             tokio::time::sleep(Duration::from_millis(50)).await;
         }
     }
-    async fn close(mut self) -> Result<(), String> {
+    pub(crate) async fn close(mut self) -> Result<(), String> {
+        self.broker_jobs.abort_all();
         self.child
             .start_kill()
             .map_err(|_| "BROWSER_TERMINATION_FAILED")?;

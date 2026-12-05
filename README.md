@@ -126,8 +126,8 @@ session's operations and preserves Playwright thread affinity.
 
 | Tool | Required arguments beyond session_id |
 |---|---|
-| browser_navigate | url; optional force_js |
-| browser_snapshot | none |
+| browser_navigate | url; optional force_js, compact |
+| browser_snapshot | optional compact |
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |
@@ -136,6 +136,10 @@ session's operations and preserves Playwright thread affinity.
 | browser_scroll | optional x, y |
 | browser_wait | action_id/generation or exact name; optional role, timeout_ms |
 | browser_screenshot | none |
+| browser_pdf | optional landscape |
+| browser_evaluate | expression; optional timeout_ms |
+| browser_storage | optional area, action, key, value |
+| browser_cookies | optional action, name, value |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |
 | browser_new_tab | url |
@@ -152,6 +156,14 @@ retires the session and queues cleanup. Retiring resources still count against
 capacity; incomplete cleanup returns CLEANUP_PENDING. Owned process workers are
 forcibly retired on timeout, cancellation or crash; a replacement session loses
 its ephemeral browser login. See AGENT_QUICKSTART.md for recovery.
+
+Navigation and snapshots accept `compact=true` for complete Markdown and a compact
+action map using the top-level generation. Full responses remain the default.
+PDF export returns base64 data. Evaluation accepts synchronous expressions returning
+JSON, with a maximum five-second execution timeout and a 1 MB result limit.
+Storage supports get/set/remove/clear for current-origin local/session storage.
+Cookies support get/set/clear for the active URL within the owned browser context.
+See [the page-tool API examples](AGENT_QUICKSTART.md#agent-tool-contract).
 
 ## Configuration and network restrictions
 
@@ -173,10 +185,11 @@ network deadline 20 seconds (standalone TurboEngine defaults to 12);
 5 redirects; parser 100,000 nodes/128 depth. All DNS answers must pass policy.
 Numeric sockets pin the actual connection destination; TLS SNI and certificate
 verification use the normalized hostname. Proxies from the environment,
-HTTP Authorization and compressed responses are not used. Ordinary HTTP strips
+HTTP Authorization is not forwarded. Gzip and deflate responses have limits on both
+compressed and decoded sizes. Ordinary HTTP strips
 credentials; the Chromium-only pinned broker preserves browser-selected scoped
 cookies for ephemeral form authentication. Legitimate
-non-UTF-8 content and servers requiring compression may need additional support.
+non-UTF-8 content may need additional support.
 Resource blocking is opt-in: `FidelityEngine(block_heavy_resources=True)`.
 
 ## Native Rust scope

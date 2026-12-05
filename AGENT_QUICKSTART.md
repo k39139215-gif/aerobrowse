@@ -72,6 +72,25 @@ header forwarding. Popups, downloads, service workers and WebSockets remain deni
 Keyboard keys are bounded synthetic DOM events, including Enter form submission;
 sites requiring trusted physical input remain unsupported.
 
+`browser_navigate` and `browser_snapshot` accept `compact=true` to return complete
+Markdown and controls with one shared generation, plus quality indicators. Compact
+responses omit structured tables, document metadata and repeated action fields.
+The SDK equivalents are `fetch(url, compact=True)` and `snapshot(compact=True)`.
+Full snapshots remain the default.
+
+`browser_pdf(session_id, landscape=false)` returns base64 PDF data and MIME type.
+The SDK `pdf()` returns bytes. `browser_evaluate(session_id, expression, timeout_ms)`
+evaluates a synchronous JavaScript expression with a 1–5000 ms timeout and a JSON
+result capped at 1 MB. The SDK uses `evaluate(expression, timeout_ms=1000)`.
+Evaluation invalidates action IDs, so request a fresh snapshot before acting.
+
+`browser_storage` accepts `area` local/session and `action` get/set/remove/clear,
+with optional `key` and `value`. It operates on the active page's origin.
+`browser_cookies` accepts `action` get/set/clear with optional `name` and `value`,
+scoped to cookies applicable to the active URL in the owning browser context.
+The SDK has matching `storage()` and `cookies()` methods. These explicitly requested
+results can contain credentials. Session closure discards them.
+
 Normal SDK `from aerobrowse import AeroBrowser` and CLI use supervised workers.
 The internal aerobrowse.engine.AeroBrowser, FidelityEngine and TurboEngine are
 low-level trusted embedding APIs. They are not the documented agent entrypoint.

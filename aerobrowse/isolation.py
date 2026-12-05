@@ -3,7 +3,6 @@
 import os
 import shlex
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -94,15 +93,7 @@ class IsolatedLauncher:
     def create(self, browser: str) -> str:
         try:
             command = self.command(browser)
-            # Probe actual primitives and mount layout using the installed browser, not host Python.
-            probe = self.command(browser) + ["--version"]
-            result = subprocess.run(probe, capture_output=True, timeout=10, check=False)
-            if result.returncode != 0:
-                raise AeroError(
-                    "NETWORK_ISOLATION_UNAVAILABLE",
-                    "Host denies required browser sandbox",
-                )
-        except (OSError, subprocess.TimeoutExpired) as exc:
+        except OSError as exc:
             raise AeroError(
                 "NETWORK_ISOLATION_UNAVAILABLE",
                 "Browser sandbox could not be established",

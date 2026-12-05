@@ -10,6 +10,8 @@ def test_protocol_tools_and_cross_client_isolation():
     async def run():
         async with Client(mcp) as a, Client(mcp) as b:
             tools = {t.name: t for t in await a.list_tools()}
+            assert sessions._prepared_worker is None
+            assert sessions.active_sessions == 0
             assert {
                 "browser_select",
                 "browser_scroll",
@@ -50,6 +52,7 @@ def test_protocol_tools_and_cross_client_isolation():
             assert own.data["error"]["code"] == "NO_ACTIVE_PAGE"
             closed = await a.call_tool("browser_close", {"session_id": sid})
             assert closed.data["success"]
+            assert sessions._prepared_worker is None
         await sessions.close_all()
 
     asyncio.run(run())

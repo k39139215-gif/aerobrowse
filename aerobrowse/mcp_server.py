@@ -70,21 +70,89 @@ async def browser_navigate(
     ctx: Context,
     force_js: bool = False,
     session_id: SessionID | None = None,
+    compact: bool = False,
 ) -> dict[str, Any]:
     """Navigate; omit session_id to create an owned session, then reuse the returned ID."""
     try:
         sid = session_id or await sessions.create(ctx.session_id)
         return await sessions.call(
-            ctx.session_id, sid, "navigate", url, force_fidelity=force_js
+            ctx.session_id,
+            sid,
+            "navigate",
+            url,
+            force_fidelity=force_js,
+            compact=compact,
         )
     except AeroError as exc:
         return exc.result()
 
 
 @mcp.tool()
-async def browser_snapshot(session_id: SessionID, ctx: Context) -> dict[str, Any]:
+async def browser_snapshot(
+    session_id: SessionID, ctx: Context, compact: bool = False
+) -> dict[str, Any]:
     """Return the active page and fresh live action generation."""
-    return await sessions.call(ctx.session_id, session_id, "snapshot")
+    return await sessions.call(ctx.session_id, session_id, "snapshot", compact=compact)
+
+
+@mcp.tool()
+async def browser_pdf(
+    session_id: SessionID, ctx: Context, landscape: bool = False
+) -> dict[str, Any]:
+    """Export the current page as a base64 PDF with application/pdf MIME type."""
+    return await sessions.call(ctx.session_id, session_id, "pdf", landscape=landscape)
+
+
+@mcp.tool()
+async def browser_evaluate(
+    session_id: SessionID,
+    expression: Annotated[str, Field(min_length=1, max_length=65536)],
+    ctx: Context,
+    timeout_ms: Annotated[int, Field(ge=1, le=5000)] = 1000,
+) -> dict[str, Any]:
+    """Evaluate a synchronous JavaScript expression returning bounded JSON. Refresh action IDs afterwards."""
+    return await sessions.call(
+        ctx.session_id,
+        session_id,
+        "evaluate",
+        expression=expression,
+        timeout_ms=timeout_ms,
+    )
+
+
+@mcp.tool()
+async def browser_storage(
+    session_id: SessionID,
+    ctx: Context,
+    area: str = "local",
+    action: str = "get",
+    key: Annotated[str, Field(max_length=65536)] | None = None,
+    value: Annotated[str, Field(max_length=65536)] | None = None,
+) -> dict[str, Any]:
+    """Get, set, remove or clear current-origin local/session storage in the owned session."""
+    return await sessions.call(
+        ctx.session_id,
+        session_id,
+        "storage",
+        area=area,
+        action=action,
+        key=key,
+        value=value,
+    )
+
+
+@mcp.tool()
+async def browser_cookies(
+    session_id: SessionID,
+    ctx: Context,
+    action: str = "get",
+    name: Annotated[str, Field(max_length=4096)] | None = None,
+    value: Annotated[str, Field(max_length=4096)] | None = None,
+) -> dict[str, Any]:
+    """Get, set or clear cookies applicable to the current URL in the owned browser context."""
+    return await sessions.call(
+        ctx.session_id, session_id, "cookies", action=action, name=name, value=value
+    )
 
 
 @mcp.tool()
@@ -268,12 +336,11 @@ async def browser_find_text(
                 "message": "The active page has no searchable text snapshot",
             },
         }
+    original_offsets: list[int] = []
     if case_sensitive:
         haystack, needle = markdown, query
-        original_offsets = None
     else:
         folded: list[str] = []
-        original_offsets: list[int] = []
         for original_index, character in enumerate(markdown):
             value = character.casefold()
             folded.append(value)
@@ -287,7 +354,7 @@ async def browser_find_text(
         if index < 0:
             break
         end_index = index + len(needle)
-        if original_offsets is not None:
+        if not case_sensitive:
             starts_character = (
                 index == 0 or original_offsets[index] != original_offsets[index - 1]
             )
@@ -303,13 +370,9 @@ async def browser_find_text(
         if len(matches) == max_results:
             truncated = True
             break
-        original_start = (
-            original_offsets[index] if original_offsets is not None else index
-        )
+        original_start = original_offsets[index] if not case_sensitive else index
         original_end = (
-            original_offsets[end_index - 1] + 1
-            if original_offsets is not None
-            else end_index
+            original_offsets[end_index - 1] + 1 if not case_sensitive else end_index
         )
         matches.append(
             {

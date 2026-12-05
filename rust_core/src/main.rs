@@ -2,6 +2,7 @@
 mod fidelity;
 mod mcp;
 mod native_browser;
+mod native_mcp;
 mod native_network;
 mod pruner;
 mod security;
@@ -40,6 +41,8 @@ enum Commands {
     },
     /// Persistent correlated native browser session over bounded newline JSON.
     NativeSession,
+    /// Native MCP tools over stdio using the isolated Rust browser.
+    NativeMcp,
     #[command(hide = true)]
     NativeGuardian {
         path: std::path::PathBuf,
@@ -98,6 +101,14 @@ async fn main() -> ExitCode {
             return if fidelity::run_session().await.is_ok() {
                 ExitCode::SUCCESS
             } else {
+                ExitCode::FAILURE
+            };
+        }
+        Commands::NativeMcp => {
+            return if native_mcp::run().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("NATIVE_MCP_RUNTIME_FAILED");
                 ExitCode::FAILURE
             };
         }

@@ -17,13 +17,13 @@ INSTALL = files("aerobrowse").joinpath("action_runtime.js").read_text(encoding="
 class ActionContext:
     """Own one CDP isolated context. Values are always JSON serialized."""
 
-    def __init__(self, page: Any):
+    def __init__(self, page: Any, *, world_name: str = "AeroBrowse actions"):
         self.page = page
         self.session = page.context.new_cdp_session(page)
         frame = self.session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
         self.context_id = self.session.send(
             "Page.createIsolatedWorld",
-            {"frameId": frame, "worldName": "AeroBrowse actions"},
+            {"frameId": frame, "worldName": world_name},
         )["executionContextId"]
         self._evaluate("globalThis.__aeroState = " + INSTALL + "; true")
 

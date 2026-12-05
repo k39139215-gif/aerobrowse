@@ -5,9 +5,13 @@ use ipnet::IpNet;
 use reqwest::{redirect::Policy, Method};
 use serde_json::{json, Value};
 use std::net::{IpAddr, SocketAddr};
+use std::sync::Mutex;
+
+type ClientKey = (String, Vec<SocketAddr>);
 
 pub struct NetworkPolicy {
     allowed: Vec<IpNet>,
+    clients: Mutex<std::collections::HashMap<ClientKey, reqwest::Client>>,
 }
 impl NetworkPolicy {
     #[cfg(target_os = "linux")]
@@ -21,7 +25,10 @@ impl NetworkPolicy {
             .filter(|s| !s.is_empty())
             .map(|s| s.parse().map_err(|_| "INVALID_RUNTIME_CONFIG".to_string()))
             .collect::<Result<Vec<IpNet>, _>>()?;
-        Ok(Self { allowed })
+        Ok(Self {
+            allowed,
+            clients: Mutex::new(std::collections::HashMap::new()),
+        })
     }
     pub fn parse(&self, raw: &str) -> Result<url::Url, String> {
         // Syntax checks are identical to native Turbo. Only explicit operator CIDRs
@@ -77,19 +84,36 @@ impl NetworkPolicy {
     async fn exchange(&self, event: &Value) -> Result<Value, String> {
         let request = event.get("request").ok_or("INVALID_REQUEST")?;
         let url = self.parse(request["url"].as_str().ok_or("INVALID_URL")?)?;
-        let addresses = self.addresses(&url).await?;
+        let mut addresses = self.addresses(&url).await?;
+        addresses.sort();
         let host = url
             .host_str()
             .ok_or("INVALID_URL")?
             .trim_matches(['[', ']']);
-        let client = reqwest::Client::builder()
-            .no_proxy()
-            .redirect(Policy::none())
-            .timeout(DEADLINE)
-            .connect_timeout(std::time::Duration::from_secs(5))
-            .resolve_to_addrs(host, &addresses)
-            .build()
-            .map_err(|_| "TRANSPORT_ERROR")?;
+        let key = (url.origin().ascii_serialization(), addresses.clone());
+        let cached = self
+            .clients
+            .lock()
+            .map_err(|_| "TRANSPORT_ERROR")?
+            .get(&key)
+            .cloned();
+        let client = if let Some(client) = cached {
+            client
+        } else {
+            let client = reqwest::Client::builder()
+                .no_proxy()
+                .redirect(Policy::none())
+                .timeout(DEADLINE)
+                .connect_timeout(std::time::Duration::from_secs(5))
+                .resolve_to_addrs(host, &addresses)
+                .build()
+                .map_err(|_| "TRANSPORT_ERROR")?;
+            let mut clients = self.clients.lock().map_err(|_| "TRANSPORT_ERROR")?;
+            if clients.len() < 16 {
+                clients.insert(key, client.clone());
+            }
+            client
+        };
         let method = request["method"].as_str().ok_or("INVALID_REQUEST")?;
         if !["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"].contains(&method) {
             return Err("INVALID_REQUEST".into());
@@ -222,7 +246,10 @@ mod tests {
     use super::*;
     #[test]
     fn defaults_deny_private_and_explicit_cidrs_are_narrow() {
-        let policy = NetworkPolicy { allowed: vec![] };
+        let policy = NetworkPolicy {
+            allowed: vec![],
+            clients: Mutex::default(),
+        };
         for url in [
             "http://127.0.0.1",
             "http://[::1]",
@@ -234,6 +261,7 @@ mod tests {
         }
         let policy = NetworkPolicy {
             allowed: vec!["127.0.0.1/32".parse().expect("test network")],
+            clients: Mutex::default(),
         };
         assert!(policy.parse("http://127.0.0.1/a").is_ok());
         for url in [

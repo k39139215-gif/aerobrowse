@@ -22,3 +22,7 @@ tiktoken-rs = "0.12.1"
 
 base64 = "=0.22.1"
 ipnet = "=2.12.2"
+rmcp = { version = "=3.12.1", default-features = false, features = ["server"] }
+uuid = { version = "1", features = ["v4"] }
+jsonschema = { version = "=0.64.1", default-features = false }
+unicode-casefold = "=0.2.0"

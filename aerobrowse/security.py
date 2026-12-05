@@ -3,10 +3,12 @@
 import http.client
 import ipaddress
 import re
+import select
 import socket
 import ssl
 import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
@@ -188,9 +190,15 @@ class NetworkPolicy:
 
 
 class _PinnedConnection(http.client.HTTPConnection):
-    def __init__(self, target: Destination, timeout: float):
+    def __init__(
+        self,
+        target: Destination,
+        timeout: float,
+        tls_context: ssl.SSLContext | None = None,
+    ):
         super().__init__(target.host, target.port, timeout=timeout)
         self.target = target
+        self.tls_context = tls_context
         self.active_socket: socket.socket | None = None
         self.expired = False
 
@@ -212,9 +220,11 @@ class _PinnedConnection(http.client.HTTPConnection):
         self.active_socket = sock
         try:
             sock.settimeout(self.timeout)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.connect((address, self.target.port))
             if self.target.scheme == "https":
-                sock = ssl.create_default_context().wrap_socket(
+                context = self.tls_context or ssl.create_default_context()
+                sock = context.wrap_socket(
                     sock,
                     server_hostname=self.target.host,
                     do_handshake_on_connect=False,
@@ -239,8 +249,64 @@ class Response:
 
 
 class SafeTransport:
-    def __init__(self, policy: NetworkPolicy | None = None):
+    def __init__(
+        self, policy: NetworkPolicy | None = None, *, keep_alive: bool = False
+    ):
         self.policy = policy or NetworkPolicy()
+        self._tls_context: ssl.SSLContext | None = None
+        self._tls_lock = threading.Lock()
+        self._connections: dict[
+            tuple[str, str, int, tuple[str, ...]], list[_PinnedConnection]
+        ] = {}
+        self._connections_lock = threading.Lock()
+        self._closed = False
+        self._keep_alive = keep_alive
+
+    def close(self) -> None:
+        with self._connections_lock:
+            self._closed = True
+            connections = [
+                conn for group in self._connections.values() for conn in group
+            ]
+            self._connections.clear()
+        for connection in connections:
+            connection.close()
+
+    def _connection(self, target: Destination, timeout: float) -> _PinnedConnection:
+        key = (target.scheme, target.host, target.port, target.addresses)
+        with self._connections_lock:
+            group = self._connections.get(key)
+            connection = group.pop() if group else None
+            if group == []:
+                self._connections.pop(key, None)
+        if connection is None:
+            context = self._https_context() if target.scheme == "https" else None
+            return _PinnedConnection(target, timeout, context)
+        if connection.sock is None or select.select([connection.sock], [], [], 0)[0]:
+            connection.close()
+            context = self._https_context() if target.scheme == "https" else None
+            return _PinnedConnection(target, timeout, context)
+        connection.timeout = timeout
+        if connection.sock:
+            connection.sock.settimeout(timeout)
+        return connection
+
+    def _release_connection(
+        self, target: Destination, connection: _PinnedConnection
+    ) -> None:
+        key = (target.scheme, target.host, target.port, target.addresses)
+        with self._connections_lock:
+            count = sum(len(group) for group in self._connections.values())
+            if not self._closed and not connection.expired and count < 16:
+                self._connections.setdefault(key, []).append(connection)
+                return
+        connection.close()
+
+    def _https_context(self) -> ssl.SSLContext:
+        with self._tls_lock:
+            if self._tls_context is None:
+                self._tls_context = ssl.create_default_context()
+            return self._tls_context
 
     def request(
         self,
@@ -308,7 +374,8 @@ class SafeTransport:
     ) -> dict[str, str]:
         safe = {
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.5",
-            "Accept-Encoding": "identity",
+            "Accept-Encoding": "gzip, deflate",
+            "User-Agent": "AeroBrowse/0.2.0 (https://github.com/k39139215-gif/aerobrowse)",
         }
         permitted = {"accept", "accept-language", "content-type", "user-agent"}
         if browser_credentials:
@@ -368,7 +435,10 @@ class SafeTransport:
         hop: int,
         browser_credentials: bool = False,
     ) -> Response:
-        conn = _PinnedConnection(target, max(0.001, deadline - time.monotonic()))
+        # Every checkout follows current DNS validation. Connections never cross
+        # a destination's authority, scheme, or validated address set.
+        conn = self._connection(target, self._remaining(deadline))
+        reusable = False
         watchdog = threading.Timer(max(0.001, deadline - time.monotonic()), conn.abort)
         watchdog.daemon = True
         watchdog.start()
@@ -383,16 +453,27 @@ class SafeTransport:
             response = conn.getresponse()
             if conn.expired:
                 raise AeroError("TIMEOUT", DEADLINE_MESSAGE)
-            return self._response(
+            result = self._response(
                 target, response, conn, deadline, hop, browser_credentials
             )
+            reusable = (
+                (browser_credentials or self._keep_alive)
+                and response.isclosed()
+                and not response.will_close
+                and not conn.expired
+            )
+            return result
         except (OSError, http.client.HTTPException) as exc:
             if conn.expired or time.monotonic() >= deadline:
                 raise AeroError("TIMEOUT", DEADLINE_MESSAGE) from exc
             raise
         finally:
             watchdog.cancel()
-            conn.close()
+            watchdog.join()
+            if reusable:
+                self._release_connection(target, conn)
+            else:
+                conn.close()
 
     def _response(
         self,
@@ -450,25 +531,51 @@ class SafeTransport:
         conn: _PinnedConnection,
         deadline: float,
     ) -> bytes:
-        if response.getheader("Content-Encoding", "identity").lower() not in {
-            "identity",
-            "",
-        }:
+        if getattr(response, "_method", None) == "HEAD":
+            return b""
+        content_encoding = response.getheader("Content-Encoding", "identity").lower()
+        if content_encoding not in {"identity", "", "gzip", "deflate"}:
             raise AeroError(
-                "UNSUPPORTED_ENCODING", "Compressed responses are not accepted"
+                "UNSUPPORTED_ENCODING", "Response compression is unsupported"
             )
         limit = self.policy.limits.response_bytes
         length = response.getheader("Content-Length")
         if length and int(length) > limit:
             raise AeroError("RESPONSE_TOO_LARGE", "Response exceeds limit")
         chunks = bytearray()
+        decoder = (
+            zlib.decompressobj(
+                16 + zlib.MAX_WBITS if content_encoding == "gzip" else zlib.MAX_WBITS
+            )
+            if content_encoding in {"gzip", "deflate"}
+            else None
+        )
+        received = 0
         while True:
             remaining = self._remaining(deadline)
             if conn.sock:
                 conn.sock.settimeout(remaining)
-            chunk = response.read1(min(65536, limit + 1 - len(chunks)))
+            chunk = response.read1(min(65536, limit + 1 - received))
             if not chunk:
+                if decoder is not None and not decoder.eof:
+                    raise AeroError(
+                        "INVALID_RESPONSE", "Compressed response is incomplete"
+                    )
                 return bytes(chunks)
+            received += len(chunk)
+            if received > limit:
+                raise AeroError("RESPONSE_TOO_LARGE", "Response exceeds limit")
+            if decoder is not None:
+                try:
+                    chunk = decoder.decompress(chunk, limit + 1 - len(chunks))
+                except zlib.error as exc:
+                    raise AeroError(
+                        "INVALID_RESPONSE", "Compressed response is malformed"
+                    ) from exc
+                if decoder.unused_data:
+                    raise AeroError(
+                        "INVALID_RESPONSE", "Compressed response has trailing data"
+                    )
             chunks.extend(chunk)
             if len(chunks) > limit:
                 raise AeroError("RESPONSE_TOO_LARGE", "Response exceeds limit")
