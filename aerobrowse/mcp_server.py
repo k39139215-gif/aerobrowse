@@ -247,6 +247,85 @@ async def browser_reload(session_id: SessionID, ctx: Context) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def browser_find_text(
+    session_id: SessionID,
+    query: Annotated[str, Field(min_length=1, max_length=512)],
+    ctx: Context,
+    case_sensitive: bool = False,
+    max_results: Annotated[int, Field(ge=1, le=20)] = 5,
+) -> dict[str, Any]:
+    """Find bounded text matches in the current snapshot without changing page state."""
+    result = await sessions.call(ctx.session_id, session_id, "snapshot")
+    if not result.get("success"):
+        return result
+    markdown = result.get("markdown")
+    if not isinstance(markdown, str):
+        return {
+            "success": False,
+            "session_id": session_id,
+            "error": {
+                "code": "SNAPSHOT_CONTENT_UNAVAILABLE",
+                "message": "The active page has no searchable text snapshot",
+            },
+        }
+    original_offsets = list[int]()
+    if case_sensitive:
+        haystack, needle = markdown, query
+    else:
+        folded: list[str] = []
+        for original_index, character in enumerate(markdown):
+            value = character.casefold()
+            folded.append(value)
+            original_offsets.extend([original_index] * len(value))
+        haystack, needle = "".join(folded), query.casefold()
+    matches: list[dict[str, Any]] = []
+    offset = 0
+    truncated = False
+    while True:
+        index = haystack.find(needle, offset)
+        if index < 0:
+            break
+        end_index = index + len(needle)
+        if not case_sensitive:
+            starts_character = (
+                index == 0 or original_offsets[index] != original_offsets[index - 1]
+            )
+            ends_character = (
+                end_index == len(haystack)
+                or original_offsets[end_index - 1] != original_offsets[end_index]
+            )
+            if not starts_character or not ends_character:
+                # A match must cover complete original characters. Casefold can expand
+                # one character (for example ß -> ss), so a partial match is spurious.
+                offset = index + 1
+                continue
+        if len(matches) == max_results:
+            truncated = True
+            break
+        original_start = original_offsets[index] if not case_sensitive else index
+        original_end = (
+            original_offsets[end_index - 1] + 1 if not case_sensitive else end_index
+        )
+        matches.append(
+            {
+                "position": original_start,
+                "snippet": markdown[
+                    max(0, original_start - 80) : min(len(markdown), original_end + 80)
+                ],
+            }
+        )
+        offset = end_index
+    return {
+        "success": True,
+        "session_id": session_id,
+        "query": query,
+        "case_sensitive": case_sensitive,
+        "matches": matches,
+        "truncated": truncated,
+    }
+
+
+@mcp.tool()
 async def browser_capabilities() -> dict[str, Any]:
     """Discover supported operations, bounds and recovery instructions before browsing."""
     from aerobrowse.engine import AeroBrowser

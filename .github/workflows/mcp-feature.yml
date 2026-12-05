@@ -1,0 +1,26 @@
+name: MCP feature checks
+on:
+  push:
+    branches: [feat/mcp-find-text]
+  pull_request:
+    branches: [fix/production-hardening]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mcp-feature-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      - run: uv sync --locked --extra dev --no-build --no-install-project
+      - run: uv run --no-sync ruff check aerobrowse/mcp_server.py tests/test_mcp.py
+      - run: uv run --no-sync ruff format --check aerobrowse/mcp_server.py tests/test_mcp.py
+      - run: uv run --no-sync python -m pytest tests/test_mcp.py -q
