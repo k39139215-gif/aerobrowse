@@ -18,7 +18,7 @@ def cmd_fetch(args: Any) -> None:
 def cmd_mcp(args: Any) -> None:
     from aerobrowse.mcp_server import run_mcp
 
-    run_mcp()
+    run_mcp(transport=args.transport, host=args.host, port=args.port)
 
 
 def cmd_bench(args: Any) -> None:
@@ -48,7 +48,11 @@ def main() -> None:
         help="Accepted for compatibility; JSON includes actions",
     )
     fetch.set_defaults(func=cmd_fetch)
-    sub.add_parser("mcp").set_defaults(func=cmd_mcp)
+    mcp = sub.add_parser("mcp")
+    mcp.add_argument("--transport", choices=("stdio", "http"), default="stdio")
+    mcp.add_argument("--host", default="127.0.0.1")
+    mcp.add_argument("--port", type=int, default=8000)
+    mcp.set_defaults(func=cmd_mcp)
     bench = sub.add_parser("bench")
     bench.add_argument("url")
     bench.set_defaults(func=cmd_bench)
