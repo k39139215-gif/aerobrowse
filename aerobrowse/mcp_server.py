@@ -482,8 +482,8 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
             hosts.append(value)
         if len(hosts) > 32 or len(set(hosts)) != len(hosts):
             raise AeroError(
-                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration"
-                )
+                "INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration"
+            )
 
     raw_origins = os.environ.get("AEROBROWSE_MCP_ALLOWED_ORIGINS", "")
     origins: list[str] = []
@@ -518,8 +518,8 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
             origins.append(value)
         if len(origins) > 32 or len(set(origins)) != len(origins):
             raise AeroError(
-                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration"
-                )
+                "INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration"
+            )
 
     return hosts or None, origins or None
 
