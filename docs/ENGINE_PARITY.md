@@ -75,8 +75,10 @@ session through a guardian that kills the delegated cgroup and removes its direc
 The official pinned MCP/FastMCP SDK still implements initialization, method schemas,
 request cancellation and response correlation. The adapter uses its low-level
 stream API and FastMCP lifespan/context integration; pinned versions must be
-revalidated before upgrades. No HTTP/SSE transport is exposed by the CLI. Stdio
-stdio client identity is local-process trust. Optional Streamable HTTP uses an environment-managed shared bearer token and strict Host/Origin validation; it is not per-user or multi-tenant authentication.
+revalidated before upgrades. Bounded stdio remains the default CLI transport.
+Optional Python Streamable HTTP requires an environment-managed shared bearer
+token and strict Host/Origin validation; it is not per-user or multi-tenant
+authentication. Native Rust native-mcp remains stdio-only.
 
 ## Release limitations
 
