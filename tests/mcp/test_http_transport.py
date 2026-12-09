@@ -1,7 +1,7 @@
 import pytest
 
 from aerobrowse.errors import AeroError
-from aerobrowse.http_auth import EnvironmentBearerTokenVerifier, TOKEN_ENV
+from aerobrowse.http_auth import TOKEN_ENV, EnvironmentBearerTokenVerifier
 
 
 @pytest.mark.asyncio
