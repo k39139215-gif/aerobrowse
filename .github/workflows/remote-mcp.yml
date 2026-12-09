@@ -1,0 +1,26 @@
+name: Remote MCP contract
+on:
+  push:
+    branches: [feat/secure-http-mcp]
+  pull_request:
+    branches: [perf/browser-latency]
+permissions:
+  contents: read
+concurrency:
+  group: remote-mcp-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  http-mcp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+      - run: uv sync --locked --extra dev --no-build --no-install-project
+      - run: uv run --no-sync ruff check aerobrowse/http_auth.py aerobrowse/mcp_server.py aerobrowse/cli.py tests/mcp/test_http_transport.py
+      - run: uv run --no-sync ruff format --check aerobrowse/http_auth.py aerobrowse/mcp_server.py aerobrowse/cli.py tests/mcp/test_http_transport.py
+      - run: uv run --no-sync mypy aerobrowse --ignore-missing-imports --check-untyped-defs
+      - run: uv run --no-sync python -m pytest -q tests/mcp/test_http_transport.py
