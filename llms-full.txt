@@ -42,8 +42,8 @@ released package or every capability on `main`.
 - [Security model](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/SECURITY.md): network restrictions, isolation and operational requirements.
 - [Engine capabilities](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/ENGINE_PARITY.md): Python and native Rust support by operation.
 - [Benchmarks](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/BENCHMARKS.md) and [agent evaluation](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_EVALUATION.md): reproducible measurements and evidence limits.
-- [Remote MCP over Streamable HTTP](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/REMOTE_MCP.md): authenticated HTTP transport and deployment boundary.
 - [Acceptance criteria](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ACCEPTANCE.md), [audit](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AUDIT.md) and [engineering report](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ENGINEERING_REPORT.md): remaining release gates.
+- [Remote MCP over Streamable HTTP](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/REMOTE_MCP.md): authenticated HTTP transport and deployment boundary.
 - [Contributing](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/CONTRIBUTING.md) and [changelog](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/CHANGELOG.md).
 
 The repository is the documentation home. [llms.txt](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/llms.txt) is a concise index
