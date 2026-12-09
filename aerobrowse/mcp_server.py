@@ -3,6 +3,7 @@
 import asyncio
 import ipaddress
 import os
+from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
@@ -10,6 +11,7 @@ from fastmcp import Context, FastMCP
 from pydantic import Field
 
 from aerobrowse.errors import AeroError
+from aerobrowse.http_auth import EnvironmentBearerTokenVerifier, MAX_TOKEN_BYTES, MIN_TOKEN_BYTES, TOKEN_ENV
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
 
@@ -57,6 +59,7 @@ mcp = FastMCP(
     mask_error_details=True,
     strict_input_validation=True,
     lifespan=lifespan,
+    auth=EnvironmentBearerTokenVerifier(),
 )
 SessionID = Annotated[str, Field(min_length=32, max_length=128)]
 ActionID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}:[1-9][0-9]{0,5}$")]
@@ -431,8 +434,119 @@ async def _run_bounded_stdio() -> None:
         reset_transport(token)
 
 
-def run_mcp() -> None:
-    asyncio.run(_run_bounded_stdio())
+def _is_loopback_bind(host: str) -> bool:
+    value = host.strip().strip("[]").lower()
+    if value == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(value).is_loopback
+    except ValueError:
+        return False
+
+
+def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
+    raw_hosts = os.environ.get("AEROBROWSE_MCP_ALLOWED_HOSTS", "")
+    hosts: list[str] = []
+    if raw_hosts:
+        if len(raw_hosts) > 2048:
+            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+        for item in raw_hosts.split(","):
+            value = item.strip()
+            parsed = urlsplit("//" + value)
+            try:
+                valid_port = parsed.port is None or 1 <= parsed.port <= 65535
+            except ValueError:
+                valid_port = False
+            if (
+                not value
+                or any(char.isspace() for char in value)
+                or any(char in value for char in "/?#@*")
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or not valid_port
+            ):
+                raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+            hosts.append(value)
+        if len(hosts) > 32 or len(set(hosts)) != len(hosts):
+            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+
+    raw_origins = os.environ.get("AEROBROWSE_MCP_ALLOWED_ORIGINS", "")
+    origins: list[str] = []
+    if raw_origins:
+        if len(raw_origins) > 4096:
+            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+        for item in raw_origins.split(","):
+            value = item.strip()
+            parsed = urlsplit(value)
+            try:
+                valid_port = parsed.port is None or 1 <= parsed.port <= 65535
+            except ValueError:
+                valid_port = False
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or not parsed.netloc
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.path
+                or parsed.query
+                or parsed.fragment
+                or not valid_port
+                or any(char.isspace() for char in value)
+                or "*" in value
+            ):
+                raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+            origins.append(value)
+        if len(origins) > 32 or len(set(origins)) != len(origins):
+            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+
+    return hosts or None, origins or None
+
+
+def run_mcp(
+    transport: str = "stdio",
+    host: str = "127.0.0.1",
+    port: int = 8000,
+) -> None:
+    if transport == "stdio":
+        asyncio.run(_run_bounded_stdio())
+        return
+    if transport != "http":
+        raise AeroError("INVALID_ARGUMENT", "MCP transport must be stdio or http")
+    if not 1 <= port <= 65535:
+        raise AeroError("INVALID_ARGUMENT", "MCP HTTP port must be between 1 and 65535")
+
+    token = os.environ.get(TOKEN_ENV, "")
+    if (
+        not token.isascii()
+        or not MIN_TOKEN_BYTES <= len(token.encode("ascii")) <= MAX_TOKEN_BYTES
+    ):
+        raise AeroError(
+            "INVALID_RUNTIME_CONFIG",
+            "HTTP MCP requires an AEROBROWSE_MCP_TOKEN bearer token of at least 32 ASCII bytes",
+        )
+
+    allowed_hosts, allowed_origins = _http_allowlists()
+    if not _is_loopback_bind(host) and not allowed_hosts:
+        raise AeroError(
+            "INVALID_RUNTIME_CONFIG",
+            "A non-loopback HTTP MCP bind requires AEROBROWSE_MCP_ALLOWED_HOSTS",
+        )
+
+    # HTTP mode is always authenticated and uses FastMCP's strict Host/Origin
+    # guard. Remote deployments must terminate TLS at a trusted reverse proxy.
+    mcp.run(
+        transport="http",
+        host=host,
+        port=port,
+        host_origin_protection=True,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
 
 
 if __name__ == "__main__":
