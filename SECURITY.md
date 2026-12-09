@@ -105,7 +105,7 @@ immunity, secret classifier or external security certification is claimed.
 
 ## MCP transport and ownership
 
-The supported CLI transport is UTF-8 newline stdio, limited to 128 KiB per frame
+The default CLI transport is UTF-8 newline stdio, limited to 128 KiB per frame
 before SDK JSON decoding, depth 32, 8192 nodes, 2048 entries/container and 64 KiB
 characters/string; JSON integer literals are capped at 128 digits regardless of
 Python's interpreter-wide integer conversion setting. Partial frames have a 10-second total deadline, 64 requests
