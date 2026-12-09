@@ -575,6 +575,7 @@ Static native extraction now filters hidden ancestors/descendants,uses explicit
 accessible labels and sanitized relative links. Rust MCP remains Python-authoritative for protocol/session parity; native Linux live-browser/action parity is covered independently. Native Linux browser suite `46006841440` passed 10 cases with zero skips; its scope does not establish Windows/macOS native support or external assessment.
 Python tokenizers are bundled/checksummed/offline; Rust uses its linked tokenizer.
 
+
 ## Remote Streamable HTTP MCP
 
 The Python MCP server supports optional authenticated Streamable HTTP in addition
