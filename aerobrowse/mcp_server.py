@@ -4,18 +4,18 @@ import asyncio
 import ipaddress
 import os
 from contextlib import asynccontextmanager
-from urllib.parse import urlsplit
 from typing import Annotated, Any
+from urllib.parse import urlsplit
 
 from fastmcp import Context, FastMCP
 from pydantic import Field
 
 from aerobrowse.errors import AeroError
 from aerobrowse.http_auth import (
-    EnvironmentBearerTokenVerifier,
     MAX_TOKEN_BYTES,
     MIN_TOKEN_BYTES,
     TOKEN_ENV,
+    EnvironmentBearerTokenVerifier,
 )
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
