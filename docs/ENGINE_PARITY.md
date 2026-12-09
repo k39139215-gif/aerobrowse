@@ -76,7 +76,7 @@ The official pinned MCP/FastMCP SDK still implements initialization, method sche
 request cancellation and response correlation. The adapter uses its low-level
 stream API and FastMCP lifespan/context integration; pinned versions must be
 revalidated before upgrades. No HTTP/SSE transport is exposed by the CLI. Stdio
-client identity is local-process trust, not remote authentication.
+stdio client identity is local-process trust. Optional Streamable HTTP uses an environment-managed shared bearer token and strict Host/Origin validation; it is not per-user or multi-tenant authentication.
 
 ## Release limitations
 
@@ -110,3 +110,15 @@ roles with fresh IDs; keyboard editing uses synthetic DOM input/caret events.
 Static native extraction now filters hidden ancestors/descendants,uses explicit
 accessible labels and sanitized relative links. Rust MCP remains Python-authoritative for protocol/session parity; native Linux live-browser/action parity is covered independently. Native Linux browser suite `46006841440` passed 10 cases with zero skips; its scope does not establish Windows/macOS native support or external assessment.
 Python tokenizers are bundled/checksummed/offline; Rust uses its linked tokenizer.
+
+
+## Remote Streamable HTTP MCP
+
+The Python MCP server supports optional authenticated Streamable HTTP in addition
+to the default bounded stdio transport. HTTP mode requires
+`AEROBROWSE_MCP_TOKEN` (at least 32 ASCII bytes), enables strict Host/Origin
+validation, and requires `AEROBROWSE_MCP_ALLOWED_HOSTS` for non-loopback binds.
+Optional browser origins are configured through `AEROBROWSE_MCP_ALLOWED_ORIGINS`.
+The configured token is one shared operator credential, not per-user identity,
+OAuth or multi-tenant authorization. Native Rust `native-mcp` remains stdio-only.
+See [REMOTE_MCP.md](REMOTE_MCP.md) for deployment requirements.
