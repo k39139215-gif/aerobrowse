@@ -134,3 +134,14 @@ No runtime vocabulary download or cache setup is required. Missing or corrupted
 package data returns `TOKENIZER_ERROR`. Local telemetry can be read using the SDK
 `metrics_snapshot()`/`metrics_prometheus()` APIs; it contains aggregate bounded
 operation labels and sampled memory,not request values or an exact memory peak.
+
+
+## Remote MCP transport
+
+Local clients should keep using the default bounded stdio transport. For remote
+clients, use the authenticated Streamable HTTP transport described in
+[REMOTE_MCP.md](docs/REMOTE_MCP.md). HTTP mode requires an operator-managed
+`AEROBROWSE_MCP_TOKEN` of at least 32 ASCII bytes. Non-loopback binds additionally
+require `AEROBROWSE_MCP_ALLOWED_HOSTS`; strict Host/Origin validation is enabled.
+Terminate TLS at a trusted reverse proxy. The single configured token is a shared
+operator credential, not per-user identity or a multi-tenant authorization system.
