@@ -3,15 +3,20 @@
 import asyncio
 import ipaddress
 import os
-from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 from typing import Annotated, Any
 
 from fastmcp import Context, FastMCP
 from pydantic import Field
 
 from aerobrowse.errors import AeroError
-from aerobrowse.http_auth import EnvironmentBearerTokenVerifier, MAX_TOKEN_BYTES, MIN_TOKEN_BYTES, TOKEN_ENV
+from aerobrowse.http_auth import (
+    EnvironmentBearerTokenVerifier,
+    MAX_TOKEN_BYTES,
+    MIN_TOKEN_BYTES,
+    TOKEN_ENV,
+)
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
 
@@ -449,7 +454,9 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
     hosts: list[str] = []
     if raw_hosts:
         if len(raw_hosts) > 2048:
-            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+            raise AeroError(
+                "INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration"
+            )
         for item in raw_hosts.split(","):
             value = item.strip()
             parsed = urlsplit("//" + value)
@@ -478,7 +485,9 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
     origins: list[str] = []
     if raw_origins:
         if len(raw_origins) > 4096:
-            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+            raise AeroError(
+                "INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration"
+            )
         for item in raw_origins.split(","):
             value = item.strip()
             parsed = urlsplit(value)
@@ -518,7 +527,9 @@ def run_mcp(
     if transport != "http":
         raise AeroError("INVALID_ARGUMENT", "MCP transport must be stdio or http")
     if not 1 <= port <= 65535:
-        raise AeroError("INVALID_ARGUMENT", "MCP HTTP port must be between 1 and 65535")
+        raise AeroError(
+            "INVALID_ARGUMENT", "MCP HTTP port must be between 1 and 65535"
+        )
 
     token = os.environ.get(TOKEN_ENV, "")
     if (
@@ -534,7 +545,7 @@ def run_mcp(
     if not _is_loopback_bind(host) and not allowed_hosts:
         raise AeroError(
             "INVALID_RUNTIME_CONFIG",
-            "A non-loopback HTTP MCP bind requires AEROBROWSE_MCP_ALLOWED_HOSTS",
+            "A non-loopback HTTP MCP bind requires AEROBROWSE_MCP_ALLOWED_HOSTS (an exact allowed-host list)",
         )
 
     # HTTP mode is always authenticated and uses FastMCP's strict Host/Origin
