@@ -27,6 +27,7 @@ released package or every capability on `main`.
 - [Engine capabilities](docs/ENGINE_PARITY.md): Python and native Rust support by operation.
 - [Benchmarks](BENCHMARKS.md) and [agent evaluation](AGENT_EVALUATION.md): reproducible measurements and evidence limits.
 - [Acceptance criteria](ACCEPTANCE.md), [audit](AUDIT.md) and [engineering report](ENGINEERING_REPORT.md): remaining release gates.
+- [Remote MCP over Streamable HTTP](docs/REMOTE_MCP.md): authenticated HTTP transport and deployment boundary.
 - [Contributing](CONTRIBUTING.md) and [changelog](CHANGELOG.md).
 
 The repository is the documentation home. [llms.txt](llms.txt) is a concise index
