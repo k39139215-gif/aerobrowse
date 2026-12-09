@@ -174,3 +174,22 @@ pool. `SESSION_RESOURCE_LIMIT` is explicit backpressure,not a browser startup
 attempt. Worker response checks include both session and aggregate pids/OOM counters;
 exhaustion retires the worker. Operator metrics have bounded labels and omit request
 inputs; they are local embedding APIs,not MCP tools or a public metrics endpoint.
+
+
+## Remote MCP HTTP transport
+
+The default MCP interface remains bounded stdio and inherits local-process trust.
+Optional Streamable HTTP mode is authenticated with an environment-managed bearer
+token of at least 32 ASCII bytes. The verifier compares SHA-256 digests in constant
+time and does not log or return the raw credential. HTTP mode enables FastMCP's
+strict Host/Origin guard. Non-loopback binds require an explicit exact host
+allowlist; wildcard hosts are rejected. Optional browser origins are separately
+allowlisted. Remote deployment must terminate TLS at a trusted reverse proxy and
+must not expose the plain HTTP listener directly to the public internet.
+
+The configured bearer token represents one shared operator identity. This is
+not per-user OAuth, tenant isolation, role-based authorization or a multi-tenant
+service. Browser sessions remain bound to the MCP transport session, and all
+existing browser egress, namespace, cgroup, queue and worker controls remain
+unchanged. Remote transport does not enable page WebSockets, service workers,
+file transfer or HTTP Authorization forwarding. See [REMOTE_MCP.md](docs/REMOTE_MCP.md).
