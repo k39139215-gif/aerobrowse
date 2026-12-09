@@ -52,7 +52,7 @@ def test_remote_http_transport_requires_explicit_host_allowlist(monkeypatch):
 
     monkeypatch.setenv(TOKEN_ENV, "a" * 48)
     monkeypatch.delenv("AEROBROWSE_MCP_ALLOWED_HOSTS", raising=False)
-    with pytest.raises(AeroError, match="allowed-host"):
+    with pytest.raises(AeroError, match="ALLOWED_HOSTS"):
         mcp_server.run_mcp(transport="http", host="0.0.0.0", port=8000)
 
 
