@@ -5,7 +5,9 @@ from aerobrowse.http_auth import TOKEN_ENV, EnvironmentBearerTokenVerifier
 
 
 @pytest.mark.asyncio
-async def test_environment_bearer_token_is_verified_without_exposing_secret(monkeypatch):
+async def test_environment_bearer_token_is_verified_without_exposing_secret(
+    monkeypatch,
+):
     secret = "a" * 48
     monkeypatch.setenv(TOKEN_ENV, secret)
     verifier = EnvironmentBearerTokenVerifier()
