@@ -476,10 +476,14 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
                 or parsed.fragment
                 or not valid_port
             ):
-                raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+                raise AeroError(
+                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration"
+                )
             hosts.append(value)
         if len(hosts) > 32 or len(set(hosts)) != len(hosts):
-            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration")
+            raise AeroError(
+                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-host configuration"
+                )
 
     raw_origins = os.environ.get("AEROBROWSE_MCP_ALLOWED_ORIGINS", "")
     origins: list[str] = []
@@ -508,10 +512,14 @@ def _http_allowlists() -> tuple[list[str] | None, list[str] | None]:
                 or any(char.isspace() for char in value)
                 or "*" in value
             ):
-                raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+                raise AeroError(
+                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration"
+                )
             origins.append(value)
         if len(origins) > 32 or len(set(origins)) != len(origins):
-            raise AeroError("INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration")
+            raise AeroError(
+                    "INVALID_RUNTIME_CONFIG", "Invalid allowed-origin configuration"
+                )
 
     return hosts or None, origins or None
 
@@ -527,9 +535,7 @@ def run_mcp(
     if transport != "http":
         raise AeroError("INVALID_ARGUMENT", "MCP transport must be stdio or http")
     if not 1 <= port <= 65535:
-        raise AeroError(
-            "INVALID_ARGUMENT", "MCP HTTP port must be between 1 and 65535"
-        )
+        raise AeroError("INVALID_ARGUMENT", "MCP HTTP port must be between 1 and 65535")
 
     token = os.environ.get(TOKEN_ENV, "")
     if (
