@@ -80,7 +80,7 @@ def main() -> None:
             body = (
                 '<!doctype html><html><head><meta charset="utf-8">'
                 f"<title>{name}</title></head><body>{CASES[name]}</body></html>"
-            ).encode("utf-8")
+            ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
