@@ -278,6 +278,7 @@ def main() -> None:
                         "peak_sampled_process_tree_rss_bytes": process_sample[
                             "peak_sampled_process_tree_rss_bytes"
                         ],
+                        "rss_sample_count": process_sample["rss_sample_count"],
                         "source_html_tokens": source_tokens,
                         "output_tokens": output_tokens,
                         "token_reduction_pct": round(
