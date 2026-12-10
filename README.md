@@ -96,6 +96,7 @@ session's operations and preserves Playwright thread affinity.
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |
+| browser_hover | action_id, generation |
 | browser_check | action_id, generation, checked |
 | browser_press | action_id, generation, key |
 | browser_scroll | optional x, y |
