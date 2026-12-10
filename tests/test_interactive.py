@@ -47,6 +47,27 @@ def test_handoff_and_live_actions(browser, site):
     assert browser.scroll(y=20)["success"]
 
 
+def test_hover_supports_css_disclosure_without_arbitrary_selectors(browser, site):
+    snap = browser.fetch(site + "/form", force_fidelity=True)
+    assert snap["success"]
+    page = browser._fidelity.current_page
+    page.evaluate("""() => {
+        const trigger = document.querySelector("button");
+        trigger.id = "hover-trigger";
+        const style = document.createElement("style");
+        style.textContent = "#hover-menu{display:none}#hover-trigger:hover + #hover-menu{display:block}";
+        document.head.append(style);
+        const menu = document.createElement("div");
+        menu.id = "hover-menu";
+        menu.textContent = "Hover menu opened";
+        trigger.after(menu);
+    }""")
+    fresh = browser.snapshot()
+    result = browser.hover(action(fresh, "Update"), fresh["generation"])
+    assert result["success"]
+    assert page.evaluate("getComputedStyle(document.querySelector('#hover-menu')).display") == "block"
+
+
 def test_dynamic_staleness_and_cleanup(browser, site):
     snap = browser.fetch(site + "/form", force_fidelity=True)
     assert snap["success"]
