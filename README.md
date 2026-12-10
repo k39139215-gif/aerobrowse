@@ -49,7 +49,7 @@ guarantees. Static action candidates have `executable: false`.
 
 `fetch(url, force_fidelity=False)`, `snapshot()`, `click(action_id, generation)`,
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
-`perform("check", action_id, bool, generation)`,
+`hover(action_id, generation)`, `perform("check", action_id, bool, generation)`,
 `perform("press", action_id, key, generation)`, `scroll(x=0, y=600)`,
 `wait(action_id, generation, timeout_ms=5000)`, `screenshot()`, and `close()`
 are implemented in Python. Screenshots return bounded PNG bytes and can contain
