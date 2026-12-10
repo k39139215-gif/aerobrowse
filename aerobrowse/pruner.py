@@ -243,6 +243,8 @@ def _format_container(node: Tag, text: str, depth: int, base_url: str) -> str:
         return " " + text.strip().replace("|", "\\|") + " |"
     if tag == "tr":
         return "\n|" + text + "\n"
+    if tag in LIST_TAGS:
+        return "\n" + text.strip("\n") + "\n"
     if tag == "br":
         return "\n"
     if tag == "pre":
