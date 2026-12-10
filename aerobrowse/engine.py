@@ -24,6 +24,8 @@ class AeroBrowser:
         self.active_engine: str | None = None
         self.session_id = uuid.uuid4().hex
         self._snapshot: dict[str, Any] | None = None
+        self._history: list[tuple[str, str]] = []
+        self._history_index = -1
         self._lock = RLock()
 
     def _get_fidelity(self) -> FidelityEngine:
@@ -31,13 +33,73 @@ class AeroBrowser:
             self._fidelity = FidelityEngine(policy=self.policy)
         return self._fidelity
 
-    def _remember(self, result: dict[str, Any]) -> dict[str, Any]:
+    def _remember(
+        self, result: dict[str, Any], *, record_history: bool = True
+    ) -> dict[str, Any]:
         result["session_id"] = self.session_id
         if result.get("success"):
             self.current_url = result["url"]
             self.active_engine = result["engine"]
             self._snapshot = result
+            if record_history:
+                self._record_history(result["url"], result["engine"])
         return result
+
+    def _record_history(self, url: str, engine: str) -> None:
+        if self._history_index >= 0:
+            current_url, _ = self._history[self._history_index]
+            if current_url == url:
+                self._history[self._history_index] = (url, engine)
+                return
+        del self._history[self._history_index + 1 :]
+        self._history.append((url, engine))
+        self._history_index = len(self._history) - 1
+        if len(self._history) > 100:
+            excess = len(self._history) - 100
+            del self._history[:excess]
+            self._history_index -= excess
+
+    def _navigate_history_entry(self, url: str, engine: str) -> dict[str, Any]:
+        if engine == "fidelity":
+            return self._get_fidelity().navigate(url)
+        result = self.turbo.fetch(url)
+        if (
+            result.get("success")
+            and result.get("needs_fidelity")
+            and self.default_mode == "auto"
+        ):
+            return self._get_fidelity().navigate(result["url"])
+        return result
+
+    def back(self) -> dict[str, Any]:
+        with self._lock:
+            if self._history_index <= 0:
+                return self._remember(
+                    AeroError("NO_HISTORY", "There is no previous page").result(),
+                    record_history=False,
+                )
+            target_index = self._history_index - 1
+            url, engine = self._history[target_index]
+            result = self._navigate_history_entry(url, engine)
+            if result.get("success"):
+                self._history_index = target_index
+                self._history[target_index] = (result["url"], result["engine"])
+            return self._remember(result, record_history=False)
+
+    def forward(self) -> dict[str, Any]:
+        with self._lock:
+            if self._history_index >= len(self._history) - 1:
+                return self._remember(
+                    AeroError("NO_FORWARD_HISTORY", "There is no next page").result(),
+                    record_history=False,
+                )
+            target_index = self._history_index + 1
+            url, engine = self._history[target_index]
+            result = self._navigate_history_entry(url, engine)
+            if result.get("success"):
+                self._history_index = target_index
+                self._history[target_index] = (result["url"], result["engine"])
+            return self._remember(result, record_history=False)
 
     def fetch(self, url: str, force_fidelity: bool = False) -> dict[str, Any]:
         with self._lock:
@@ -156,6 +218,8 @@ class AeroBrowser:
                 self._fidelity = None
             self.turbo.close()
             self.current_url, self.active_engine, self._snapshot = None, None, None
+            self._history.clear()
+            self._history_index = -1
 
     def __enter__(self) -> Self:
         return self

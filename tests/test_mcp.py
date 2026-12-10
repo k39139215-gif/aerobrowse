@@ -15,6 +15,8 @@ def test_protocol_tools_and_cross_client_isolation():
                 "browser_scroll",
                 "browser_wait",
                 "browser_close",
+                "browser_back",
+                "browser_forward",
             } <= tools.keys()
             assert "generation" in tools["browser_click"].inputSchema["required"]
             response = await a.call_tool(
@@ -26,6 +28,10 @@ def test_protocol_tools_and_cross_client_isolation():
             assert denied.data["error"]["code"] == "SESSION_NOT_FOUND"
             own = await a.call_tool("browser_snapshot", {"session_id": sid})
             assert own.data["error"]["code"] == "NO_ACTIVE_PAGE"
+            back = await a.call_tool("browser_back", {"session_id": sid})
+            assert back.data["error"]["code"] == "NO_HISTORY"
+            forward = await a.call_tool("browser_forward", {"session_id": sid})
+            assert forward.data["error"]["code"] == "NO_FORWARD_HISTORY"
             hovered = await a.call_tool(
                 "browser_hover",
                 {

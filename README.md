@@ -53,7 +53,7 @@ guarantees. Static action candidates have `executable: false`.
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
 `hover(action_id, generation)`, `perform("check", action_id, bool, generation)`,
 `perform("press", action_id, key, generation)`, `scroll(x=0, y=600)`,
-`wait(action_id, generation, timeout_ms=5000)`, `screenshot()`, and `close()`
+`wait(action_id, generation, timeout_ms=5000)`, `back(), forward(), screenshot()`, and `close()`
 are implemented in Python. Screenshots return bounded PNG bytes and can contain
 sensitive page content. Numeric IDs and arbitrary CSS selectors are not executable.
 
@@ -62,6 +62,8 @@ URL, re-extracts the live DOM, and returns `STALE_ACTION_ID` with `synchronized:
 true` and a new action map. Select the intended action from that response and
 retry using its `id` and `generation`. No action is performed during that handoff.
 Every new snapshot invalidates earlier IDs. DOM changes also invalidate IDs.
+
+`back()` and `forward()` navigate through the last 100 successful URLs in this session, reusing the engine recorded for each entry. A new successful navigation after going back truncates the forward branch. These operations reload the URL; they do not restore the previous document's in-memory form or scroll state.
 
 Snapshots contain title, markdown, actions, table cell/header metadata, extraction
 quality indicators and token/character measurements. `reduction_pct` now aliases
@@ -95,6 +97,8 @@ session's operations and preserves Playwright thread affinity.
 |---|---|
 | browser_navigate | url; optional force_js |
 | browser_snapshot | none |
+| browser_back | none |
+| browser_forward | none |
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |

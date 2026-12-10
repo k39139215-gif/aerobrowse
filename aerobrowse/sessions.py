@@ -121,6 +121,8 @@ class SessionManager:
                             "wait": "wait",
                             "screenshot": "screenshot",
                             "perform": "perform",
+                            "back": "back",
+                            "forward": "forward",
                         }
                         if operation not in methods:
                             raise AeroError(

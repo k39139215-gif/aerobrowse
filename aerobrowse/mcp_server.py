@@ -172,6 +172,18 @@ async def browser_screenshot(session_id: SessionID, ctx: Context) -> dict[str, A
 
 
 @mcp.tool()
+async def browser_back(session_id: SessionID, ctx: Context) -> dict[str, Any]:
+    """Navigate to the previous successful URL in this owned session."""
+    return await sessions.call(ctx.session_id, session_id, "back")
+
+
+@mcp.tool()
+async def browser_forward(session_id: SessionID, ctx: Context) -> dict[str, Any]:
+    """Navigate to the next URL in this owned session's history."""
+    return await sessions.call(ctx.session_id, session_id, "forward")
+
+
+@mcp.tool()
 async def browser_close(session_id: SessionID, ctx: Context) -> dict[str, Any]:
     """Close only this client's specified session."""
     return await sessions.close(ctx.session_id, session_id)
