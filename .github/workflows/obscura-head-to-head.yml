@@ -1,0 +1,61 @@
+name: Obscura head-to-head benchmark
+
+on:
+  push:
+    branches: [benchmark/obscura-head-to-head]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: obscura-head-to-head
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: h4ckf0r0day/obscura
+          ref: d8031bb2e7cc469ce71f43bcc6a8384bfd12518b
+          path: obscura-src
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake clang
+      - name: Build pinned Obscura source
+        run: cargo build --locked --release --manifest-path obscura-src/Cargo.toml -p obscura-cli --bins --features render
+      - name: Install AeroBrowse and test dependencies
+        run: uv sync --locked --extra dev --no-build --no-install-project
+      - name: Install isolated Chromium
+        run: uv run --no-sync playwright install --with-deps chromium
+      - name: Prewarm the shared tokenizer
+        env:
+          TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
+        run: uv run --no-sync python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
+      - name: Provision namespace permission on disposable runner
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          unshare --user --map-root-user --net -- python -c "import socket; assert socket.if_nameindex() == [(1, 'lo')]"
+      - name: Run same-fixture comparison
+        env:
+          TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
+        run: |
+          uv run --no-sync python -m benchmarks.obscura_head_to_head \
+            --obscura-binary obscura-src/target/release/obscura \
+            --obscura-commit d8031bb2e7cc469ce71f43bcc6a8384bfd12518b \
+            --repeats 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: obscura-head-to-head-evidence
+          path: evidence/obscura-head-to-head-*.json
+          if-no-files-found: warn
