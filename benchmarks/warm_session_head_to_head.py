@@ -117,7 +117,7 @@ class JsonLineProcess:
         except json.JSONDecodeError as exc:
             raise RuntimeError(f"Invalid JSON line from worker: {line[:500]!r}") from exc
         if not isinstance(value, dict):
-            raise RuntimeError("Worker response must be a JSON object")
+            raise TypeError("Worker response must be a JSON object")
         return value
 
     def send(self, value: dict[str, Any]) -> None:
@@ -268,9 +268,10 @@ class ObscuraMcpClient:
     def close(self) -> None:
         try:
             self.call_tool("browser_close", {})
-        except Exception:
-            pass
-        self.worker.close()
+        except (OSError, RuntimeError, TimeoutError) as exc:
+            self.worker.stderr_tail.append(f"browser_close failed: {exc}")
+        finally:
+            self.worker.close()
 
 
 def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
@@ -388,7 +389,7 @@ def main() -> None:
                         success = result["success"]
                         markdown = result["markdown"]
                         error = result.get("error")
-                    except Exception as exc:
+                    except (KeyError, OSError, RuntimeError, TimeoutError, TypeError, ValueError) as exc:
                         success = False
                         markdown = ""
                         error = f"{type(exc).__name__}: {exc}"

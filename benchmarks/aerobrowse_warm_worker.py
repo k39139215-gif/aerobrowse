@@ -30,7 +30,7 @@ def main() -> None:
                     continue
                 result = browser.fetch(request["url"], force_fidelity=True)
                 emit(result)
-            except Exception as exc:  # benchmark worker must keep its protocol alive
+            except (json.JSONDecodeError, KeyError, OSError, RuntimeError, TypeError, ValueError) as exc:
                 emit({"success": False, "error": f"{type(exc).__name__}: {exc}"})
     finally:
         browser.close()
