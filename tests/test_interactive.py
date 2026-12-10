@@ -32,7 +32,7 @@ def test_handoff_and_live_actions(browser, site):
     assert synced["error"]["code"] == "STALE_ACTION_ID"
     assert synced["synchronized"] and synced["engine"] == "fidelity"
     old = action(synced, "Name")
-    filled = browser.fill(old, '\\\";window.injected=true;//', synced["generation"])
+    filled = browser.fill(old, '\\";window.injected=true;//', synced["generation"])
     assert filled["success"]
     assert "window.injected" not in str(filled)
     stale = browser.click(old, synced["generation"])
