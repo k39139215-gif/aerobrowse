@@ -297,6 +297,7 @@ class FidelityEngine:
                     "NO_ACTIVE_PAGE", "Navigate before requesting a snapshot"
                 )
             page = self._ensure_page()
+            self._capture_cookies()
             self._invalidate()
             self._observer = page.evaluate_handle("""() => {
                 let epoch=0;
@@ -503,14 +504,17 @@ class FidelityEngine:
             raise AeroError("RESPONSE_TOO_LARGE", "Screenshot exceeds limit")
         return image
 
-    def close(self) -> None:
+    def _capture_cookies(self) -> None:
         if self.current_context is not None:
             try:
                 self._cookies = self.current_context.cookies()
             except (PlaywrightError, OSError, RuntimeError):
                 # A crashed context may already be unavailable; retain the last
                 # cookie snapshot captured when Set-Cookie was processed.
-                pass
+                log.debug("browser_cookie_snapshot_unavailable")
+
+    def close(self) -> None:
+        self._capture_cookies()
         try:
             self._invalidate()
         except (PlaywrightError, OSError, RuntimeError):

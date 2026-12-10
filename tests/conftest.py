@@ -65,6 +65,7 @@ def site():
                 authenticated = (
                     "aero_http_session=authenticated" in cookie
                     and "aero_scope=private" in cookie
+                    and "js_session=client" in cookie
                 )
                 body = b"authenticated" if authenticated else b"anonymous"
                 self.send_response(200)
