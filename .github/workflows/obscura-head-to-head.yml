@@ -34,7 +34,7 @@ jobs:
       - name: Build pinned Obscura source
         run: cargo build --locked --release --manifest-path obscura-src/Cargo.toml -p obscura-cli --bins --no-default-features
       - name: Install AeroBrowse and test dependencies
-        run: uv sync --locked --extra dev --no-build
+        run: uv sync --locked --extra dev --no-build --no-install-project
       - name: Install isolated Chromium
         run: uv run --no-sync playwright install --with-deps chromium
       - name: Prewarm the shared tokenizer

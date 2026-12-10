@@ -105,6 +105,13 @@ def run_process(command: list[str], timeout: int) -> dict[str, Any]:
     }
 
 
+def full_document(name: str, html: str) -> str:
+    return (
+        '<!doctype html><html><head><meta charset="utf-8">'
+        f"<title>{name}</title></head><body>{html}</body></html>"
+    )
+
+
 def start_fixture_server() -> tuple[ThreadingHTTPServer, threading.Thread]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -112,10 +119,7 @@ def start_fixture_server() -> tuple[ThreadingHTTPServer, threading.Thread]:
             if name not in FIXTURES:
                 self.send_error(404)
                 return
-            body = (
-                '<!doctype html><html><head><meta charset="utf-8">'
-                f"<title>{name}</title></head><body>{FIXTURES[name]}</body></html>"
-            ).encode("utf-8")
+            body = full_document(name, FIXTURES[name]).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -131,7 +135,9 @@ def start_fixture_server() -> tuple[ThreadingHTTPServer, threading.Thread]:
     return server, thread
 
 
-def parse_output(engine: str, sample: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
+def parse_output(
+    engine: str, sample: dict[str, Any]
+) -> tuple[bool, str, dict[str, Any]]:
     metadata: dict[str, Any] = {}
     if engine == "aerobrowse":
         try:
@@ -148,6 +154,11 @@ def parse_output(engine: str, sample: dict[str, Any]) -> tuple[bool, str, dict[s
 
 def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
     successful = [sample for sample in samples if sample["success"]]
+    rss_values = [
+        sample["peak_sampled_process_tree_rss_bytes"]
+        for sample in successful
+        if sample["peak_sampled_process_tree_rss_bytes"] is not None
+    ]
     if not successful:
         return {
             "successful_runs": 0,
@@ -163,11 +174,8 @@ def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
         "median_cold_wall_ms": round(
             statistics.median(sample["wall_ms"] for sample in successful), 3
         ),
-        "median_peak_rss_bytes": round(
-            statistics.median(
-                sample["peak_sampled_process_tree_rss_bytes"] or 0
-                for sample in successful
-            )
+        "median_peak_rss_bytes": (
+            round(statistics.median(rss_values)) if rss_values else None
         ),
         "median_output_tokens": round(
             statistics.median(sample["output_tokens"] for sample in successful), 2
@@ -186,7 +194,10 @@ def main() -> None:
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument(
         "--output",
-        default=f"evidence/obscura-head-to-head-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}.json",
+        default=(
+            "evidence/obscura-head-to-head-"
+            f"{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}.json"
+        ),
     )
     args = parser.parse_args()
     if args.repeats < 1 or args.timeout < 1:
@@ -208,7 +219,11 @@ def main() -> None:
         for engine in ("aerobrowse", "obscura"):
             summary[engine] = {}
             for fixture, html in FIXTURES.items():
-                source_tokens = len(encoding.encode(html, disallowed_special=()))
+                source_tokens = len(
+                    encoding.encode(
+                        full_document(fixture, html), disallowed_special=()
+                    )
+                )
                 fixture_samples: list[dict[str, Any]] = []
                 for repeat in range(args.repeats):
                     url = f"{base_url}/{fixture}"
