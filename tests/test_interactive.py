@@ -1,6 +1,8 @@
 """Deterministic browser fixtures. Never use third-party sites in CI."""
 
+import os
 import sys
+import time
 
 import pytest
 
@@ -30,7 +32,7 @@ def test_handoff_and_live_actions(browser, site):
     assert synced["error"]["code"] == "STALE_ACTION_ID"
     assert synced["synchronized"] and synced["engine"] == "fidelity"
     old = action(synced, "Name")
-    filled = browser.fill(old, '\\";window.injected=true;//', synced["generation"])
+    filled = browser.fill(old, '\\\";window.injected=true;//', synced["generation"])
     assert filled["success"]
     assert "window.injected" not in str(filled)
     stale = browser.click(old, synced["generation"])
@@ -97,7 +99,10 @@ def test_live_links_redact_sensitive_components(browser, site):
     snap = browser.fetch(site + "/form", force_fidelity=True)
     assert snap["success"]
     browser._fidelity.current_page.evaluate(
-        "document.body.insertAdjacentHTML('beforeend','<a href=\"https://user:secret@example.com/path?token=SECRET#SECRET\">Safe label</a>')"
+        """document.body.insertAdjacentHTML(
+            'beforeend',
+            '<a href="https://user:secret@example.com/path?token=SECRET#SECRET">Safe label</a>'
+        )"""
     )
     snap = browser.snapshot()
     link = next(a for a in snap["actions"] if a["label"] == "Safe label")
@@ -113,3 +118,74 @@ def test_mutate_then_restore_invalidates_action(browser, site):
     )
     result = browser.click(action(snap, "Update"), snap["generation"])
     assert result["error"]["code"] == "STALE_ACTION_ID"
+
+
+def test_authenticated_cookie_jar_is_isolated_per_browser_session(site):
+    first = AeroBrowser(
+        policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
+    )
+    try:
+        login = first.fetch(site + "/set-cookie", force_fidelity=True)
+        assert login["success"]
+        own_session = first.fetch(site + "/whoami", force_fidelity=True)
+        assert own_session["success"]
+        assert "authenticated" in own_session["markdown"]
+    finally:
+        first.close()
+
+    second = AeroBrowser(
+        policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
+    )
+    try:
+        other_session = second.fetch(site + "/whoami", force_fidelity=True)
+        assert other_session["success"], other_session.get("error")
+        assert "anonymous" in other_session["markdown"]
+    finally:
+        second.close()
+
+
+def test_disconnected_chromium_is_reported_then_recreated(browser, site):
+    first = browser.fetch(site + "/form", force_fidelity=True)
+    assert first["success"]
+
+    browser._fidelity.browser.close()
+    disconnected = browser.fetch(site + "/form", force_fidelity=True)
+    assert not disconnected["success"]
+    assert disconnected["error"]["code"] == "BROWSER_CRASHED"
+
+    recovered = browser.fetch(site + "/form", force_fidelity=True)
+    assert recovered["success"] and recovered["engine"] == "fidelity"
+
+
+def test_close_reaps_browser_processes_and_launcher_directory(browser, site):
+    import psutil
+
+    baseline = {process.pid for process in psutil.Process().children(recursive=True)}
+    page = browser.fetch(site + "/form", force_fidelity=True)
+    assert page["success"]
+
+    spawned = {
+        process.pid
+        for process in psutil.Process().children(recursive=True)
+    } - baseline
+    assert spawned, "Expected Playwright/Chromium child processes after launch"
+
+    launcher_directory = browser._fidelity.launcher.directory.name
+    browser.close()
+    assert not os.path.exists(launcher_directory)
+
+    deadline = time.monotonic() + 5
+    alive = set(spawned)
+    while alive and time.monotonic() < deadline:
+        alive = set()
+        for pid in spawned:
+            try:
+                process = psutil.Process(pid)
+                if process.is_running() and process.status() != psutil.STATUS_ZOMBIE:
+                    alive.add(pid)
+            except psutil.NoSuchProcess:
+                pass
+        if alive:
+            time.sleep(0.05)
+
+    assert not alive, f"Browser child processes survived close(): {sorted(alive)}"
