@@ -274,7 +274,13 @@ class SafeTransport:
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.5",
             "Accept-Encoding": "identity",
         }
-        permitted = {"accept", "accept-language", "content-type", "cookie", "user-agent"}
+        permitted = {
+            "accept",
+            "accept-language",
+            "content-type",
+            "cookie",
+            "user-agent",
+        }
         for key, value in (headers or {}).items():
             if key.lower() not in permitted:
                 continue
