@@ -152,7 +152,6 @@ class FidelityEngine:
                 cookie: dict[str, Any] = {
                     "name": name,
                     "value": morsel.value,
-                    "path": path,
                     "secure": secure,
                     "httpOnly": bool(morsel["httponly"]),
                 }
@@ -161,8 +160,12 @@ class FidelityEngine:
                     if host != domain and not host.endswith("." + domain):
                         continue
                     cookie["domain"] = domain
+                    cookie["path"] = path
                 else:
-                    cookie["url"] = f"{parts.scheme}://{parts.netloc}"
+                    # Playwright accepts either a URL or a domain/path pair,
+                    # not both. Encode the desired default path in the URL.
+                    url_path = "/" if path == "/" else f"{path}/__cookie_path__"
+                    cookie["url"] = f"{parts.scheme}://{parts.netloc}{url_path}"
 
                 max_age = morsel["max-age"]
                 if max_age:
