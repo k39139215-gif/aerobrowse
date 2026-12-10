@@ -319,7 +319,10 @@ def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
         if sample.get("browser_setup_ms") is not None
     ]
     active_engines = {
-        name: sum(sample.get("active_engine") == name for sample in successful)
+        name: sum(
+            str(sample.get("active_engine") or "unknown") == name
+            for sample in successful
+        )
         for name in sorted(
             {str(sample.get("active_engine") or "unknown") for sample in successful}
         )
@@ -393,6 +396,13 @@ def main() -> None:
             warmup[engine] = []
             for fixture in fixtures:
                 result = clients[engine].fetch(f"{base_url}/{fixture}")
+                if (
+                    engine == "aerobrowse_auto"
+                    and result.get("active_engine") != "turbo"
+                ):
+                    raise RuntimeError(
+                        f"Auto warm-up should stay on Turbo for {fixture}: {result}"
+                    )
                 warmup[engine].append(
                     {
                         "fixture": fixture,
@@ -431,6 +441,15 @@ def main() -> None:
                         success = result["success"]
                         markdown = result["markdown"]
                         error = result.get("error")
+                        if (
+                            engine == "aerobrowse_auto"
+                            and fixture == "javascript_app"
+                            and success
+                            and result.get("active_engine") != "fidelity"
+                        ):
+                            raise RuntimeError(
+                                "Auto mode did not escalate the JavaScript fixture to Fidelity"
+                            )
                     except (
                         KeyError,
                         OSError,

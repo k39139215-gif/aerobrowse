@@ -16,6 +16,7 @@ def test_summary_keeps_failures_in_denominator():
             "extraction_ms": 3.0,
             "output_tokens": 20,
             "marker_recall": 1.0,
+            "active_engine": "turbo",
         },
         {
             "success": False,
@@ -24,9 +25,11 @@ def test_summary_keeps_failures_in_denominator():
             "extraction_ms": None,
             "output_tokens": 0,
             "marker_recall": 0.0,
+            "active_engine": None,
         },
     ]
     result = summarize(samples)
     assert result["successful_runs"] == 1
     assert result["total_runs"] == 2
     assert result["median_warm_request_ms"] == 10.0
+    assert result["active_engine_counts"] == {"turbo": 1}
