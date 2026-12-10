@@ -67,7 +67,10 @@ def test_back_forward_and_forward_branch_truncation(history_site):
         back_to_start = browser.back()
         assert back_to_start["success"] and "History A" in back_to_start["markdown"]
         forward_to_branch = browser.forward()
-        assert forward_to_branch["success"] and "History C" in forward_to_branch["markdown"]
+        assert (
+            forward_to_branch["success"]
+            and "History C" in forward_to_branch["markdown"]
+        )
     finally:
         browser.close()
 
