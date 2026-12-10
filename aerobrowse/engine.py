@@ -103,6 +103,9 @@ class AeroBrowser:
     ) -> dict[str, Any]:
         return self.perform("select", action_id, value, generation)
 
+    def hover(self, action_id: str, generation: str | None = None) -> dict[str, Any]:
+        return self.perform("hover", action_id, generation=generation)
+
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             if self.active_engine == "turbo" and self._snapshot:

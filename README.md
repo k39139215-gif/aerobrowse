@@ -49,7 +49,7 @@ guarantees. Static action candidates have `executable: false`.
 
 `fetch(url, force_fidelity=False)`, `snapshot()`, `click(action_id, generation)`,
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
-`perform("check", action_id, bool, generation)`,
+`hover(action_id, generation)`, `perform("check", action_id, bool, generation)`,
 `perform("press", action_id, key, generation)`, `scroll(x=0, y=600)`,
 `wait(action_id, generation, timeout_ms=5000)`, `screenshot()`, and `close()`
 are implemented in Python. Screenshots return bounded PNG bytes and can contain
@@ -96,6 +96,7 @@ session's operations and preserves Playwright thread affinity.
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |
+| browser_hover | action_id, generation |
 | browser_check | action_id, generation, checked |
 | browser_press | action_id, generation, key |
 | browser_scroll | optional x, y |

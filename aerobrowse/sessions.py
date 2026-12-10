@@ -116,6 +116,7 @@ class SessionManager:
                             "click": "click",
                             "fill": "fill",
                             "select": "select",
+                            "hover": "hover",
                             "scroll": "scroll",
                             "wait": "wait",
                             "screenshot": "screenshot",

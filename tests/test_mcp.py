@@ -11,6 +11,7 @@ def test_protocol_tools_and_cross_client_isolation():
             tools = {t.name: t for t in await a.list_tools()}
             assert {
                 "browser_select",
+                "browser_hover",
                 "browser_scroll",
                 "browser_wait",
                 "browser_close",
@@ -25,6 +26,15 @@ def test_protocol_tools_and_cross_client_isolation():
             assert denied.data["error"]["code"] == "SESSION_NOT_FOUND"
             own = await a.call_tool("browser_snapshot", {"session_id": sid})
             assert own.data["error"]["code"] == "NO_ACTIVE_PAGE"
+            hovered = await a.call_tool(
+                "browser_hover",
+                {
+                    "session_id": sid,
+                    "action_id": "a" * 32 + ":1",
+                    "generation": "a" * 32,
+                },
+            )
+            assert hovered.data["error"]["code"] == "NO_ACTIVE_PAGE"
             closed = await a.call_tool("browser_close", {"session_id": sid})
             assert closed.data["success"]
         await sessions.close_all()
