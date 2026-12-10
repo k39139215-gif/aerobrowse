@@ -6,7 +6,10 @@ import re
 import sys
 import time
 import uuid
+from email.utils import parsedate_to_datetime
+from http.cookies import CookieError, SimpleCookie
 from typing import Any
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
@@ -67,6 +70,7 @@ class FidelityEngine:
         self._redirects = 0
         self._observer: Any = None
         self._epoch = 0
+        self._cookies: list[dict[str, Any]] = []
 
     def _ensure_page(self) -> Any:
         if self.browser and not self.browser.is_connected():
@@ -102,6 +106,8 @@ class FidelityEngine:
                     service_workers="block",
                     viewport={"width": 1280, "height": 800},
                 )
+                if self._cookies:
+                    self.current_context.add_cookies(self._cookies)
                 self.current_context.set_default_timeout(5000)
                 self.current_context.route("**/*", self._broker)
                 self.current_context.route_web_socket("**/*", lambda ws: ws.close())
@@ -116,6 +122,80 @@ class FidelityEngine:
         # Popups are denied; a single active tab is the implemented contract.
         if self.current_page is not None and page != self.current_page:
             page.close()
+
+    def _accept_set_cookies(self, url: str, values: tuple[str, ...]) -> None:
+        if self.current_context is None:
+            return
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        if not host:
+            return
+        request_path = parts.path or "/"
+        default_path = request_path.rsplit("/", 1)[0] or "/"
+        if not default_path.startswith("/"):
+            default_path = "/"
+        cookies: list[dict[str, Any]] = []
+        for raw in values:
+            parsed = SimpleCookie()
+            try:
+                parsed.load(raw)
+            except CookieError:
+                continue
+            for name, morsel in parsed.items():
+                path = morsel["path"] or default_path
+                if not path.startswith("/"):
+                    path = default_path
+                secure = bool(morsel["secure"])
+                if secure and parts.scheme != "https":
+                    continue
+                cookie: dict[str, Any] = {
+                    "name": name,
+                    "value": morsel.value,
+                    "path": path,
+                    "secure": secure,
+                    "httpOnly": bool(morsel["httponly"]),
+                }
+                domain = morsel["domain"].lstrip(".").lower()
+                if domain:
+                    if host != domain and not host.endswith("." + domain):
+                        continue
+                    cookie["domain"] = domain
+                else:
+                    cookie["url"] = f"{parts.scheme}://{parts.netloc}"
+
+                max_age = morsel["max-age"]
+                if max_age:
+                    try:
+                        cookie["expires"] = time.time() + int(max_age)
+                    except ValueError:
+                        continue
+                elif morsel["expires"]:
+                    try:
+                        cookie["expires"] = parsedate_to_datetime(
+                            morsel["expires"]
+                        ).timestamp()
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+
+                same_site = morsel["samesite"].lower()
+                if same_site in {"strict", "lax", "none"}:
+                    if same_site == "none" and not secure:
+                        continue
+                    cookie["sameSite"] = same_site.title()
+                cookies.append(cookie)
+
+        if not cookies:
+            return
+        try:
+            self.current_context.add_cookies(cookies)
+            # Keep a session-owned copy so a browser crash can be recovered
+            # without losing HttpOnly cookies from the closed context.
+            self._cookies = self.current_context.cookies()
+        except PlaywrightError:
+            log.warning(
+                "browser_cookie_store_failed",
+                extra={"error_code": "COOKIE_STORE_FAILED"},
+            )
 
     def _broker(self, route: Any) -> None:
         try:
@@ -136,6 +216,8 @@ class FidelityEngine:
                 body=request.post_data_buffer or b"",
                 follow_redirects=False,
             )
+            if response.set_cookies:
+                self._accept_set_cookies(request.url, response.set_cookies)
             headers = {
                 k: v
                 for k, v in response.headers.items()
@@ -418,6 +500,13 @@ class FidelityEngine:
         return image
 
     def close(self) -> None:
+        if self.current_context is not None:
+            try:
+                self._cookies = self.current_context.cookies()
+            except PlaywrightError:
+                # A crashed context may already be unavailable; retain the last
+                # cookie snapshot captured when Set-Cookie was processed.
+                pass
         try:
             self._invalidate()
         except (PlaywrightError, OSError, RuntimeError):

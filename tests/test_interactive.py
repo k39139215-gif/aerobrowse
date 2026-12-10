@@ -120,20 +120,28 @@ def test_mutate_then_restore_invalidates_action(browser, site):
     assert result["error"]["code"] == "STALE_ACTION_ID"
 
 
-def test_authenticated_cookie_jar_is_isolated_per_browser_session(site):
+def test_http_only_cookie_jar_is_isolated_and_survives_browser_restart(site):
     first = AeroBrowser(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
     try:
-        login = first.fetch(site + "/set-cookie", force_fidelity=True)
+        login = first.fetch(site + "/set-http-cookie", force_fidelity=True)
         assert login["success"]
-        own_session = first.fetch(site + "/whoami", force_fidelity=True)
+        own_session = first.fetch(site + "/whoami-http", force_fidelity=True)
         assert own_session["success"]
         assert "authenticated" in own_session["markdown"]
+
+        # A browser process crash must not discard this AeroBrowser session's jar.
+        first._fidelity.browser.close()
+        disconnected = first.fetch(site + "/whoami-http", force_fidelity=True)
+        assert disconnected["error"]["code"] == "BROWSER_CRASHED"
+        recovered = first.fetch(site + "/whoami-http", force_fidelity=True)
+        assert recovered["success"]
+        assert "authenticated" in recovered["markdown"]
     finally:
         first.close()
 
     second = AeroBrowser(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
     try:
-        other_session = second.fetch(site + "/whoami", force_fidelity=True)
+        other_session = second.fetch(site + "/whoami-http", force_fidelity=True)
         assert other_session["success"], other_session.get("error")
         assert "anonymous" in other_session["markdown"]
     finally:

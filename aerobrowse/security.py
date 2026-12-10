@@ -234,6 +234,7 @@ class Response:
     status: int
     headers: dict[str, str]
     body: bytes
+    set_cookies: tuple[str, ...] = ()
 
 
 class SafeTransport:
@@ -273,7 +274,7 @@ class SafeTransport:
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.5",
             "Accept-Encoding": "identity",
         }
-        permitted = {"accept", "accept-language", "content-type", "user-agent"}
+        permitted = {"accept", "accept-language", "content-type", "cookie", "user-agent"}
         for key, value in (headers or {}).items():
             if key.lower() not in permitted:
                 continue
@@ -349,15 +350,21 @@ class SafeTransport:
         deadline: float,
         hop: int,
     ) -> Response:
+        raw_headers = response.getheaders()
+        set_cookies = tuple(
+            value for key, value in raw_headers if key.lower() == "set-cookie"
+        )
         headers = {
             key.lower(): value
-            for key, value in response.getheaders()
+            for key, value in raw_headers
             if key.lower() not in {"set-cookie", "authorization", "proxy-authorization"}
         }
         if response.status in {301, 302, 303, 307, 308}:
-            return self._redirect_response(target, response, headers, deadline, hop)
+            return self._redirect_response(
+                target, response, headers, deadline, hop, set_cookies
+            )
         body = self._read_body(response, conn, deadline)
-        return Response(target.url, response.status, headers, body)
+        return Response(target.url, response.status, headers, body, set_cookies)
 
     def _redirect_response(
         self,
@@ -366,6 +373,7 @@ class SafeTransport:
         headers: dict[str, str],
         deadline: float,
         hop: int,
+        set_cookies: tuple[str, ...] = (),
     ) -> Response:
         location = response.getheader("Location")
         if not location:
@@ -376,7 +384,7 @@ class SafeTransport:
             urljoin(target.url, location), max(0.001, deadline - time.monotonic())
         )
         headers["location"] = validated.url
-        return Response(target.url, response.status, headers, b"")
+        return Response(target.url, response.status, headers, b"", set_cookies)
 
     def _read_body(
         self,
