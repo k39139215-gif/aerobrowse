@@ -11,6 +11,7 @@ def test_protocol_tools_and_cross_client_isolation():
             tools = {t.name: t for t in await a.list_tools()}
             assert {
                 "browser_select",
+                "browser_hover",
                 "browser_scroll",
                 "browser_wait",
                 "browser_close",
