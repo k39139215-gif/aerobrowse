@@ -23,11 +23,11 @@ CASES = {
         "<p>Reporter: Asha</p><p>The council voted on Monday.</p></article>"
     ),
     "dashboard": (
-        '<main><h1>Receivables</h1><dl><dt>Open</dt><dd>₹42</dd></dl>'
+        "<main><h1>Receivables</h1><dl><dt>Open</dt><dd>₹42</dd></dl>"
         '<button aria-label="Refresh">↻</button></main>'
     ),
     "search": (
-        '<main><h1>Results</h1><ol><li>'
+        "<main><h1>Results</h1><ol><li>"
         '<a href="https://example.com/one">First result</a>'
         "<p>Relevant snippet</p></li></ol></main>"
     ),
