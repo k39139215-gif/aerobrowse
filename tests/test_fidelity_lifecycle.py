@@ -12,7 +12,7 @@ def test_close_continues_after_resource_cleanup_failure(tmp_path):
 
     class BrokenContext:
         def cookies(self):
-            return []
+            raise RuntimeError("simulated cookie snapshot failure")
 
         def close(self):
             closed.append("context")

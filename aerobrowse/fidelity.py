@@ -71,7 +71,6 @@ class FidelityEngine:
         self._observer: Any = None
         self._epoch = 0
         self._cookies: list[dict[str, Any]] = []
-        self._cookie_store_error: str | None = None
 
     def _ensure_page(self) -> Any:
         if self.browser and not self.browser.is_connected():
@@ -195,9 +194,7 @@ class FidelityEngine:
             # Keep a session-owned copy so a browser crash can be recovered
             # without losing HttpOnly cookies from the closed context.
             self._cookies = self.current_context.cookies()
-            self._cookie_store_error = None
-        except PlaywrightError as exc:
-            self._cookie_store_error = str(exc)
+        except PlaywrightError:
             log.warning(
                 "browser_cookie_store_failed",
                 extra={"error_code": "COOKIE_STORE_FAILED"},
@@ -510,7 +507,7 @@ class FidelityEngine:
         if self.current_context is not None:
             try:
                 self._cookies = self.current_context.cookies()
-            except PlaywrightError:
+            except (PlaywrightError, OSError, RuntimeError):
                 # A crashed context may already be unavailable; retain the last
                 # cookie snapshot captured when Set-Cookie was processed.
                 pass

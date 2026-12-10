@@ -127,9 +127,7 @@ def test_http_only_cookie_jar_is_isolated_and_survives_browser_restart(site):
         assert login["success"]
         own_session = first.fetch(site + "/whoami-http", force_fidelity=True)
         assert own_session["success"]
-        assert "authenticated" in own_session["markdown"], (
-            first._fidelity._cookie_store_error
-        )
+        assert "authenticated" in own_session["markdown"]
 
         # A browser process crash must not discard this AeroBrowser session's jar.
         first._fidelity.browser.close()
