@@ -121,9 +121,7 @@ def test_mutate_then_restore_invalidates_action(browser, site):
 
 
 def test_authenticated_cookie_jar_is_isolated_per_browser_session(site):
-    first = AeroBrowser(
-        policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
-    )
+    first = AeroBrowser(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
     try:
         login = first.fetch(site + "/set-cookie", force_fidelity=True)
         assert login["success"]
@@ -133,9 +131,7 @@ def test_authenticated_cookie_jar_is_isolated_per_browser_session(site):
     finally:
         first.close()
 
-    second = AeroBrowser(
-        policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
-    )
+    second = AeroBrowser(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
     try:
         other_session = second.fetch(site + "/whoami", force_fidelity=True)
         assert other_session["success"], other_session.get("error")
