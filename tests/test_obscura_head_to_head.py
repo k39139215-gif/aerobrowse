@@ -16,7 +16,6 @@ def test_marker_metrics_handles_empty_ground_truth():
     assert result["marker_recall"] is None
 
 
-
 def test_javascript_fixture_marker_requires_script_execution():
     from benchmarks.obscura_head_to_head import EXPECTED, FIXTURES
 
