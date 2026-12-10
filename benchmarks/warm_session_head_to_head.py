@@ -355,7 +355,6 @@ def main() -> None:
         for engine in ("aerobrowse", "obscura"):
             warmup[engine] = []
             for fixture in ("documentation", "javascript_app"):
-                started = time.perf_counter()
                 result = clients[engine].fetch(f"{base_url}/{fixture}")
                 warmup[engine].append(
                     {
