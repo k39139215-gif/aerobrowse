@@ -67,9 +67,10 @@ def test_form_ground_truth_resolves_explicit_and_wrapping_labels_without_values(
     assert all(action["value"] is None for action in actions)
     assert "private-value" not in result["markdown"]
     assert "private-notes" not in result["markdown"]
-    assert next(action for action in actions if action["tag"] == "button")[
-        "label"
-    ] == "Submit"
+    assert (
+        next(action for action in actions if action["tag"] == "button")["label"]
+        == "Submit"
+    )
 
 
 def test_nested_list_ground_truth_preserves_parent_child_order_and_depth():
@@ -80,16 +81,14 @@ def test_nested_list_ground_truth_preserves_parent_child_order_and_depth():
     </ul>
     """
     markdown = SemanticPruner().prune(html)["markdown"]
-    bullets = [
-        line for line in markdown.splitlines() if line.lstrip().startswith("- ")
-    ]
+    bullets = [line for line in markdown.splitlines() if line.lstrip().startswith("- ")]
 
     assert bullets == ["- Parent item", "  - Nested child", "- Sibling item"]
 
 
 def test_iframe_ground_truth_marks_unavailable_content_without_leaking_query():
     html = (
-        '<main><h1>Outer document</h1>'
+        "<main><h1>Outer document</h1>"
         '<iframe title="Payment portal" '
         'src="https://payments.example/embed?access_token=secret"></iframe></main>'
     )
