@@ -212,7 +212,7 @@ class FidelityEngine:
             response = self.transport.request(
                 request.url,
                 method=request.method,
-                headers=request.headers,
+                headers=request.all_headers(),
                 body=request.post_data_buffer or b"",
                 follow_redirects=False,
             )
