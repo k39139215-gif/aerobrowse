@@ -337,6 +337,10 @@ class FidelityEngine:
     def _execute_element(element: Any, operation: str, value: Any) -> None:
         if operation == "click":
             element.click(timeout=5000)
+        elif operation == "hover":
+            if value is not None:
+                raise AeroError("INVALID_ARGUMENT", "Hover does not accept a value")
+            element.hover(timeout=5000)
         elif operation == "fill":
             if not isinstance(value, str):
                 raise AeroError("INVALID_ARGUMENT", "Fill requires a string")
