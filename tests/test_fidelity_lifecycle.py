@@ -11,6 +11,9 @@ def test_close_continues_after_resource_cleanup_failure(tmp_path):
     closed = []
 
     class BrokenContext:
+        def cookies(self):
+            return []
+
         def close(self):
             closed.append("context")
             raise RuntimeError("simulated context teardown failure")

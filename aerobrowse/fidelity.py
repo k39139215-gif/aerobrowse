@@ -218,6 +218,7 @@ class FidelityEngine:
                 headers=request.all_headers(),
                 body=request.post_data_buffer or b"",
                 follow_redirects=False,
+                allow_cookies=True,
             )
             if response.set_cookies:
                 self._accept_set_cookies(request.url, response.set_cookies)

@@ -249,9 +249,10 @@ class SafeTransport:
         headers: dict[str, str] | None = None,
         body: bytes = b"",
         follow_redirects: bool = True,
+        allow_cookies: bool = False,
     ) -> Response:
         self._check_request(method, body)
-        safe_headers = self._safe_request_headers(headers)
+        safe_headers = self._safe_request_headers(headers, allow_cookies=allow_cookies)
         deadline = time.monotonic() + self.policy.limits.timeout
         try:
             return self._follow_request(
@@ -269,18 +270,16 @@ class SafeTransport:
             raise AeroError("INVALID_REQUEST", "Unsupported HTTP method")
 
     @staticmethod
-    def _safe_request_headers(headers: dict[str, str] | None) -> dict[str, str]:
+    def _safe_request_headers(
+        headers: dict[str, str] | None, *, allow_cookies: bool = False
+    ) -> dict[str, str]:
         safe = {
             "Accept": "text/html,application/xhtml+xml,*/*;q=0.5",
             "Accept-Encoding": "identity",
         }
-        permitted = {
-            "accept",
-            "accept-language",
-            "content-type",
-            "cookie",
-            "user-agent",
-        }
+        permitted = {"accept", "accept-language", "content-type", "user-agent"}
+        if allow_cookies:
+            permitted.add("cookie")
         for key, value in (headers or {}).items():
             if key.lower() not in permitted:
                 continue
