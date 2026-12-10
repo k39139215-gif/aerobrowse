@@ -20,14 +20,12 @@ keywords = [
     "playwright",
     "headless-browser",
     "web-scraping",
-    "llm-agents",
     "ai-agents",
     "langchain",
     "crewai",
     "llamaindex",
     "set-of-marks",
     "fastmcp",
-    "browser-automation",
     "rag"
 ]
 classifiers = [
@@ -72,6 +70,11 @@ aero = "aerobrowse.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["aerobrowse*"]
+
 [tool.pytest.ini_options]
+addopts = "-m 'not browser and not live_tokenizer'"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["browser: requires isolated Linux Chromium"]
+markers = [
+    "browser: requires isolated Linux Chromium",
+    "live_tokenizer: requires the real tiktoken encoding data (downloaded on first use)",
+]
