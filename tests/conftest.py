@@ -56,7 +56,9 @@ def site():
                 )
                 self.send_header("Set-Cookie", "aero_scope=private; HttpOnly; Path=/")
                 self.end_headers()
-                self.wfile.write(b"<html><body><h1>HTTP session established</h1></body></html>")
+                self.wfile.write(
+                    b"<html><body><h1>HTTP session established</h1></body></html>"
+                )
                 return
             if self.path == "/whoami-http":
                 cookie = self.headers.get("Cookie", "")
