@@ -220,9 +220,7 @@ def main() -> None:
             summary[engine] = {}
             for fixture, html in FIXTURES.items():
                 source_tokens = len(
-                    encoding.encode(
-                        full_document(fixture, html), disallowed_special=()
-                    )
+                    encoding.encode(full_document(fixture, html), disallowed_special=())
                 )
                 fixture_samples: list[dict[str, Any]] = []
                 for repeat in range(args.repeats):
