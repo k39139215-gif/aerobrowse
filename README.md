@@ -1,5 +1,7 @@
 # AeroBrowse
 
+**New here?** Start with the [5-minute quickstart](docs/quickstart.md) for installation, your first fetch, a live action, and MCP setup.
+
 AeroBrowse combines bounded HTTP retrieval (Turbo) with an isolated Chromium
 engine (Fidelity). This hardening branch is **not production-ready**: read
 [AUDIT.md](AUDIT.md) and [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for verified
@@ -166,10 +168,25 @@ The binary is no longer advertised as a standalone interactive browser.
 
 ## Verification
 
+The default Python suite is an offline unit-test run. It excludes browser and
+live-tokenizer integration tests; its tokenizer test double is deterministic and
+test-only, never used by the installed package. The separate live-tokenizer test
+checks the real `tiktoken` implementation and may download encoding data on first
+use. Browser tests require Linux namespace support and an installed Chromium.
+
 ```sh
+# Offline unit suite
 python -m pytest
-python -m ruff check aerobrowse tests
-python -m ruff format --check aerobrowse tests
+
+# Real tokenizer integration (first run may download cl100k_base data)
+python -m pytest -m live_tokenizer
+
+# Linux browser integration (requires Chromium and user/network namespaces)
+python -m playwright install --with-deps chromium
+python -m pytest -m browser
+
+python -m ruff check aerobrowse tests benchmarks
+python -m ruff format --check aerobrowse tests benchmarks
 python -m mypy aerobrowse --ignore-missing-imports --check-untyped-defs
 cargo fmt --manifest-path rust_core/Cargo.toml --check
 cargo clippy --manifest-path rust_core/Cargo.toml --all-targets --all-features -- -D warnings
@@ -177,6 +194,6 @@ cargo test --locked --manifest-path rust_core/Cargo.toml
 cargo build --locked --release --manifest-path rust_core/Cargo.toml
 ```
 
-Linux browser tests are marked `browser`; deterministic fixtures are used rather
-than third-party sites. See [BENCHMARKS.md](BENCHMARKS.md), [SECURITY.md](SECURITY.md)
-and [CHANGELOG.md](CHANGELOG.md). MIT license.
+Browser tests use deterministic local fixtures rather than third-party sites.
+See [BENCHMARKS.md](BENCHMARKS.md), [SECURITY.md](SECURITY.md) and
+[CHANGELOG.md](CHANGELOG.md). MIT license.

@@ -1,7 +1,26 @@
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
 import pytest
+
+
+class _OfflineEncoding:
+    """Deterministic test double; never used by the installed application."""
+
+    def encode(self, text: str, disallowed_special: tuple = ()) -> list[str]:
+        del disallowed_special
+        return re.findall(r"\w+|[^\w\s]", text, flags=re.UNICODE)
+
+
+@pytest.fixture(autouse=True)
+def offline_tokenizer(monkeypatch, request):
+    """Keep ordinary unit tests independent of tiktoken's first-run data download."""
+    if request.node.get_closest_marker("live_tokenizer"):
+        return
+    import aerobrowse.tokens as token_module
+
+    monkeypatch.setattr(token_module, "encoding", lambda name: _OfflineEncoding())
 
 
 @pytest.fixture
