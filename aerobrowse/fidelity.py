@@ -418,16 +418,40 @@ class FidelityEngine:
         return image
 
     def close(self) -> None:
-        self._invalidate()
+        try:
+            self._invalidate()
+        except Exception:
+            # Cleanup must continue even if an individual handle is already broken.
+            log.warning(
+                "browser_state_invalidation_failed",
+                extra={"error_code": "CLEANUP_FAILED"},
+            )
+            self._observer = None
+            self._actions.clear()
+            self.generation = ""
+            self._digest = ""
+
         for name in ("current_context", "browser", "playwright"):
             resource = getattr(self, name)
             setattr(self, name, None)
             if resource:
                 try:
                     resource.stop() if name == "playwright" else resource.close()
-                except PlaywrightError:
+                except Exception:
+                    # One failed close must not strand the remaining resources.
                     log.warning(
-                        "browser_cleanup_failed", extra={"error_code": "CLEANUP_FAILED"}
+                        "browser_cleanup_failed",
+                        extra={"error_code": "CLEANUP_FAILED", "resource": name},
                     )
+
         self.current_page = None
-        self.launcher.close()
+        self._url = ""
+        self._network_error = None
+        self._redirects = 0
+        try:
+            self.launcher.close()
+        except Exception:
+            log.warning(
+                "browser_launcher_cleanup_failed",
+                extra={"error_code": "CLEANUP_FAILED"},
+            )
