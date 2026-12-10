@@ -115,7 +115,9 @@ class JsonLineProcess:
         try:
             value = json.loads(line)
         except json.JSONDecodeError as exc:
-            raise RuntimeError(f"Invalid JSON line from worker: {line[:500]!r}") from exc
+            raise RuntimeError(
+                f"Invalid JSON line from worker: {line[:500]!r}"
+            ) from exc
         if not isinstance(value, dict):
             raise TypeError("Worker response must be a JSON object")
         return value
@@ -335,9 +337,7 @@ def main() -> None:
     if args.repeats < 1 or args.timeout < 1:
         raise SystemExit("--repeats and --timeout must be positive")
     if args.obscura_commit != OBSCURA_COMMIT:
-        raise SystemExit(
-            f"This run must use pinned Obscura commit {OBSCURA_COMMIT}"
-        )
+        raise SystemExit(f"This run must use pinned Obscura commit {OBSCURA_COMMIT}")
     binary = Path(args.obscura_binary).resolve()
     if not binary.is_file():
         raise SystemExit(f"Obscura binary not found: {binary}")
@@ -389,7 +389,14 @@ def main() -> None:
                         success = result["success"]
                         markdown = result["markdown"]
                         error = result.get("error")
-                    except (KeyError, OSError, RuntimeError, TimeoutError, TypeError, ValueError) as exc:
+                    except (
+                        KeyError,
+                        OSError,
+                        RuntimeError,
+                        TimeoutError,
+                        TypeError,
+                        ValueError,
+                    ) as exc:
                         success = False
                         markdown = ""
                         error = f"{type(exc).__name__}: {exc}"
@@ -446,7 +453,9 @@ def main() -> None:
 
     summary: dict[str, Any] = {}
     for engine in ("aerobrowse", "obscura"):
-        engine_samples = [sample for sample in raw_samples if sample["engine"] == engine]
+        engine_samples = [
+            sample for sample in raw_samples if sample["engine"] == engine
+        ]
         summary[engine] = {
             "overall": summarize(engine_samples),
             "by_fixture": {
