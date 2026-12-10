@@ -152,34 +152,40 @@ class JsonLineProcess:
 
 
 class AeroBrowseClient:
-    def __init__(self, worker: JsonLineProcess, process_ready_ms: float):
+    def __init__(
+        self, worker: JsonLineProcess, process_ready_ms: float, mode: str
+    ):
         self.worker = worker
         self.process_ready_ms = process_ready_ms
+        self.mode = mode
 
     @classmethod
-    def start(cls) -> AeroBrowseClient:
+    def start(cls, mode: str) -> AeroBrowseClient:
         started = time.perf_counter()
         worker = JsonLineProcess(
-            [sys.executable, "-m", "benchmarks.aerobrowse_warm_worker"]
+            [sys.executable, "-m", "benchmarks.aerobrowse_warm_worker", mode]
         )
         ready = worker.read_json(timeout=30)
         if ready.get("ready") is not True:
             worker.close()
             raise RuntimeError(f"AeroBrowse worker failed to become ready: {ready}")
-        return cls(worker, (time.perf_counter() - started) * 1000)
+        return cls(worker, (time.perf_counter() - started) * 1000, mode)
 
     def fetch(self, url: str, timeout: float = 60) -> dict[str, Any]:
         started = time.perf_counter()
         result = self.worker.request({"cmd": "fetch", "url": url}, timeout)
         total_ms = (time.perf_counter() - started) * 1000
         markdown = str(result.get("markdown") or "")
+        timings = result.get("timings") or {}
         return {
             "success": result.get("success") is True,
             "markdown": markdown,
             "total_ms": total_ms,
-            "navigation_ms": (result.get("timings") or {}).get("navigation_ms"),
-            "extraction_ms": (result.get("timings") or {}).get("snapshot_ms"),
-            "browser_setup_ms": (result.get("timings") or {}).get("browser_setup_ms"),
+            "active_engine": result.get("engine"),
+            "navigation_ms": timings.get("navigation_ms"),
+            "extraction_ms": timings.get("snapshot_ms"),
+            "browser_setup_ms": timings.get("browser_setup_ms"),
+            "engine_elapsed_ms": timings.get("total_ms", result.get("elapsed_ms")),
             "engine_timings": result.get("timings"),
             "error": result.get("error"),
         }
@@ -265,6 +271,8 @@ class ObscuraMcpClient:
             "extraction_ms": extraction_ms,
             "browser_setup_ms": None,
             "engine_timings": None,
+            "active_engine": "obscura-native",
+            "engine_elapsed_ms": (time.perf_counter() - started) * 1000,
         }
 
     def close(self) -> None:
@@ -349,13 +357,18 @@ def main() -> None:
     raw_samples: list[dict[str, Any]] = []
     warmup: dict[str, list[dict[str, Any]]] = {}
     try:
-        clients["aerobrowse"] = AeroBrowseClient.start()
+        clients["aerobrowse_fidelity"] = AeroBrowseClient.start("fidelity")
+        clients["aerobrowse_auto"] = AeroBrowseClient.start("auto")
         clients["obscura"] = ObscuraMcpClient.start(binary)
 
-        # Two untimed navigations warm each engine and its extraction path.
-        for engine in ("aerobrowse", "obscura"):
+        warmup_fixtures = {
+            "aerobrowse_fidelity": ("documentation", "javascript_app"),
+            "aerobrowse_auto": ("documentation", "news"),
+            "obscura": ("documentation", "javascript_app"),
+        }
+        for engine, fixtures in warmup_fixtures.items():
             warmup[engine] = []
-            for fixture in ("documentation", "javascript_app"):
+            for fixture in fixtures:
                 result = clients[engine].fetch(f"{base_url}/{fixture}")
                 warmup[engine].append(
                     {
@@ -363,6 +376,7 @@ def main() -> None:
                         "success": result["success"],
                         "wall_ms": round(result["total_ms"], 3),
                         "browser_setup_ms": result.get("browser_setup_ms"),
+                        "active_engine": result.get("active_engine"),
                         "engine_timings": result.get("engine_timings"),
                         "error": result.get("error"),
                     }
@@ -372,15 +386,20 @@ def main() -> None:
                         f"{engine} warmup failed for {fixture}: {result}"
                     )
 
+        engine_order = (
+            "aerobrowse_auto",
+            "aerobrowse_fidelity",
+            "obscura",
+        )
         for fixture, html in FIXTURES.items():
             source_tokens = len(
                 encoding.encode(full_document(fixture, html), disallowed_special=())
             )
             for repeat in range(args.repeats):
                 order = (
-                    ("aerobrowse", "obscura")
+                    engine_order
                     if (repeat + list(FIXTURES).index(fixture)) % 2 == 0
-                    else ("obscura", "aerobrowse")
+                    else tuple(reversed(engine_order))
                 )
                 for engine in order:
                     started = time.perf_counter()
@@ -406,6 +425,8 @@ def main() -> None:
                             "extraction_ms": None,
                             "browser_setup_ms": None,
                             "engine_timings": None,
+                            "active_engine": None,
+                            "engine_elapsed_ms": None,
                         }
                     quality = marker_metrics(markdown, EXPECTED[fixture])
                     output_tokens = len(
@@ -431,6 +452,8 @@ def main() -> None:
                                 else None
                             ),
                             "browser_setup_ms": result.get("browser_setup_ms"),
+                            "active_engine": result.get("active_engine"),
+                            "engine_elapsed_ms": result.get("engine_elapsed_ms"),
                             "engine_timings": result.get("engine_timings"),
                             "source_html_tokens": source_tokens,
                             "output_tokens": output_tokens,
@@ -452,7 +475,7 @@ def main() -> None:
         server_thread.join()
 
     summary: dict[str, Any] = {}
-    for engine in ("aerobrowse", "obscura"):
+    for engine in ("aerobrowse_auto", "aerobrowse_fidelity", "obscura"):
         engine_samples = [
             sample for sample in raw_samples if sample["engine"] == engine
         ]
@@ -500,9 +523,13 @@ def main() -> None:
         "methodology": {
             "fixtures": list(FIXTURES),
             "repeats_per_engine_per_fixture": args.repeats,
-            "warmup_requests_per_engine": 2,
-            "process_model": "one long-lived process per engine; repeated sequential requests",
-            "aerobrowse_runtime": "Python worker + Playwright + isolated Chromium + host HTTP broker",
+            "warmup_requests_per_engine": {
+                "aerobrowse_fidelity": 2,
+                "aerobrowse_auto": 2,
+                "obscura": 2,
+            },
+            "process_model": "one long-lived process per mode; repeated sequential requests",
+            "aerobrowse_runtime": "Fidelity: Python + Playwright + isolated Chromium + host broker; Auto: Turbo HTTP with Fidelity escalation when required",
             "obscura_runtime": "native Rust/V8 Obscura MCP stdio server",
             "network": "loopback fixture server only",
             "latency": "warm request includes navigation plus Markdown extraction; process startup and first navigation are recorded separately",
@@ -514,7 +541,8 @@ def main() -> None:
                 "Synthetic fixtures do not establish real-site compatibility",
                 "One active page per engine; no concurrency or multi-tab throughput",
                 "Obscura MCP adds a two-call navigate/markdown round trip; this is the agent-facing operation being measured",
-                "AeroBrowse reports internal browser setup, navigation and snapshot timings; Obscura reports navigation and Markdown tool timings",
+                "AeroBrowse Fidelity reports browser setup, navigation and snapshot timings; Turbo does not expose a separate navigation/extraction split",
+                "Auto mode warms on static Turbo pages; its first JavaScript-app navigation is measured as the first Fidelity escalation",
                 "The engines have different browser architectures and security boundaries",
                 "No clicks, forms, authentication, proxies or live third-party websites",
                 "Marker recall is a fixture contract, not semantic quality",

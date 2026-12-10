@@ -2,7 +2,7 @@ name: Warm-session head-to-head benchmark
 
 on:
   push:
-    branches: [phase2/warm-session-benchmark]
+    branches: [phase2/warm-session-benchmark, phase2/benchmark-auto-mode]
   workflow_dispatch:
 
 permissions:

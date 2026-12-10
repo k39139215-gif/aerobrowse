@@ -16,8 +16,11 @@ def emit(value: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "fidelity"
+    if mode not in {"auto", "fidelity"}:
+        raise SystemExit("mode must be auto or fidelity")
     policy = NetworkPolicy(allow_networks=("127.0.0.1/32",))
-    browser = AeroBrowser(default_mode="fidelity", policy=policy)
+    browser = AeroBrowser(default_mode=mode, policy=policy)
     emit({"ready": True, "engine": "aerobrowse-fidelity"})
     try:
         for line in sys.stdin:
@@ -28,7 +31,9 @@ def main() -> None:
                 ):
                     emit({"success": False, "error": "Invalid fetch command"})
                     continue
-                result = browser.fetch(request["url"], force_fidelity=True)
+                result = browser.fetch(
+                    request["url"], force_fidelity=(mode == "fidelity")
+                )
                 emit(result)
             except (
                 json.JSONDecodeError,
