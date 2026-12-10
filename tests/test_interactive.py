@@ -161,8 +161,7 @@ def test_close_reaps_browser_processes_and_launcher_directory(browser, site):
     assert page["success"]
 
     spawned = {
-        process.pid
-        for process in psutil.Process().children(recursive=True)
+        process.pid for process in psutil.Process().children(recursive=True)
     } - baseline
     assert spawned, "Expected Playwright/Chromium child processes after launch"
 
