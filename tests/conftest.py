@@ -47,6 +47,50 @@ def site():
                     b"""<html><head><title>Form fixture</title></head><body><label>Name<input name=name></label><label>Choice<select><option value=a>A</option><option value=b>B</option></select></label><label>Agree<input type=checkbox></label><button onclick="document.querySelector('p').textContent='Changed by JavaScript'">Update</button><p>Original</p></body></html>"""
                 )
                 return
+            if self.path == "/set-http-cookie":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header(
+                    "Set-Cookie",
+                    "aero_http_session=authenticated; HttpOnly; Path=/; SameSite=Lax",
+                )
+                self.send_header("Set-Cookie", "aero_scope=private; HttpOnly; Path=/")
+                self.end_headers()
+                self.wfile.write(
+                    b"<html><body><h1>HTTP session established</h1>"
+                    b"<script>document.cookie='js_session=client; Path=/';</script>"
+                    b"</body></html>"
+                )
+                return
+            if self.path == "/whoami-http":
+                cookie = self.headers.get("Cookie", "")
+                authenticated = (
+                    "aero_http_session=authenticated" in cookie
+                    and "aero_scope=private" in cookie
+                    and "js_session=client" in cookie
+                )
+                body = b"authenticated" if authenticated else b"anonymous"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(b"<html><body>" + body + b"</body></html>")
+                return
+            if self.path == "/set-cookie":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(
+                    b"""<html><body><script>document.cookie='aero_session=authenticated; path=/; SameSite=Lax';</script><h1>Session cookie set</h1></body></html>"""
+                )
+                return
+            if self.path == "/whoami":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(
+                    b"""<html><body><script>document.body.textContent=document.cookie.includes('aero_session=authenticated')?'authenticated':'anonymous';</script></body></html>"""
+                )
+                return
             if self.path == "/redirect":
                 self.send_response(302)
                 self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
