@@ -21,7 +21,7 @@ def main() -> None:
         raise SystemExit("mode must be auto or fidelity")
     policy = NetworkPolicy(allow_networks=("127.0.0.1/32",))
     browser = AeroBrowser(default_mode=mode, policy=policy)
-    emit({"ready": True, "engine": "aerobrowse-fidelity"})
+    emit({"ready": True, "engine": f"aerobrowse-{mode}"})
     try:
         for line in sys.stdin:
             try:

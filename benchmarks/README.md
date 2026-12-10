@@ -24,7 +24,7 @@ than Obscura's Markdown-only call, so extraction sub-times are not a
 like-for-like parser microbenchmark. Do not turn these results into a
 universal ranking.
 
-The workflow is triggered by pushing to the
-benchmark/obscura-head-to-head branch. It builds Obscura from the pinned
-revision in .github/workflows/obscura-head-to-head.yml and uploads the raw
-JSON receipt as a workflow artifact.
+The warm-session workflow is triggered by pushing to either the
+phase2/warm-session-benchmark or phase2/benchmark-auto-mode branch. It builds
+Obscura from the pinned revision in
+.github/workflows/warm-session-benchmark.yml and uploads raw JSON evidence.

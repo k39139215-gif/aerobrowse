@@ -308,17 +308,40 @@ def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
         for sample in successful
         if sample["extraction_ms"] is not None
     ]
+    engine_elapsed = [
+        float(sample["engine_elapsed_ms"])
+        for sample in successful
+        if sample.get("engine_elapsed_ms") is not None
+    ]
+    browser_setup = [
+        float(sample["browser_setup_ms"])
+        for sample in successful
+        if sample.get("browser_setup_ms") is not None
+    ]
+    active_engines = {
+        name: sum(sample.get("active_engine") == name for sample in successful)
+        for name in sorted(
+            {str(sample.get("active_engine") or "unknown") for sample in successful}
+        )
+    }
     return {
         "successful_runs": len(successful),
         "total_runs": len(samples),
         "median_warm_request_ms": round(statistics.median(values), 3),
         "p95_warm_request_ms": round(percentile(values, 0.95) or 0, 3),
+        "median_engine_elapsed_ms": (
+            round(statistics.median(engine_elapsed), 3) if engine_elapsed else None
+        ),
         "median_navigation_ms": (
             round(statistics.median(navigation), 3) if navigation else None
         ),
+        "navigation_timing_samples": len(navigation),
         "median_extraction_ms": (
             round(statistics.median(extraction), 3) if extraction else None
         ),
+        "extraction_timing_samples": len(extraction),
+        "first_browser_setup_ms": browser_setup[0] if browser_setup else None,
+        "active_engine_counts": active_engines,
         "median_output_tokens": round(
             statistics.median(sample["output_tokens"] for sample in successful), 2
         ),
