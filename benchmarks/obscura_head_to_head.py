@@ -36,7 +36,7 @@ FIXTURES = {
     "javascript_app": (
         '<main><div id="root">Loading</div>'
         "<script>document.getElementById('root').textContent="
-        "'Hydrated content marker';</script></main>"
+        "'Hydrated ' + 'content marker';</script></main>"
     ),
 }
 EXPECTED = {
@@ -67,23 +67,31 @@ def run_process(command: list[str], timeout: int) -> dict[str, Any]:
         errors="replace",
     )
     peak_rss = 0
+    rss_sample_count = 0
+
+    def sample_memory_once() -> None:
+        nonlocal peak_rss, rss_sample_count
+        try:
+            root = psutil.Process(process.pid)
+            total = root.memory_info().rss
+            for child in root.children(recursive=True):
+                try:
+                    total += child.memory_info().rss
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    continue
+            peak_rss = max(peak_rss, total)
+            rss_sample_count += 1
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
 
     def sample_memory() -> None:
-        nonlocal peak_rss
         while process.poll() is None:
-            try:
-                root = psutil.Process(process.pid)
-                total = root.memory_info().rss
-                for child in root.children(recursive=True):
-                    try:
-                        total += child.memory_info().rss
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        continue
-                peak_rss = max(peak_rss, total)
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                pass
-            time.sleep(0.02)
+            sample_memory_once()
+            time.sleep(0.005)
 
+    # Capture immediately: short-lived native processes can exit before a
+    # separately scheduled sampler thread gets its first timeslice.
+    sample_memory_once()
     sampler = threading.Thread(target=sample_memory, daemon=True)
     sampler.start()
     timed_out = False
@@ -100,6 +108,7 @@ def run_process(command: list[str], timeout: int) -> dict[str, Any]:
         "timed_out": timed_out,
         "wall_ms": round((time.perf_counter() - started) * 1000, 3),
         "peak_sampled_process_tree_rss_bytes": peak_rss or None,
+        "rss_sample_count": rss_sample_count,
         "stdout": stdout,
         "stderr": stderr[-2000:],
     }
@@ -182,6 +191,9 @@ def summarize(samples: list[dict[str, Any]]) -> dict[str, Any]:
         ),
         "marker_recall": round(
             statistics.median(sample["marker_recall"] for sample in successful), 4
+        ),
+        "median_rss_sample_count": round(
+            statistics.median(sample["rss_sample_count"] for sample in successful), 1
         ),
     }
 
@@ -324,7 +336,7 @@ def main() -> None:
             "aerobrowse": "Fidelity with explicit 127.0.0.1/32 broker allowlist",
             "obscura": "native CLI fetch --dump markdown --allow-private-network",
             "latency": "wall time includes process startup, navigation and extraction",
-            "memory": "20 ms sampled aggregate RSS of the process tree; not exact peak",
+            "memory": "5 ms best-effort sampled aggregate process-tree RSS; immediate first sample and per-run sample counts retained; not exact peak",
             "quality": "case-insensitive exact marker recall against fixture ground truth",
             "token_count": "same tiktoken cl100k_base encoding for both outputs",
             "limitations": [
