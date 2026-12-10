@@ -65,7 +65,10 @@ def test_hover_supports_css_disclosure_without_arbitrary_selectors(browser, site
     fresh = browser.snapshot()
     result = browser.hover(action(fresh, "Update"), fresh["generation"])
     assert result["success"]
-    assert page.evaluate("getComputedStyle(document.querySelector('#hover-menu')).display") == "block"
+    assert (
+        page.evaluate("getComputedStyle(document.querySelector('#hover-menu')).display")
+        == "block"
+    )
 
 
 def test_dynamic_staleness_and_cleanup(browser, site):
