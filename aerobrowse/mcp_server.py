@@ -103,6 +103,16 @@ async def browser_select(
 
 
 @mcp.tool()
+async def browser_hover(
+    session_id: SessionID, action_id: ActionID, generation: Generation, ctx: Context
+) -> dict[str, Any]:
+    """Hover a live element from the specified snapshot generation."""
+    return await sessions.call(
+        ctx.session_id, session_id, "hover", action_id, generation=generation
+    )
+
+
+@mcp.tool()
 async def browser_check(
     session_id: SessionID,
     action_id: ActionID,
