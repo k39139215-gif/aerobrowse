@@ -1,8 +1,6 @@
 """Integration check for the real tiktoken data and encoding implementation."""
 
 import pytest
-
-
 pytestmark = pytest.mark.live_tokenizer
 
 
