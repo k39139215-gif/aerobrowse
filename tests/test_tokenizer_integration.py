@@ -2,14 +2,14 @@
 
 import pytest
 
-from aerobrowse import SemanticPruner
-
 
 pytestmark = pytest.mark.live_tokenizer
 
 
 def test_real_cl100k_measurement_matches_tiktoken():
     import tiktoken
+
+    from aerobrowse import SemanticPruner
 
     source = "<h1>Hello 世界</h1>"
     result = SemanticPruner(tokenizer="cl100k_base").prune(source)
