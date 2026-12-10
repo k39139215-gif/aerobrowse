@@ -259,11 +259,26 @@ class FidelityEngine:
             self._invalidate()
             self._network_error = None
             self._redirects = 0
+            setup_start = time.perf_counter()
             page = self._ensure_page()
+            browser_setup_ms = (time.perf_counter() - setup_start) * 1000
+
+            navigation_start = time.perf_counter()
             page.goto(url, wait_until=wait_until, timeout=timeout_ms)
+            navigation_ms = (time.perf_counter() - navigation_start) * 1000
             if self._network_error:
                 raise self._network_error
-            return self.snapshot(elapsed_ms=(time.monotonic() - start) * 1000)
+
+            snapshot_start = time.perf_counter()
+            result = self.snapshot(elapsed_ms=(time.monotonic() - start) * 1000)
+            snapshot_ms = (time.perf_counter() - snapshot_start) * 1000
+            result["timings"] = {
+                "browser_setup_ms": round(browser_setup_ms, 3),
+                "navigation_ms": round(navigation_ms, 3),
+                "snapshot_ms": round(snapshot_ms, 3),
+                "total_ms": round((time.perf_counter() - start) * 1000, 3),
+            }
+            return result
         except AeroError as exc:
             return {**exc.result(), "engine": "fidelity"}
         except PlaywrightError:
