@@ -1,7 +1,6 @@
 """Integration check for the real tiktoken data and encoding implementation."""
 
 import pytest
-import tiktoken
 
 from aerobrowse import SemanticPruner
 
@@ -10,6 +9,8 @@ pytestmark = pytest.mark.live_tokenizer
 
 
 def test_real_cl100k_measurement_matches_tiktoken():
+    import tiktoken
+
     source = "<h1>Hello 世界</h1>"
     result = SemanticPruner(tokenizer="cl100k_base").prune(source)
     encoding = tiktoken.get_encoding("cl100k_base")
