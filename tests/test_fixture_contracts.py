@@ -1,4 +1,5 @@
 """Content-retention contracts for every controlled benchmark fixture."""
+
 import pytest
 
 from aerobrowse.pruner import SemanticPruner
@@ -12,10 +13,7 @@ def test_controlled_fixture_retains_required_content(fixture_name: str) -> None:
     )
     markdown = result["markdown"]
     missing = [marker for marker in EXPECTED[fixture_name] if marker not in markdown]
-    assert not missing, (
-        f"{fixture_name} lost required markers: {missing}; "
-        f"quality={result['quality']}"
-    )
+    assert not missing, f"{fixture_name} lost required markers: {missing}; quality={result['quality']}"
 
 
 def test_controlled_fixtures_cover_distinct_workloads() -> None:
