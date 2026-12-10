@@ -39,7 +39,7 @@ jobs:
         run: uv run --no-sync playwright install --with-deps chromium
       - name: Prewarm the shared tokenizer
         env:
-          TIKTOKEN_CACHE_DIR: \${{ runner.temp }}/tiktoken-cache
+          TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
         run: uv run --no-sync python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
       - name: Provision namespace permission on disposable runner
         run: |
@@ -47,7 +47,7 @@ jobs:
           unshare --user --map-root-user --net -- python -c "import socket; assert socket.if_nameindex() == [(1, 'lo')]"
       - name: Run same-fixture comparison
         env:
-          TIKTOKEN_CACHE_DIR: \${{ runner.temp }}/tiktoken-cache
+          TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
         run: |
           uv run --no-sync python -m benchmarks.obscura_head_to_head \
             --obscura-binary obscura-src/target/release/obscura \
