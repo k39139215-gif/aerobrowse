@@ -1,5 +1,7 @@
 # AeroBrowse
 
+**New here?** Start with the [5-minute quickstart](docs/quickstart.md) for installation, your first fetch, a live action, and MCP setup.
+
 AeroBrowse combines bounded HTTP retrieval (Turbo) with an isolated Chromium
 engine (Fidelity). This hardening branch is **not production-ready**: read
 [AUDIT.md](AUDIT.md) and [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md) for verified
