@@ -1,6 +1,7 @@
 """Bounded semantic HTML extraction. Static actions are informational candidates."""
 
 import re
+from copy import deepcopy
 from typing import Any, ClassVar
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -114,6 +115,16 @@ def _referenced_label(node: Tag, soup: BeautifulSoup) -> str:
     )
 
 
+def _wrapping_label(node: Tag) -> str:
+    wrapping = node.find_parent("label")
+    if wrapping is None:
+        return ""
+    clone = deepcopy(wrapping)
+    for control in clone.find_all(["input", "textarea", "select", "button"]):
+        control.decompose()
+    return clone.get_text(" ", strip=True)
+
+
 def _action_label(node: Tag, soup: BeautifulSoup) -> str:
     label = str(node.get("aria-label") or "")
     if not label:
@@ -121,6 +132,8 @@ def _action_label(node: Tag, soup: BeautifulSoup) -> str:
     if not label and node.get("id"):
         labels = soup.find_all("label", attrs={"for": node["id"]})
         label = " ".join(item.get_text(" ", strip=True) for item in labels)
+    if not label and node.name in {"input", "textarea", "select"}:
+        label = _wrapping_label(node)
     text = node.get_text(" ", strip=True)
     if text.endswith(("...", "…")) and node.get("title"):
         text = str(node["title"])
