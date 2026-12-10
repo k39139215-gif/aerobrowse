@@ -1,8 +1,6 @@
 """Run identical synthetic pages through Turbo and Fidelity and save raw receipts."""
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
-from pathlib import Path
 from threading import Thread
 
 from aerobrowse.benchmark import run, write_receipt
