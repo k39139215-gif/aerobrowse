@@ -8,25 +8,23 @@ from aerobrowse.diagnostics import PageDiagnostics
 from aerobrowse.fidelity import FidelityEngine
 
 
-class Request:
+class Request(dict):
     def __init__(self, index=0, *, navigation=False, frame=None):
-        self.method = "GET"
-        self.url = (
-            f"https://user:password@example.test/path/{index}?token=secret#private"
+        super().__init__(
+            requestId=str(index),
+            frameId=frame,
+            type="Document" if navigation else "Fetch",
+            request={
+                "method": "GET",
+                "url": f"https://user:password@example.test/path/{index}?token=secret#private",
+            },
         )
-        self.resource_type = "document" if navigation else "fetch"
-        self.frame = frame
-        self.redirected_from = None
-        self.navigation = navigation
-
-    def is_navigation_request(self):
-        return self.navigation
 
 
 class Page:
     def __init__(self):
         self.handlers = {}
-        self.main_frame = object()
+        self.main_frame = "main"
 
     def on(self, event, callback):
         self.handlers[event] = callback
@@ -34,15 +32,19 @@ class Page:
     def is_closed(self):
         return False
 
+    def send(self, method):
+        assert method == "Page.getFrameTree"
+        return {"frameTree": {"frame": {"id": self.main_frame}}}
+
     def emit(self, event, value):
         self.handlers[event](value)
 
 
 def test_network_lifecycle_redaction_and_detached_results():
     page = Page()
-    diagnostics = PageDiagnostics(page)
+    diagnostics = PageDiagnostics(page, page)
     request = Request()
-    page.emit("request", request)
+    page.emit("Network.requestWillBeSent", request)
     assert diagnostics.network_requests(50)["requests"] == [
         {
             "method": "GET",
@@ -52,17 +54,19 @@ def test_network_lifecycle_redaction_and_detached_results():
             "outcome": "pending",
         }
     ]
-    page.emit("response", SimpleNamespace(request=request, status=503))
+    page.emit(
+        "Network.responseReceived", {"requestId": "0", "response": {"status": 503}}
+    )
     assert diagnostics.network_requests(50)["requests"][0]["outcome"] == "pending"
-    page.emit("requestfinished", request)
+    page.emit("Network.loadingFinished", request)
     result = diagnostics.network_requests(50)
     assert result["requests"][0]["status"] == 503
     assert result["requests"][0]["outcome"] == "complete"
     result["requests"][0]["status"] = 1
     assert diagnostics.network_requests(50)["requests"][0]["status"] == 503
     failed = Request(1)
-    page.emit("request", failed)
-    page.emit("requestfailed", failed)
+    page.emit("Network.requestWillBeSent", failed)
+    page.emit("Network.loadingFailed", failed)
     assert diagnostics.network_requests(1)["requests"][0]["outcome"] == "failed"
     assert diagnostics.network_requests(1)["truncated"]
 
@@ -71,15 +75,15 @@ def test_buffers_are_bounded_and_do_not_retain_browser_objects():
     import weakref
 
     page = Page()
-    diagnostics = PageDiagnostics(page)
+    diagnostics = PageDiagnostics(page, page)
     first = Request()
     first_ref = weakref.ref(first)
-    page.emit("request", first)
+    page.emit("Network.requestWillBeSent", first)
     del first
     gc.collect()
     assert first_ref() is None
     for index in range(1, 301):
-        page.emit("request", Request(index))
+        page.emit("Network.requestWillBeSent", Request(index))
         page.emit("console", SimpleNamespace(type="warning", text="x" * 3000))
     network = diagnostics.network_requests(100)
     console = diagnostics.console_messages(100)
@@ -93,10 +97,10 @@ def test_buffers_are_bounded_and_do_not_retain_browser_objects():
 
 def test_long_urls_and_page_errors_are_bounded():
     page = Page()
-    diagnostics = PageDiagnostics(page)
+    diagnostics = PageDiagnostics(page, page)
     request = Request()
-    request.url = "https://example.test/" + "x" * 3000 + "?private=secret"
-    page.emit("request", request)
+    request["request"]["url"] = "https://example.test/" + "x" * 3000 + "?private=secret"
+    page.emit("Network.requestWillBeSent", request)
     page.emit("pageerror", ValueError("error" * 1000))
     assert len(diagnostics.network_requests(1)["requests"][0]["url"]) == 2048
     assert diagnostics.console_messages(1)["messages"] == [
@@ -106,10 +110,10 @@ def test_long_urls_and_page_errors_are_bounded():
 
 def test_document_navigation_resets_buffers_and_preserves_initial_logs():
     page = Page()
-    diagnostics = PageDiagnostics(page)
+    diagnostics = PageDiagnostics(page, page)
     page.emit("console", SimpleNamespace(type="log", text="old page"))
     request = Request(navigation=True, frame=page.main_frame)
-    page.emit("request", request)
+    page.emit("Network.requestWillBeSent", request)
     diagnostics.frame_navigated({"frame": {"id": "main", "loaderId": "new"}})
     page.emit("console", SimpleNamespace(type="error", text="new page"))
     assert diagnostics.console_messages(50)["messages"] == [
@@ -123,6 +127,17 @@ def test_document_navigation_resets_buffers_and_preserves_initial_logs():
     assert diagnostics.network_requests(50)["requests"] == []
 
 
+def test_failed_iframe_does_not_reset_pending_main_navigation():
+    page = Page()
+    diagnostics = PageDiagnostics(page, page)
+    page.emit("Network.requestWillBeSent", Request(navigation=True, frame="main"))
+    child = Request(1, navigation=True, frame="child")
+    page.emit("Network.requestWillBeSent", child)
+    page.emit("Network.loadingFailed", child)
+    diagnostics.frame_navigated({"frame": {"id": "main"}})
+    assert len(diagnostics.network_requests(50)["requests"]) == 2
+
+
 @pytest.mark.parametrize(
     "url",
     [
@@ -134,10 +149,10 @@ def test_document_navigation_resets_buffers_and_preserves_initial_logs():
 )
 def test_unsupported_or_malformed_urls_do_not_expose_payloads(url):
     page = Page()
-    diagnostics = PageDiagnostics(page)
+    diagnostics = PageDiagnostics(page, page)
     request = Request()
-    request.url = url
-    page.emit("request", request)
+    request["request"]["url"] = url
+    page.emit("Network.requestWillBeSent", request)
     assert diagnostics.network_requests(50)["requests"][0]["url"] == "[redacted]"
 
 
@@ -165,7 +180,10 @@ def test_inspection_drains_events_without_invalidating_actions_or_other_tabs():
     engine.generation = "keep-generation"
     context = object()
     engine._action_context = context
-    engine._diagnostics = {page: PageDiagnostics(page), other: PageDiagnostics(other)}
+    engine._diagnostics = {
+        page: PageDiagnostics(page, page),
+        other: PageDiagnostics(other, other),
+    }
     other.emit("console", SimpleNamespace(type="error", text="background tab"))
     calls = []
 
@@ -191,7 +209,7 @@ def test_inspection_handles_closed_protocol_connection():
     engine = FidelityEngine()
     page = Page()
     engine.current_page = page
-    engine._diagnostics[page] = PageDiagnostics(page)
+    engine._diagnostics[page] = PageDiagnostics(page, page)
 
     def send(method):
         raise PlaywrightError("closed")

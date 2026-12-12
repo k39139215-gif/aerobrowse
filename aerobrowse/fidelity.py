@@ -203,7 +203,7 @@ class FidelityEngine:
             raise AeroError("TAB_FAILED", "Browser rejected the new tab")
         tab_id = uuid.uuid4().hex
         self._tabs[tab_id] = page
-        diagnostics = PageDiagnostics(page)
+        diagnostics = PageDiagnostics(page, self._brokers[page])
         self._diagnostics[page] = diagnostics
         self._brokers[page].on("Page.frameNavigated", diagnostics.frame_navigated)
         self._brokers[page].send("Page.enable")

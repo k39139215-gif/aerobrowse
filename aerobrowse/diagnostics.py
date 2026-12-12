@@ -3,7 +3,6 @@
 from collections import OrderedDict, deque
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
-from weakref import ReferenceType, ref
 
 from aerobrowse.errors import AeroError
 
@@ -31,17 +30,19 @@ def _safe_url(url: str) -> str:
 
 
 class PageDiagnostics:
-    def __init__(self, page: Any):
+    def __init__(self, page: Any, session: Any):
         self.page = page
-        self._requests: OrderedDict[ReferenceType[Any], dict[str, Any]] = OrderedDict()
+        self._requests: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._messages: deque[dict[str, str]] = deque(maxlen=CAPACITY)
         self._requests_dropped = 0
         self._messages_dropped = 0
         self._navigation_pending = False
-        page.on("request", self._request)
-        page.on("response", self._response)
-        page.on("requestfinished", self._finished)
-        page.on("requestfailed", self._failed)
+        self._navigation_request: str | None = None
+        self._main_frame = session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
+        session.on("Network.requestWillBeSent", self._request)
+        session.on("Network.responseReceived", self._response)
+        session.on("Network.loadingFinished", self._finished)
+        session.on("Network.loadingFailed", self._failed)
         page.on("console", self._console)
         page.on("pageerror", self._page_error)
 
@@ -50,42 +51,46 @@ class PageDiagnostics:
         self._messages.clear()
         self._requests_dropped = 0
         self._messages_dropped = 0
+        self._navigation_request = None
 
-    def _request(self, request: Any) -> None:
+    def _request(self, event: dict[str, Any]) -> None:
         if (
-            request.is_navigation_request()
-            and request.frame == self.page.main_frame
-            and request.redirected_from is None
+            event.get("type") == "Document"
+            and event.get("frameId") == self._main_frame
+            and "redirectResponse" not in event
         ):
             self._reset()
             self._navigation_pending = True
-        if len(self._requests) == CAPACITY:
+            self._navigation_request = event["requestId"]
+        identifier = event["requestId"]
+        if identifier not in self._requests and len(self._requests) == CAPACITY:
             self._requests.popitem(last=False)
             self._requests_dropped += 1
-        self._requests[ref(request)] = {
-            "method": request.method,
-            "url": _safe_url(request.url),
-            "resource_type": request.resource_type,
+        request = event["request"]
+        self._requests[identifier] = {
+            "method": request["method"],
+            "url": _safe_url(request["url"]),
+            "resource_type": event.get("type", "other").lower(),
             "status": None,
             "outcome": "pending",
         }
 
-    def _response(self, response: Any) -> None:
-        record = self._requests.get(ref(response.request))
+    def _response(self, event: dict[str, Any]) -> None:
+        record = self._requests.get(event["requestId"])
         if record is not None:
-            record["status"] = response.status
+            record["status"] = event["response"]["status"]
 
-    def _finished(self, request: Any) -> None:
-        record = self._requests.get(ref(request))
+    def _finished(self, event: dict[str, Any]) -> None:
+        record = self._requests.get(event["requestId"])
         if record is not None:
             record["outcome"] = "complete"
 
-    def _failed(self, request: Any) -> None:
-        record = self._requests.get(ref(request))
+    def _failed(self, event: dict[str, Any]) -> None:
+        record = self._requests.get(event["requestId"])
         if record is not None:
             record["outcome"] = "failed"
-        if request.is_navigation_request() and request.frame == self.page.main_frame:
-            self._navigation_pending = False
+            if event["requestId"] == self._navigation_request:
+                self._navigation_pending = False
 
     def frame_navigated(self, event: dict[str, Any]) -> None:
         if event.get("frame", {}).get("parentId"):

@@ -78,6 +78,10 @@ def test_diagnostics_capture_completed_and_failed_requests_without_staling_actio
         assert ready["success"], ready
         records = browser.network_requests()
         assert records["success"], records
+        assert any(
+            request["url"] == diagnostic_site + "/api"
+            for request in records["requests"]
+        ), records
         api = next(
             request
             for request in records["requests"]

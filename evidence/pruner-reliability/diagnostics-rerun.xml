@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="6.162" timestamp="2026-12-12T07:45:18.833367+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.browser.test_diagnostics" name="test_diagnostics_capture_completed_and_failed_requests_without_staling_actions" time="3.986"><failure message="StopIteration">diagnostic_site = 'http://127.0.0.1:36735'
+
+    def test_diagnostics_capture_completed_and_failed_requests_without_staling_actions(
+        diagnostic_site,
+    ):
+        with AeroBrowser(**browser_options()) as browser:
+            assert browser.fetch(diagnostic_site + "/?initial=secret")["success"]
+            assert browser.evaluate("""(()=&gt;{
+                console.warn('warning message'); console.error('error message');
+                Promise.allSettled([
+                    fetch('/api?token=private#secret').then(response =&gt; response.text()),
+                    fetch('http://127.0.0.2:12345/blocked?token=private')
+                ]).then(()=&gt;{
+                    console.log('requests finished');
+                    document.querySelector('button').textContent='Done';
+                });
+                return true;
+            })()""")["success"]
+            ready = browser.wait(name="Done", role="button")
+            assert ready["success"], ready
+            records = browser.network_requests()
+            assert records["success"], records
+&gt;           api = next(
+                request
+                for request in records["requests"]
+                if request["url"] == diagnostic_site + "/api"
+            )
+E           StopIteration
+
+tests/browser/test_diagnostics.py:81: StopIteration</failure></testcase></testsuite></testsuites>
