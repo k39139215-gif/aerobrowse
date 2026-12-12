@@ -1,0 +1,15 @@
+{
+  "verified_at_utc": "2026-12-12T11:33:00.5587474Z",
+  "commit": "6f0e28d58d032e07110b012b4ae1e484c715a1a7",
+  "expected_commit": "6f0e28d58d032e07110b012b4ae1e484c715a1a7",
+  "source_sha256": "a09d217a2488b893b402eb0849997331d79aaff94fccb7c7d4f439be01cfa122",
+  "freeze_sha256": "0900a93b45aeb3b860f22f061d350c58489842e51471bf3c2a825dafa3271b29",
+  "tracked_files_checked": 768,
+  "changed_files": [],
+  "git_status": [],
+  "historical_failed_receipts": {
+    "evidence/phase2/soak-verified-20261212.jsonl": "de1005c30b0dce318cbab04c0a6c32604d9987bc9b6f4bca6fabb77326b735de",
+    "evidence/phase2/soak-verified-20261212.json": "eb9d5a352ac5baa3e4459e6295d75ddb39289c542a27d85e3bf42e4a0cf75c9c"
+  },
+  "passed": true
+}

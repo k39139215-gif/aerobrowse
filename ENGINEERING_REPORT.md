@@ -1,14 +1,29 @@
 # AeroBrowse engineering report
 
+## 12 December 2026 frozen-tree memory gate
+
+The [registered control/workload pair](evidence/memory-soak/RESULTS.md) passed on
+frozen commit `6f0e28d`, with five warmup minutes plus 30 measured minutes in each
+run and 618 real browser lifecycles. Control RSS growth was 0%; workload maximum
+minute-minimum growth was 1.342%, below the predeclared 2% tolerance, with no late
+trend violation. Cleanup thread/process/fd counts remained flat and all 768
+tracked-file hashes matched. Snapshot/GC diagnostics and a separate idle snapshot
+probe demonstrate observer overhead; they do not prove zero or indefinite growth.
+Product code was unchanged for the experiment. Only this Python-parent/lifecycle
+gate is closed. Native Rust soak parity, hosted CI, macOS, external review and
+broader readiness gates remain; release status is still NOT_PRODUCTION_READY.
+
 ## 12 December 2026 pruner and reliability follow-up
 
 The follow-up adds shared pruner vectors, DOM fallback parity, cumulative worker
 CPU budgets, quota-error recovery and real adversarial/lifecycle evidence. A broad
 browser run also exposed and fixed missing brokered network diagnostics. Results
 and retained failures: [continuation receipts](evidence/pruner-reliability/RESULTS.md).
-The full 30-minute soak reports an RSS growth violation under its declared rule;
-the memory/clean-final-tree soak gate remains open. No performance or production
-readiness claim follows. Hosted CI and macOS were not run for this follow-up.
+That follow-up's full 30-minute soak reported an RSS growth violation under its
+declared rule and left the gate open. Its failed receipt remains unchanged; the
+later frozen-tree experiment above supplies a separate, prospectively registered
+acceptance result. No performance or production-readiness claim follows. Hosted
+CI and macOS were not run for either follow-up.
 
 ## 12 December 2026 continuation
 

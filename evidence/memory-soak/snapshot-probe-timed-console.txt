@@ -1,0 +1,1 @@
+{"diagnostic_only": true, "workload_cycles": 5, "idle_snapshot_calls": 8, "source_unchanged": true}

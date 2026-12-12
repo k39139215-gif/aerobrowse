@@ -1,3 +1,17 @@
+## Unreleased frozen-tree memory gate
+
+- Register a control/workload protocol before running: warmed RSS magnitude and
+  trend limits, exact cleanup resource counts, fixed allocation/GC intervals and
+  immutable source verification. Preserve the previous failed soak receipt.
+- Complete both full runs on frozen commit `6f0e28d`: 30 measured minutes after
+  five warmup minutes each, with 618 browser cycles in the workload. Control RSS
+  growth was 0%; workload minute-minimum growth was 1.342%, within the registered
+  2% tolerance, with flat cleanup counts and no late-trend failure.
+- Record snapshot observer overhead separately without changing product code or
+  claiming a memory reduction. Close only the measured Python-parent/lifecycle
+  gate; native Rust, hosted CI, macOS and production readiness remain outside it.
+  Full raw evidence and limits: `evidence/memory-soak/RESULTS.md`.
+
 ## Unreleased pruner parity and reliability continuation
 
 - Share 22 HTML vectors between Python and Rust for hidden subtrees, action labels,
