@@ -1,0 +1,8 @@
+{
+  "revision": "35bc1d4c784a2face2f62bf9e9e5c348ac5ba7ad",
+  "revision_status": "available",
+  "source_sha256": "8bd3e17fe799c85926c63d838aa8601bedfb57292dd89102369b1efa94fc8a01",
+  "source_files": 62,
+  "base_commit": "c351a9b",
+  "source_note": "Current source after pruner, runtime and diagnostics commits; soak started earlier as described in RESULTS.md."
+}

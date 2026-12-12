@@ -1,0 +1,7 @@
+{
+  "raw_path": "evidence/phase2/soak-full-20261212.jsonl",
+  "status": "diagnostic_incomplete",
+  "thirty_minute_gate_closed": false,
+  "last_recorded_seconds": 1080.199922541,
+  "note": "Interrupted with SIGINT to restart after runtime changes"
+}

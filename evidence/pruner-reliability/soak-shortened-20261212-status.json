@@ -1,0 +1,7 @@
+{
+  "raw_path": "evidence/phase2/soak-shortened-20261212.jsonl",
+  "status": "failed",
+  "thirty_minute_gate_closed": false,
+  "last_recorded_seconds": 43.440428149,
+  "note": "Failed at early RSS trend; original unbounded monitoring history"
+}

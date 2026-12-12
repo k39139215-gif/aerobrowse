@@ -1,0 +1,37 @@
+{
+  "duration_seconds": 1802.3706761419999,
+  "iterations": 455,
+  "run_kind": "full",
+  "thirty_minute_gate_closed": false,
+  "success": false,
+  "growth_violations": [
+    "parent_rss_bytes"
+  ],
+  "revision": null,
+  "revision_status": "unavailable",
+  "source_sha256": "49becb0849e850a2675de127386399dd470f7ea595c1ba9fa6b2f5e006303787",
+  "source_files": 62,
+  "sampling_interval_seconds": 10,
+  "sample_count": 180,
+  "growth_rule": "Six nondecreasing values with three increases fail: cleanup counts after five cycles; RSS minute minima after two warmup minutes. All violations are retained until exit.",
+  "raw_path": "evidence/phase2/soak-verified-20261212.jsonl",
+  "max_parent_rss_bytes": 79818752,
+  "first_parent_rss_bytes": 79667200,
+  "last_parent_rss_bytes": 79818752,
+  "orphan_processes": 0,
+  "permanently_occupied_slots": 0,
+  "configuration": {
+    "requested_seconds": 1800,
+    "max_sessions": 2,
+    "session_task_limit": 256,
+    "aggregate_task_limit": 256
+  },
+  "limitations": [
+    "single owned synthetic fixture and sequential lifecycle; not adversarial infinite allocation",
+    "parent RSS/thread/process/fd counts sampled every 10 seconds and after cleanup; not peak memory",
+    "boundedness measured over this duration only; not a proof for indefinite operation"
+  ],
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "pid": 95908
+}

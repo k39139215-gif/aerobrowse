@@ -1,5 +1,15 @@
 # AeroBrowse engineering report
 
+## 12 December 2026 pruner and reliability follow-up
+
+The follow-up adds shared pruner vectors, DOM fallback parity, cumulative worker
+CPU budgets, quota-error recovery and real adversarial/lifecycle evidence. A broad
+browser run also exposed and fixed missing brokered network diagnostics. Results
+and retained failures: [continuation receipts](evidence/pruner-reliability/RESULTS.md).
+The full 30-minute soak reports an RSS growth violation under its declared rule;
+the memory/clean-final-tree soak gate remains open. No performance or production
+readiness claim follows. Hosted CI and macOS were not run for this follow-up.
+
 ## 12 December 2026 continuation
 
 The current reliability slice makes session-manager shutdown survive cancellation

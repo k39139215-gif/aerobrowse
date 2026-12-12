@@ -1,0 +1,9 @@
+{
+  "revision": "db749851321024b922874f38e5041d5fc91a425a",
+  "revision_status": "available",
+  "source_sha256": "8fe6810c23b28212faf8a59aa55c4c067edd01256274df4866903c9906ef02cf",
+  "source_files": 62,
+  "scope": "Final source after native broker encoding correction, including bounded regression server wait; existing CLI changes remain in working tree",
+  "base_commit": "c351a9b",
+  "earlier_soak_is_final_tree": false
+}

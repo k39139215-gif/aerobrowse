@@ -1,0 +1,103 @@
+{
+  "duration_seconds": 122.70861804699999,
+  "iterations": 31,
+  "run_kind": "shortened",
+  "thirty_minute_gate_closed": false,
+  "sampling_interval_seconds": 10,
+  "sample_count": 13,
+  "growth_rule": "After five warmup cycles, six nondecreasing cleanup samples with three increases fail",
+  "raw_path": "evidence/phase2/soak-allocation-diagnostic.jsonl",
+  "max_parent_rss_bytes": 83185664,
+  "first_parent_rss_bytes": 82849792,
+  "last_parent_rss_bytes": 83185664,
+  "orphan_processes": 0,
+  "permanently_occupied_slots": 0,
+  "configuration": {
+    "requested_seconds": 120,
+    "max_sessions": 2,
+    "session_task_limit": 256,
+    "aggregate_task_limit": 256
+  },
+  "limitations": [
+    "single owned synthetic fixture and sequential lifecycle; not adversarial infinite allocation",
+    "parent RSS/thread/process/fd counts sampled every 10 seconds and after cleanup; not peak memory",
+    "boundedness measured over this duration only; not a proof for indefinite operation"
+  ],
+  "growth_flags": [
+    {
+      "iteration": 11,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 12,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 26,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 27,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 28,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 29,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    },
+    {
+      "iteration": 30,
+      "metrics": [
+        "parent_rss_bytes"
+      ]
+    }
+  ],
+  "diagnostic_only": true,
+  "allocations": [
+    "/usr/lib/python3.14/pathlib/__init__.py:772: size=12.2 KiB (+12.2 KiB), count=211 (+211), average=59 B",
+    "/usr/lib/python3.14/json/decoder.py:361: size=8533 B (+8533 B), count=117 (+117), average=73 B",
+    "/usr/lib/python3.14/asyncio/events.py:43: size=3776 B (+3776 B), count=59 (+59), average=64 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1593: size=3720 B (+3720 B), count=32 (+32), average=116 B",
+    "/usr/lib/python3.14/email/utils.py:275: size=2904 B (+2904 B), count=60 (+60), average=48 B",
+    "/usr/lib/python3.14/asyncio/base_events.py:810: size=2880 B (+2880 B), count=24 (+24), average=120 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/benchmarks/phase2/soak.py:129: size=1760 B (+1760 B), count=14 (+14), average=126 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127: size=1664 B (+1664 B), count=52 (+52), average=32 B",
+    "/usr/lib/python3.14/http/server.py:477: size=1269 B (+1269 B), count=27 (+27), average=47 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526: size=640 B (+640 B), count=20 (+20), average=32 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1579: size=608 B (+608 B), count=19 (+19), average=32 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857: size=600 B (+600 B), count=20 (+20), average=30 B",
+    "/usr/lib/python3.14/_weakrefset.py:46: size=512 B (+512 B), count=1 (+1), average=512 B",
+    "/usr/lib/python3.14/asyncio/base_events.py:459: size=504 B (+504 B), count=3 (+3), average=168 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/benchmarks/phase2/soak.py:95: size=480 B (+480 B), count=2 (+2), average=240 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1880: size=448 B (+448 B), count=14 (+14), average=32 B",
+    "/usr/lib/python3.14/asyncio/timeouts.py:160: size=424 B (+424 B), count=14 (+14), average=30 B",
+    "/usr/lib/python3.14/asyncio/base_events.py:470: size=392 B (+392 B), count=2 (+2), average=196 B",
+    "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1863: size=384 B (+384 B), count=16 (+16), average=24 B",
+    "/usr/lib/python3.14/tracemalloc.py:560: size=328 B (+328 B), count=1 (+1), average=328 B",
+    "/usr/lib/python3.14/tracemalloc.py:423: size=328 B (+328 B), count=1 (+1), average=328 B",
+    "/usr/lib/python3.14/threading.py:1073: size=288 B (+288 B), count=1 (+1), average=288 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/benchmarks/phase2/soak.py:87: size=272 B (+272 B), count=2 (+2), average=136 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/sessions.py:278: size=256 B (+256 B), count=1 (+1), average=256 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/sessions.py:116: size=232 B (+232 B), count=1 (+1), average=232 B",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/runtime.py:108: size=192 B (+192 B), count=3 (+3), average=64 B",
+    "/usr/lib/python3.14/asyncio/base_events.py:813: size=192 B (+192 B), count=1 (+1), average=192 B",
+    "/usr/lib/python3.14/concurrent/futures/thread.py:109: size=160 B (+160 B), count=2 (+2), average=80 B",
+    "/usr/lib/python3.14/weakref.py:482: size=160 B (+160 B), count=1 (+1), average=160 B",
+    "/usr/lib/python3.14/threading.py:992: size=160 B (+160 B), count=1 (+1), average=160 B"
+  ]
+}

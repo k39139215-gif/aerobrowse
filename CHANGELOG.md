@@ -1,3 +1,24 @@
+## Unreleased pruner parity and reliability continuation
+
+- Share 22 HTML vectors between Python and Rust for hidden subtrees, action labels,
+  sanitized URLs, title behavior and the 29/30-word JavaScript fallback boundary.
+- Derive Rust SPA fallback from the existing parse. Exclude non-content descendants
+  and hidden image alt text from static action labels; accept mixed-case identity
+  encoding in Turbo and the native browser broker. Preserve ordinary title Markdown,
+  and filter hidden title metadata in both cores. Python also removes
+  case-insensitive hidden inputs.
+- Keep existing Rust result/error APIs and replace Cargo marketing copy with a
+  factual package description. Existing hidden-ancestor and relative-link fixes
+  remain intact; this slice does not claim complete typed-error parity.
+- Add cumulative CPU budgets for supervised Linux/Windows workers, preserve resource
+  errors after worker OOM, and let new workers recover from historical pool events.
+- Add real mid-action crash, stopped-worker, 200-cycle, quota and malformed-MCP
+  coverage; make benchmark provenance independent of usable Git metadata.
+- Capture brokered network diagnostics on the broker CDP session, with bounded
+  redacted records and iframe/main-navigation reset coverage.
+- Extend the soak with raw ten-second resource samples and bounded trend detection.
+  Final results and remaining gates are recorded in evidence/pruner-reliability/.
+
 ## Unreleased shutdown reliability
 
 - Keep session-manager shutdown in one shared task so cancelling a caller cannot

@@ -1,0 +1,7 @@
+{
+  "raw_path": "evidence/phase2/soak-allocation-diagnostic.jsonl",
+  "status": "diagnostic_incomplete",
+  "thirty_minute_gate_closed": false,
+  "last_recorded_seconds": 122.34238516500002,
+  "note": "Allocation-tracing diagnostic with growth assertions suspended; not acceptance evidence"
+}
