@@ -1,3 +1,3 @@
 # AeroBrowse Hardening & Benchmark Log
 
-- Pass 5: AST pruning & session boundary verification.
+- Pass 6: AST pruning & session boundary verification.
