@@ -156,6 +156,8 @@ session's operations and preserves Playwright thread affinity.
 | browser_evaluate | expression; optional timeout_ms |
 | browser_storage | optional area, action, key, value |
 | browser_cookies | optional action, name, value |
+| browser_authorization | origin and optional value; omit value to clear |
+| browser_network_requests / browser_console_messages | optional limit, 1–100 |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |
 | browser_new_tab | url |
@@ -179,6 +181,15 @@ PDF export returns base64 data. Evaluation accepts synchronous expressions retur
 JSON, with a maximum five-second execution timeout and a 1 MB result limit.
 Storage supports get/set/remove/clear for current-origin local/session storage.
 Cookies support get/set/clear for the active URL within the owned browser context.
+`browser_authorization` configures one HTTP Authorization value for an exact
+HTTP(S) origin in the owned session. Set it after navigation, then navigate or
+reload. Setting another origin replaces the previous configuration. Omitting
+`value` clears the named origin. Credentials stay in the host broker and apply
+only to requests matching the configured scheme, host and port.
+`browser_network_requests` and `browser_console_messages` return bounded diagnostics
+for the active Fidelity tab. Buffers hold at most 256 entries per type and omit
+credentials, query strings and fragments from request URLs. Console text is page
+content and may include sensitive information.
 See [the page-tool API examples](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_QUICKSTART.md#agent-tool-contract).
 
 ## Configuration and network restrictions
@@ -196,12 +207,14 @@ policy = NetworkPolicy(allow_networks=("127.0.0.1/32",),
 browser = AeroBrowser(policy=policy)
 ```
 
-Default limits: URL 8192 characters; request body 1 MiB; response/HTML 4 MiB;
+Default limits: URL 8192 characters; Turbo request/response and HTML 4 MiB;
+browser request bodies 17 MiB and responses 16 MiB;
 network deadline 20 seconds (standalone TurboEngine defaults to 12);
 5 redirects; parser 100,000 nodes/128 depth. All DNS answers must pass policy.
 Numeric sockets pin the actual connection destination; TLS SNI and certificate
 verification use the normalized hostname. Proxies from the environment,
-HTTP Authorization is not forwarded. Gzip and deflate responses have limits on both
+Explicit session Authorization is injected only for its configured origin.
+HTTP authentication challenges remain unsupported. Gzip and deflate responses have limits on both
 compressed and decoded sizes. Ordinary HTTP strips
 credentials; the Chromium-only pinned broker preserves browser-selected scoped
 cookies for ephemeral form authentication. Legitimate
@@ -218,11 +231,33 @@ establish complete Python parity or Windows/macOS live-browser support. See the
 [operation-level contract](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/ENGINE_PARITY.md). `aerobrowse mcp` requires the
 installed Python SDK and launches its maintained MCP server.
 
+To select the existing native Rust MCP runtime explicitly from the Python CLI:
+
+```bash
+python -m aerobrowse.cli mcp --engine native --native-binary /absolute/path/to/aerobrowse
+```
+
+The installed `aerobrowse mcp --engine native` command accepts the same options.
+You can also set `AEROBROWSE_NATIVE_BINARY` to the Rust executable. This replaces
+the launcher process with `native-mcp`, preserving stdio, signals and exit status;
+it does not import the Python browser stack or fall back to it on failure.
+The native runtime requires Linux, `AEROBROWSE_CHROMIUM`, delegated
+`AEROBROWSE_CGROUP_ROOT`, and its own optional `AEROBROWSE_NATIVE_ALLOW_NETWORKS`
+operator configuration. It serves one session per connection and always uses
+Chromium. The default Python engine continues to support its existing session
+and Turbo behavior. See the [runtime contract](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/ENGINE_PARITY.md).
+
 ## Known limitations and troubleshooting
 
 - Ephemeral form/cookie sessions, explicit tabs and history are tested on owned
-  fixtures. Host profile import/export, HTTP Authorization, WebSockets, service
-  workers, popups/downloads and trusted physical input remain unsupported.
+  fixtures for Python and native Linux. Portable state and inline files are described
+  below. Linux service workers use the pinned host broker on Python and native
+  Rust. Python supports bounded same-origin WebSockets with zero or one
+  negotiated subprotocol. Native Rust supports bounded same-origin document
+  ws/wss over a pinned host relay and CDP binding, with up to 16 offered protocols.
+  Native iframe and Worker sockets remain denied.
+  Host Chrome profiles, HTTP authentication challenges,
+  popups, disk downloads and trusted physical input remain unsupported.
 - Linux CI verifies namespace operation and basic handoff/live actions/staleness.
   Exhaustive iframe egress and crash-recovery coverage remain open.
 - Native extraction is less complete than Python for tables and ARIA metadata.
@@ -306,7 +341,9 @@ The public SDK and trusted `SessionManager` expose `metrics_snapshot()` and
 request/session IDs, a bounded operation label, engine, duration and outcome;
 URLs, form values and credentials are omitted. Metrics aggregate navigation/action
 success, fallbacks, extraction failures, crashes, timeouts, latency histograms,
-active sessions and sampled worker-tree RSS. These local methods are intentionally
+active sessions and sampled worker-tree RSS. Snapshots and Prometheus output also
+include per-operation request/failure counts and latency histograms, including
+network request and console diagnostics calls. These local methods are intentionally
 not MCP tools or an unauthenticated HTTP endpoint. Memory samples include shared
 mappings and exclude processes that exited before sampling; they are not exact
 peak memory. See BENCHMARKS.md for the shared aggregate-pool workload harness.
@@ -329,6 +366,72 @@ Tab default focus movement and full contenteditable editing remain unsupported.
 Supported Python tokenizers ship checksum-verified compressed vocabularies in the
 package. Worker tokenization requires no first-run download, shared temp cache,
 or network connection. Missing/corrupted data returns `TOKENIZER_ERROR`.
+
+## Portable state and bounded files
+
+Python SDK/worker and both Linux MCP servers expose `session_state`, `upload`
+and `download` (MCP names have a `browser_` prefix).
+
+- `session_state()` exports versioned JSON for the current origin: localStorage,
+  sessionStorage and at most 100 host-only, unpartitioned cookies applicable to the
+  current URL, including HttpOnly values. The entire state is capped at 2 MiB
+  measured as compact UTF-8 JSON.
+  Save that sensitive JSON yourself; the browser does not write it to disk.
+- Navigate a fresh session to the same origin, then call
+  `session_state("import", state)` and reload. Import replaces both storage areas
+  and merges supplied cookies. Cookie expiry is not preserved: imported cookies
+  are session cookies. It does not import IndexedDB, domain cookies, partitioned
+  cookies, cache, passwords, extensions or broker Authorization. It is not an
+  unrestricted Chrome profile backup. Failed imports restore prior storage and
+  touched cookies. If rollback fails or the document changes during import,
+  the browser closes and returns `STATE_ROLLBACK_FAILED`.
+- `upload(action_id, "report.csv", base64_data, mime_type="text/csv")` assigns one
+  inline file to a fresh file-input action, using synthetic DOM input/change
+  events. Decoded bytes are capped at 2 MiB; no host path is accepted. Submit
+  with a separate action. Refresh IDs after upload as with other mutations.
+- `download(url)` fetches a URL on the active page's origin through Chromium and
+  the normal validating broker. It returns `{data, size, mime_type}` with base64
+  data capped at 2 MiB. Existing broker response limits also apply before this
+  result cap. Disk downloads remain denied. CORS, redirects and ordinary browser
+  cookie rules apply; blob/data/file URLs are not supported.
+
+Real fixture regressions: [MCP](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/tests/test_portable_mcp.py) and
+[SDK with worker](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/tests/browser/test_portable_sdk.py). These features require the
+same Linux namespace, mount and cgroup controls as other browser operations.
+
+For larger files, `transfer` (`browser_transfer` over MCP) stages one file per
+active document, up to 16 MiB, in 256 KiB chunks. Begin an upload with
+`transfer("upload_begin", name="report.csv", size=byte_count)`, then send each
+chunk as base64 with `transfer("upload_chunk", transfer_id=handle, offset=offset,
+data=chunk)`. Use full 256 KiB chunks followed by the final remainder. Retrying
+the most recent identical chunk returns the current offset. Finish with
+`transfer("upload_finish", transfer_id=handle, action_id=current_file_input_id,
+generation=current_generation)` and submit using the returned snapshot.
+
+For a regular download, call `transfer("download_begin", url=same_origin_url)`, then
+`transfer("download_chunk", transfer_id=handle, offset=offset)` until `done` is
+true. This buffers at most 16 MiB. For larger downloads, use
+`transfer("download_stream_begin", url=same_origin_url)`. It requires strong ETags
+and exact byte-range support, validates every 256 KiB range with `If-Range`, and
+supports resources up to 1 GiB while retaining at most the current chunk. Redirects
+are rejected in this streaming mode. The server must expose `ETag` and
+`Content-Range` to browser JavaScript. Uploads remain staged and capped at 16 MiB.
+Each result contains base64 `data` and the next `offset`. Reads support
+retries at the same byte offset. Call `transfer("cancel", transfer_id=handle)`
+after reading or abandoning a transfer. Cancellation is idempotent. Handles
+expire after 60 idle seconds and belong to their session, tab and document.
+Navigation discards staged data. A successful upload consumes its handle.
+
+Chunking bounds SDK/worker/MCP messages. The broker and renderer buffer staged
+files within the 16 MiB cap. Range downloads cache a single 256 KiB chunk.
+Browser HTTP responses allow 16 MiB and request bodies allow 17 MiB, including
+multipart overhead. Turbo request/response limits remain
+4 MiB. Session-state JSON retains its 2 MiB cap. Transfer data uses memory and
+accepts no host filesystem path.
+
+The MCP input frame cap is 8 MiB. A 2 MiB file occupies 2,796,204 base64
+characters before JSON framing. The file cap leaves room for request metadata,
+worker messages, and MCP responses containing both text and structured data.
 
 ---
 
@@ -400,13 +503,19 @@ Source: [Fidelity implementation](https://github.com/k39139215-gif/aerobrowse/bl
 The Python runtime supports controlled form login with ephemeral browser-scoped
 cookies. Explicit tabs in one session share its browser context; different owned
 sessions have separate contexts. Tabs, back/forward navigation and reload are
-implemented. Host profile import/export, persistent login storage and HTTP
-Authorization forwarding are unsupported. A retired or replaced worker loses its
-ephemeral login. These results cover owned fixtures, not every business application.
-Native Rust authentication is not included in this Python capability claim.
+implemented. `browser_authorization` sets or clears one exact-origin Authorization
+value per session. Navigate first, configure it, then reload or navigate to the
+protected page. Explicit `browser_session_state` exports/imports bounded current-origin storage
+and applicable host-only cookies. Save this sensitive state yourself and restore
+it after navigating a fresh session to the same origin. Host Chrome profiles and
+HTTP authentication challenges are unsupported. A retired or replaced worker loses its
+ephemeral login. Native Rust covers the same controlled form/cookie flow on Linux,
+including redirect, path/host scoping and logout. These results cover owned
+fixtures, not every business application.
 
 Source: [owned workflow examples](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_QUICKSTART.md),
-[authenticated session regressions](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/tests/browser/test_authenticated_sessions.py).
+[authenticated session regressions](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/tests/browser/test_authenticated_sessions.py),
+[native MCP authentication regression](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/tests/test_native_mcp.py).
 
 ## Why does an action return STALE_ACTION_ID?
 
@@ -439,8 +548,11 @@ Source: [benchmark methodology](https://github.com/k39139215-gif/aerobrowse/blob
 No. This is a remediation candidate with open acceptance gates. It uses public
 destination defaults, DNS-pinned HTTP connections, redirect validation, bounded
 requests and isolated Linux Chromium, but tests do not prove complete protection
-against browser or kernel exploits. WebSockets, service workers, page-created
-popups and downloads remain denied. Scripted fixture results are not evidence of
+against browser or kernel exploits. Native same-origin document ws/wss is supported
+with bounded queues and certificate verification. Native iframe/Worker sockets,
+cross-origin sockets, Python multi-offer subprotocol negotiation, page-created
+popups and disk downloads remain denied. Explicit inline uploads and same-origin
+downloads are capped at 2 MiB; see the README portable-data contract. Scripted fixture results are not evidence of
 general autonomous-agent success or independent security certification.
 
 Source: [acceptance map](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ACCEPTANCE.md), [security model](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/SECURITY.md),
@@ -470,6 +582,15 @@ Chromium runtime. It serves one connection-owned browser session, always uses
 Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
 hardening differs from the Python server and has independent integration coverage.
 
+The Python CLI can select this same Rust server with
+`aerobrowse mcp --engine native --native-binary /absolute/path/to/aerobrowse`.
+`AEROBROWSE_NATIVE_BINARY` is an alternative to the explicit path. The launcher
+replaces its process with the selected binary and `native-mcp`; it preserves
+stdio, signals and exit status and does not import Python browser modules.
+The default `--engine python` is unchanged. Missing or unusable native binaries
+and unsupported platforms produce a stderr error and a nonzero exit, with no
+fallback. Native limits and operator configuration apply to this entrypoint.
+
 Build with `cargo build --manifest-path rust_core/Cargo.toml --release --locked`
 and run `rust_core/target/release/aerobrowse native-mcp` over stdio. Set
 `AEROBROWSE_CHROMIUM` to a Chromium executable and `AEROBROWSE_CGROUP_ROOT` to the
@@ -477,7 +598,7 @@ delegated cgroup subtree. The native runtime defaults to a one-CPU ceiling.
 `AEROBROWSE_NATIVE_CPU_PERCENT` accepts 1 through 200 to set an explicit CPU
 percentage ceiling. Native compact snapshots omit token statistics. Full
 snapshots retain token metrics. Native MCP serves one browser session per
-connection. A bounded input reader applies a 128 KiB frame cap and a ten-second
+connection. A bounded input reader applies an 8 MiB frame cap and a ten-second
 absolute partial-frame deadline before the official Rust SDK transport. Idle
 connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 
@@ -495,7 +616,13 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | Screenshot | Bounded PNG; sensitive output | Bounded PNG | Native Linux CDP integration |
 | PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | A4 PDF through native-session and native-mcp | Python and native page-tool integration |
 | JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Synchronous JSON expressions with CDP timeout and result bounds | Python and native timeout/result-size regressions |
+| Service workers | Context routing mediates worker HTTP requests through pinned broker | Paused service-worker auto-attachment installs Fetch interception before execution | tests/test_worker_networking.py |
+| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol; bounded messages and lifetime | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
+| Chunked file transfer | 16 MiB staged transfer; up to 1 GiB same-origin range downloads with strong ETags; 256 KiB chunks and document-bound handles | Same shared runtime and bounds | tests/test_chunked_transfers.py |
+| Portable state and inline files | Current-origin state up to 2 MiB; inline upload/download bytes up to 2 MiB; failed imports roll back or close the browser | Same bounded Linux contract | tests/test_portable_mcp.py; tests/browser/test_portable_sdk.py; tests/browser/test_state_rollback.py |
 | Storage and cookies | Current-origin storage and current-URL cookies, owned session | Current-origin storage and current-URL cookies | Python and native round-trip/session cleanup regressions |
+| HTTP Authorization | Explicit value scoped to one exact origin in an owned session | Same broker-side scope, replacement and clearing | Real Python and native MCP origin/redirect/session regressions |
+| Network and console diagnostics | Bounded per-tab request lifecycle and console buffers, sanitized request URLs | CDP network and runtime events, bounded per-tab buffers and sanitized request URLs | Python and native diagnostics integration tests |
 | Compact responses | Optional on SDK/MCP navigation and snapshots | Optional native snapshots retain content/actions and omit token statistics | Python and native compact control regressions |
 | Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | mcp uses Python SessionManager; native-mcp owns one session per connection |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
@@ -508,7 +635,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 
 The stdio entrypoints `python -m aerobrowse.mcp_server`, `aerobrowse mcp`, and Rust
 `mcp` use a bounded UTF-8 newline transport before SDK deserialization. A frame is
-at most 131072 bytes, JSON depth at most 32, each string at most 65536 characters,
+at most 8388608 bytes, JSON depth at most 32, each string at most 2796204 characters (tool schemas retain narrower limits),
 each container at most 2048 entries and the full JSON tree at most 8192 nodes.
 Partial frames have a 10-second absolute deadline from the first byte; idle
 connections may remain idle. At most 64 requests are active. Output is bounded to
@@ -541,12 +668,21 @@ client identity is local-process trust, not remote authentication.
 
 ## Release limitations
 
-Python supports controlled ephemeral form/cookie authentication on owned fixtures;
-native Rust authenticated-session parity is not established. HTTP Authorization
-forwarding, WebSockets, service workers and trusted physical input remain outside
-the supported contract. Native tabs/history, waits, screenshots and DOM actions
-are implemented on Linux. This decision
-does not waive any unapproved production-scope exclusion. Browser action semantics,
+Python and native Rust support controlled ephemeral form/cookie authentication on
+owned Linux fixtures. Native coverage verifies form submission, 303 redirect
+cookies, path and host scoping, separate MCP client isolation, logout and secret
+redaction. Explicit Authorization values can be scoped to one exact origin per
+session. Portable current-origin state and bounded inline files are implemented in both
+Linux runtimes; see the README contract and tests/test_portable_mcp.py. Host Chrome
+profiles, HTTP authentication challenges and trusted physical input remain
+unsupported. Linux service workers use mediated HTTP. Python same-origin
+WebSockets with at most one negotiated subprotocol are bounded. Native document
+WebSockets use a pinned Rust relay with certificate validation, Chromium CSP
+checks, bounded messages and document cleanup. Native iframe sockets and
+dedicated/shared Worker networking remain unsupported.
+Native tabs/history, waits, screenshots and DOM actions are implemented on Linux.
+These results do not waive any unapproved production-scope exclusion. Browser
+action semantics,
 OS controls and their evidence are described separately in the Phase 2 report.
 
 ## Recorded focused verification

@@ -215,6 +215,22 @@ establish complete Python parity or Windows/macOS live-browser support. See the
 [operation-level contract](docs/ENGINE_PARITY.md). `aerobrowse mcp` requires the
 installed Python SDK and launches its maintained MCP server.
 
+To select the existing native Rust MCP runtime explicitly from the Python CLI:
+
+```bash
+python -m aerobrowse.cli mcp --engine native --native-binary /absolute/path/to/aerobrowse
+```
+
+The installed `aerobrowse mcp --engine native` command accepts the same options.
+You can also set `AEROBROWSE_NATIVE_BINARY` to the Rust executable. This replaces
+the launcher process with `native-mcp`, preserving stdio, signals and exit status;
+it does not import the Python browser stack or fall back to it on failure.
+The native runtime requires Linux, `AEROBROWSE_CHROMIUM`, delegated
+`AEROBROWSE_CGROUP_ROOT`, and its own optional `AEROBROWSE_NATIVE_ALLOW_NETWORKS`
+operator configuration. It serves one session per connection and always uses
+Chromium. The default Python engine continues to support its existing session
+and Turbo behavior. See the [runtime contract](docs/ENGINE_PARITY.md).
+
 ## Known limitations and troubleshooting
 
 - Ephemeral form/cookie sessions, explicit tabs and history are tested on owned

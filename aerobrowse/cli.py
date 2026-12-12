@@ -2,12 +2,15 @@
 
 import argparse
 import json
+import os
+import sys
+from pathlib import Path
 from typing import Any
-
-from aerobrowse.sdk import AeroBrowser
 
 
 def cmd_fetch(args: Any) -> None:
+    from aerobrowse.sdk import AeroBrowser
+
     with AeroBrowser(default_mode="fidelity" if args.js else "auto") as browser:
         result = browser.fetch(args.url, force_fidelity=args.js)
     print(json.dumps(result, ensure_ascii=False))
@@ -16,6 +19,28 @@ def cmd_fetch(args: Any) -> None:
 
 
 def cmd_mcp(args: Any) -> None:
+    if args.engine == "native":
+        if sys.platform != "linux":
+            raise SystemExit(
+                "NATIVE_PLATFORM_UNAVAILABLE: native browser MCP requires Linux"
+            )
+        configured = args.native_binary or os.environ.get("AEROBROWSE_NATIVE_BINARY")
+        if not configured:
+            raise SystemExit(
+                "NATIVE_BINARY_REQUIRED: set --native-binary or AEROBROWSE_NATIVE_BINARY"
+            )
+        try:
+            binary = Path(configured).expanduser().resolve(strict=True)
+            if not binary.is_file() or not os.access(binary, os.X_OK):
+                raise OSError("not an executable file")
+            # Replace this process so stdio, signals and exit status belong to Rust.
+            os.execv(str(binary), [str(binary), "native-mcp"])
+        except (OSError, RuntimeError, ValueError):
+            raise SystemExit(
+                "NATIVE_RUNTIME_UNAVAILABLE: native executable could not be launched"
+            ) from None
+        return
+
     from aerobrowse.mcp_server import run_mcp
 
     run_mcp()
@@ -48,11 +73,25 @@ def main() -> None:
         help="Accepted for compatibility; JSON includes actions",
     )
     fetch.set_defaults(func=cmd_fetch)
-    sub.add_parser("mcp").set_defaults(func=cmd_mcp)
+    mcp = sub.add_parser("mcp")
+    mcp.add_argument(
+        "--engine",
+        choices=("python", "native"),
+        default="python",
+        help="MCP runtime; native uses the independent Linux Rust browser",
+    )
+    mcp.add_argument(
+        "--native-binary",
+        metavar="PATH",
+        help="Rust executable for --engine native; also accepts AEROBROWSE_NATIVE_BINARY",
+    )
+    mcp.set_defaults(func=cmd_mcp)
     bench = sub.add_parser("bench")
     bench.add_argument("url")
     bench.set_defaults(func=cmd_bench)
     args = parser.parse_args()
+    if args.command == "mcp" and args.native_binary and args.engine != "native":
+        parser.error("--native-binary requires --engine native")
     args.func(args)
 
 

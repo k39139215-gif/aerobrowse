@@ -9,6 +9,15 @@ Chromium runtime. It serves one connection-owned browser session, always uses
 Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
 hardening differs from the Python server and has independent integration coverage.
 
+The Python CLI can select this same Rust server with
+`aerobrowse mcp --engine native --native-binary /absolute/path/to/aerobrowse`.
+`AEROBROWSE_NATIVE_BINARY` is an alternative to the explicit path. The launcher
+replaces its process with the selected binary and `native-mcp`; it preserves
+stdio, signals and exit status and does not import Python browser modules.
+The default `--engine python` is unchanged. Missing or unusable native binaries
+and unsupported platforms produce a stderr error and a nonzero exit, with no
+fallback. Native limits and operator configuration apply to this entrypoint.
+
 Build with `cargo build --manifest-path rust_core/Cargo.toml --release --locked`
 and run `rust_core/target/release/aerobrowse native-mcp` over stdio. Set
 `AEROBROWSE_CHROMIUM` to a Chromium executable and `AEROBROWSE_CGROUP_ROOT` to the

@@ -5,6 +5,7 @@ import base64
 import os
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
 
 import pytest
@@ -18,7 +19,8 @@ pytestmark = [
 ]
 
 
-def test_native_mcp_page_tools_owned_sessions_and_content(site):
+@pytest.mark.parametrize("entrypoint", ["native", "cli"])
+def test_native_mcp_page_tools_owned_sessions_and_content(site, entrypoint):
     binary = os.environ.get("AEROBROWSE_NATIVE_BINARY")
     if not binary and os.environ.get("AEROBROWSE_NATIVE_REQUIRED") == "1":
         pytest.fail("required compiled native executable is missing")
@@ -29,8 +31,19 @@ def test_native_mcp_page_tools_owned_sessions_and_content(site):
             "AEROBROWSE_TEST_CHROMIUM", playwright.chromium.executable_path
         )
     params = StdioServerParameters(
-        command=binary,
-        args=["native-mcp"],
+        command=binary if entrypoint == "native" else sys.executable,
+        args=["native-mcp"]
+        if entrypoint == "native"
+        else [
+            "-m",
+            "aerobrowse.cli",
+            "mcp",
+            "--engine",
+            "native",
+            "--native-binary",
+            binary,
+        ],
+        cwd=str(Path(__file__).resolve().parents[1]),
         env={
             **os.environ,
             "AEROBROWSE_CHROMIUM": executable,
