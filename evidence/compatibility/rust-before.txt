@@ -1,0 +1,22 @@
+   Compiling aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.55s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)
+
+running 1 test
+test pruner::tests::shared_pruner_vectors ... FAILED
+
+failures:
+
+---- pruner::tests::shared_pruner_vectors stdout ----
+
+thread 'pruner::tests::shared_pruner_vectors' (721) panicked at src/pruner.rs:485:9:
+"angular_custom_mount" needs_fidelity
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pruner::tests::shared_pruner_vectors
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.72s
+
+error: test failed, to rerun pass `--bin aerobrowse`

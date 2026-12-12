@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="1.063" timestamp="2026-12-12T15:41:01.749476+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_compatibility_metrics" name="test_pss_reads_exact_field_and_refuses_missing_or_wrong_units" time="0.057"><failure message="ModuleNotFoundError: No module named 'benchmarks.compatibility.metrics'">def test_pss_reads_exact_field_and_refuses_missing_or_wrong_units():
+&gt;       from benchmarks.compatibility.metrics import parse_pss
+E       ModuleNotFoundError: No module named 'benchmarks.compatibility.metrics'
+
+tests/test_compatibility_metrics.py:7: ModuleNotFoundError</failure></testcase><testcase classname="tests.test_compatibility_metrics" name="test_scores_preserve_missing_extra_and_leaked_content" time="0.004"><failure message="ModuleNotFoundError: No module named 'benchmarks.compatibility.metrics'">def test_scores_preserve_missing_extra_and_leaked_content():
+&gt;       from benchmarks.compatibility.metrics import score
+E       ModuleNotFoundError: No module named 'benchmarks.compatibility.metrics'
+
+tests/test_compatibility_metrics.py:16: ModuleNotFoundError</failure></testcase></testsuite></testsuites>

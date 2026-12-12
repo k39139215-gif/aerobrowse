@@ -1,24 +1,41 @@
 (() => {
-const state = {generation:'', epoch:0, captured:0, nodes:new Map(), document, url:location.href};
+const state = {generation:'', epoch:0, captured:0, nodes:new Map(), documents:new Map(), document, url:location.href};
 const observer = new MutationObserver(records => {state.epoch += records.length});
 observer.observe(document, {subtree:true,childList:true,attributes:true,characterData:true});
 const epoch = () => {state.epoch += observer.takeRecords().length;return state.epoch};
-const visible = el => {const s=getComputedStyle(el);return el.isConnected && el.getClientRects().length>0 && s.display!=='none' && s.visibility!=='hidden' && !el.closest('[hidden],[inert],[aria-hidden="true"]')};
+const parentElement = el => el.assignedSlot || el.parentElement || el.getRootNode().host || (el.ownerDocument!==document?el.ownerDocument.defaultView?.frameElement:null);
+const excluded = el => {
+ for(let node=el;node;node=parentElement(node)){
+  if(node.matches('[hidden],[inert],[aria-hidden="true"],script,style,template,noscript,svg,path,meta,link,input[type="hidden"]'))return true;
+  const style=getComputedStyle(node);if(style.display==='none'||style.visibility==='hidden'||style.visibility==='collapse')return true;
+ }
+ return false;
+};
+const visible = el => el.isConnected && el.getClientRects().length>0 && !excluded(el);
 const disabled = el => el.matches(':disabled') || el.getAttribute('aria-disabled')==='true';
-const safeURL = raw => {try {const u=new URL(raw,location.href);if(!['http:','https:'].includes(u.protocol))return '';u.username='';u.password='';u.search='';u.hash='';return u.href}catch{return ''}};
+const safeURL = (raw,base=location.href) => {try {const u=new URL(raw,base);if(!['http:','https:'].includes(u.protocol))return '';u.username='';u.password='';u.search='';u.hash='';return u.href}catch{return ''}};
+const labelText = (node,controls=false) => {
+ if(node.nodeType===Node.TEXT_NODE)return node.textContent;
+ if(node.nodeType!==Node.ELEMENT_NODE||excluded(node)||(controls&&node.matches('input,textarea,select,button')))return '';
+ return Array.from(node.childNodes).map(child=>labelText(child,controls)).join('');
+};
 const metadata = el => {
- const tag=el.tagName.toLowerCase(),type=el.getAttribute('type')||'';
- const referenced=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>document.getElementById(id)?.textContent||'').join(' ');
- const labels=Array.from(el.labels||[]).map(label=>{const copy=label.cloneNode(true);copy.querySelectorAll('input,textarea,select,button').forEach(n=>n.remove());return copy.textContent}).join(' ');
- const label=(el.getAttribute('aria-label')||referenced||labels||el.textContent||el.getAttribute('alt')||el.getAttribute('title')||el.getAttribute('placeholder')||'').trim();
+ const tag=el.tagName.toLowerCase(),type=(el.getAttribute('type')||'').toLowerCase();
+ const root=el.getRootNode();
+ const referenced=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>{const node=root.getElementById?.(id);return node?labelText(node):''}).join(' ');
+ const labels=Array.from(el.labels||[]).map(label=>labelText(label,true)).join(' ');
+ const label=(el.getAttribute('aria-label')||referenced||labels||labelText(el)||el.getAttribute('alt')||el.getAttribute('title')||el.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim();
  const role=el.getAttribute('role')||({a:'link',button:'button',textarea:'textbox',select:'combobox',summary:'button'}[tag])||(tag==='input'?(type==='checkbox'?'checkbox':type==='radio'?'radio':'textbox'):'');
- return {tag,element_type:tag,label,accessible_name:label,role,input_type:type,disabled:disabled(el),visible:visible(el),value:null,checked:typeof el.checked==='boolean'?el.checked:null,href:el.hasAttribute('href')?safeURL(el.getAttribute('href')):'',name:el.getAttribute('name')||'',attributes:{required:el.hasAttribute('required'),readonly:el.hasAttribute('readonly'),multiple:el.hasAttribute('multiple')}};
+ return {tag,element_type:tag,label,accessible_name:label,role,input_type:type,disabled:disabled(el),visible:visible(el),value:null,checked:typeof el.checked==='boolean'?el.checked:null,href:el.hasAttribute('href')?safeURL(el.getAttribute('href'),el.baseURI):'',name:el.getAttribute('name')||'',attributes:{required:el.hasAttribute('required'),readonly:el.hasAttribute('readonly'),multiple:el.hasAttribute('multiple')}};
 };
 const selector='a[href],button,input:not([type="hidden"]),textarea,select,summary,[role="button"],[role="link"],[role="textbox"],[role="checkbox"],[role="combobox"],[role="radio"],[role="switch"],[role="menuitem"],[contenteditable="true"]';
 const check = (entry,generation) => {
  if(state.document!==document || state.url!==location.href)return 'PAGE_NAVIGATED';
  if(generation!==state.generation)return 'STALE_ACTION_ID';
- if(!entry || !entry.node.isConnected || entry.node.ownerDocument!==document)return 'STALE_ACTION_ID';
+ if(!entry || !entry.node.isConnected || entry.node.ownerDocument!==entry.document)return 'STALE_ACTION_ID';
+ for(const [doc,frame] of state.documents){
+  try{if(frame&&(!frame.isConnected||frame.contentDocument!==doc||new URL(doc.URL).origin!==location.origin))return 'STALE_ACTION_ID'}catch{return 'STALE_ACTION_ID'}
+ }
  if(epoch()!==state.captured)return 'STALE_ACTION_ID';
  if(!visible(entry.node))return 'ELEMENT_NOT_VISIBLE';
  if(disabled(entry.node))return 'ELEMENT_DISABLED';
@@ -33,15 +50,55 @@ const dispatch=EventTarget.prototype.dispatchEvent;
 const send=(el,type)=>dispatch.call(el,new Event(type,{bubbles:true,composed:true}));
 const setValue=(el,value)=>{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)};
 state.snapshot = (generation,limit) => {
- state.generation=generation;state.nodes.clear();state.url=location.href;
+ state.generation=generation;state.nodes.clear();state.documents.clear();state.url=location.href;
+ observer.disconnect();
  const actions=[];
- for(const node of document.querySelectorAll(selector)){
-  if(!visible(node))continue;
-  const data=metadata(node),id=generation+':'+(actions.length+1);
-  state.nodes.set(id,{node,fingerprint:JSON.stringify(data)});
-  actions.push({...data,id,generation,executable:!data.disabled});
- }
- state.captured=epoch();const html=document.documentElement.outerHTML;if(new TextEncoder().encode(html).length>limit)return {error:'HTML_TOO_LARGE'};return {actions,url:state.url,html};
+ const output=document.implementation.createHTMLDocument('');
+ let count=0,size=0;
+ const seen=new Set();
+ const observe=root=>observer.observe(root,{subtree:true,childList:true,attributes:true,characterData:true});
+ const budget=(node,depth)=>{if(++count>100000||depth>128||(size+=node.nodeType===Node.TEXT_NODE?node.textContent.length:node.nodeName.length)>limit)throw new RangeError('snapshot limit')};
+ const copy=(node,depth=0)=>{
+  if(seen.has(node))return null;seen.add(node);budget(node,depth);
+  if(node.nodeType===Node.TEXT_NODE)return output.createTextNode(node.textContent);
+  if(node.nodeType!==Node.ELEMENT_NODE)return null;
+  const tag=node.tagName.toLowerCase();
+  // Head metadata has no layout box, but hidden/non-content descendants remain excluded.
+  if(!['html','head','title'].includes(tag)&&excluded(node))return null;
+  if(node.matches('[hidden],[inert],[aria-hidden="true"]'))return null;
+  if(node.matches(selector)&&visible(node)){
+   const data=metadata(node),id=generation+':'+(actions.length+1);
+   state.nodes.set(id,{node,document:node.ownerDocument,fingerprint:JSON.stringify(data)});
+   actions.push({...data,id,generation,executable:!data.disabled});
+  }
+  if(tag==='iframe'){
+   let child=null;try{child=node.contentDocument;if(child&&new URL(child.URL).origin!==location.origin)child=null}catch{child=null}
+   if(child?.documentElement){
+    state.documents.set(child,node);observe(child);
+    const wrapper=output.createElement('section'),content=copy(child.body||child.documentElement,depth+1);
+    if(content)wrapper.append(content);return wrapper;
+   }
+   const notice=output.createElement('iframe');notice.setAttribute('title',node.getAttribute('title')||'Cross-origin or unavailable frame');notice.setAttribute('src',safeURL(node.getAttribute('src')||'',node.baseURI));return notice;
+  }
+  const clone=output.createElement(tag);
+  for(const attribute of Array.from(node.attributes)){
+   size+=attribute.name.length+attribute.value.length;if(size>limit)throw new RangeError('snapshot limit');
+   if(!attribute.name.startsWith('on')&&!['srcdoc','value'].includes(attribute.name))clone.setAttribute(attribute.name,attribute.value);
+  }
+  if(tag==='a'&&node.hasAttribute('href'))clone.setAttribute('href',safeURL(node.getAttribute('href'),node.baseURI));
+  if(tag==='textarea')return clone;
+  let children=node.childNodes;
+  if(node.shadowRoot){observe(node.shadowRoot);children=node.shadowRoot.childNodes}
+  if(tag==='slot'){const assigned=node.assignedNodes({flatten:true});if(assigned.length)children=assigned}
+  for(const child of children){const item=copy(child,depth+1);if(item)clone.append(item)}
+  return clone;
+ };
+ state.documents.set(document,null);observe(document);
+ try{
+  const html=copy(document.documentElement).outerHTML;
+  if(new TextEncoder().encode(html).length>limit)throw new RangeError('snapshot limit');
+  state.captured=epoch();return {actions,url:state.url,html};
+ }catch(error){state.nodes.clear();if(error instanceof RangeError)return {error:'HTML_TOO_LARGE'};throw error}
 };
 state.perform = args => {
  const entry=state.nodes.get(args.id),error=check(entry,args.generation);if(error)return fail(error);

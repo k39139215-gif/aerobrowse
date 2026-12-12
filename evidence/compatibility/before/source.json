@@ -1,0 +1,8 @@
+{
+  "revision": null,
+  "revision_status": "unavailable",
+  "source_sha256": "ff788b7246bc1f2102c1f8d127ddc2efecd77629f567e418aa274c96bb83c30f",
+  "source_files": 66,
+  "ground_truth_sha256": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+  "case_count": 18
+}

@@ -263,5 +263,13 @@
     "absent": [
       "TITLESECRET"
     ]
+  },
+  {
+    "name": "angular_custom_mount",
+    "html": "<app-root></app-root><script src=\"/app.js\"></script>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": []
   }
 ]

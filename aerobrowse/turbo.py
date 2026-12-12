@@ -77,6 +77,7 @@ class TurboEngine:
                 in_noscript = in_noscript or node.name == "noscript"
                 if not in_noscript and (
                     node.get("id") in {"root", "app", "__next"}
+                    or node.name == "app-root"
                     or node.has_attr("ng-version")
                     or node.has_attr("data-v-app")
                 ):

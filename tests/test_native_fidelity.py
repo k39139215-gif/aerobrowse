@@ -131,6 +131,45 @@ def test_native_worker_termination_preserves_browser_session(native, site):
     assert native.call("evaluate", expression="6*7")["value"] == 42
 
 
+def test_native_nested_snapshot_and_action_identity(native):
+    from benchmarks.compatibility.fixtures import fixture_servers
+
+    with fixture_servers() as base:
+        snapshot = native.call("navigate", url=base + "/shadow-ssr")
+        assert snapshot["success"], snapshot
+        assert "Shadow balance 73" in snapshot["markdown"]
+        assert "HIDDEN_SECRET" not in str(snapshot)
+        target = next(a for a in snapshot["actions"] if a["label"] == "Shadow update")
+        updated = native.call(
+            "click", action_id=target["id"], generation=snapshot["generation"]
+        )
+        assert updated["success"] and "Shadow updated" in updated["markdown"]
+        target = next(a for a in updated["actions"] if a["label"] == "Shadow updated")
+        assert native.call(
+            "evaluate",
+            expression="(() => {document.querySelector('#shadow-host').shadowRoot.querySelector('button').setAttribute('data-mutation','1');return true})()",
+        )["success"]
+        stale = native.call(
+            "click", action_id=target["id"], generation=updated["generation"]
+        )
+        assert stale["error"]["code"] == "STALE_ACTION_ID"
+        assert native.call("navigate", url=base + "/same-frame-ssr")["success"]
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            frame = native.call("snapshot")
+            if "Frame balance 42" in frame.get("markdown", ""):
+                break
+            time.sleep(0.05)
+        assert "Frame balance 42" in frame["markdown"]
+        assert any(
+            a["label"] == "Frame report" and a["href"] == base + "/report"
+            for a in frame["actions"]
+        )
+        cross = native.call("navigate", url=base + "/cross-frame-ssr")
+        assert "Embedded content inaccessible" in cross["markdown"]
+        assert "CROSS_ORIGIN_SECRET" not in str(cross)
+
+
 @pytest.mark.parametrize("socket_context", ["page", "worker", "shared_worker"])
 @pytest.mark.parametrize("subprotocols", [[], ["aero.test"]])
 def test_native_websocket_remains_network_isolated(

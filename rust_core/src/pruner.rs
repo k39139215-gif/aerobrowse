@@ -192,6 +192,7 @@ impl SemanticPruner {
                 noscript |= value.name() == "noscript";
                 if !noscript
                     && (matches!(value.attr("id"), Some("root" | "app" | "__next"))
+                        || value.name() == "app-root"
                         || value.attr("ng-version").is_some()
                         || value.attr("data-v-app").is_some())
                 {

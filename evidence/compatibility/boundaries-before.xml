@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="11.024" timestamp="2026-12-12T16:27:16.624118+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.compatibility.test_matrix" name="test_snapshot_does_not_run_custom_element_constructors" time="3.375"><failure message="AssertionError: assert 2 == 1&#10; +  where 2 = evaluate('window.constructions')&#10; +    where evaluate = &lt;Page url='http://127.0.0.1:38721/forms-ssr'&gt;.evaluate">owned = 'http://127.0.0.1:38721'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    def test_snapshot_does_not_run_custom_element_constructors(owned):
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            assert browser.fetch(owned + "/forms-ssr")["success"]
+            page = browser._fidelity.current_page
+            page.evaluate("""() =&gt; {window.constructions=0;customElements.define('owned-card',class extends HTMLElement {constructor(){super();window.constructions++}});document.body.append(document.createElement('owned-card'));} """)
+            before = page.evaluate("window.constructions")
+            assert browser.snapshot()["success"]
+&gt;           assert page.evaluate("window.constructions") == before
+E           AssertionError: assert 2 == 1
+E            +  where 2 = evaluate('window.constructions')
+E            +    where evaluate = &lt;Page url='http://127.0.0.1:38721/forms-ssr'&gt;.evaluate
+
+tests/compatibility/test_matrix.py:112: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_frame_navigation_invalidates_exact_node" time="1.795" /><testcase classname="tests.compatibility.test_matrix" name="test_form_actions_update_live_state[ssr]" time="1.747" /><testcase classname="tests.compatibility.test_matrix" name="test_form_actions_update_live_state[csr]" time="2.321" /></testsuite></testsuites>

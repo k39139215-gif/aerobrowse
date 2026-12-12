@@ -1,0 +1,33 @@
+127.0.0.1 - - [12/Dec/2026 16:06:46] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:50] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:50] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:50] code 404, message File not found
+127.0.0.1 - - [12/Dec/2026 16:06:50] "GET /favicon.ico HTTP/1.1" 404 -
+{"fixture": "react", "exit": 0, "pss_complete": true}
+127.0.0.1 - - [12/Dec/2026 16:06:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:56] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:56] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:06:56] code 404, message File not found
+127.0.0.1 - - [12/Dec/2026 16:06:56] "GET /favicon.ico HTTP/1.1" 404 -
+{"fixture": "vue", "exit": 0, "pss_complete": true}
+127.0.0.1 - - [12/Dec/2026 16:06:58] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:07:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:07:01] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 16:07:02] code 404, message File not found
+127.0.0.1 - - [12/Dec/2026 16:07:02] "GET /favicon.ico HTTP/1.1" 404 -
+{"fixture": "angular", "exit": 0, "pss_complete": true}
+{"fixture": "nextjs", "exit": 0, "pss_complete": true}
+{"fixture": "same-frame-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "same-frame-csr", "exit": 0, "pss_complete": true}
+{"fixture": "cross-frame-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "cross-frame-csr", "exit": 0, "pss_complete": true}
+{"fixture": "shadow-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "shadow-csr", "exit": 0, "pss_complete": true}
+{"fixture": "forms-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "forms-csr", "exit": 0, "pss_complete": true}
+{"fixture": "lazy-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "lazy-csr", "exit": 0, "pss_complete": true}
+{"fixture": "routing-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "routing-csr", "exit": 0, "pss_complete": true}
+{"fixture": "tables-ssr", "exit": 0, "pss_complete": true}
+{"fixture": "tables-csr", "exit": 0, "pss_complete": true}
