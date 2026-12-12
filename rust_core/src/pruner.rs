@@ -24,6 +24,7 @@ pub struct PrunedResult {
     pub token_reduction_pct: Option<f64>,
     pub tokenizer: Option<String>,
     pub limitations: Vec<String>,
+    pub needs_fidelity: bool,
 }
 
 pub struct SemanticPruner;
@@ -58,15 +59,20 @@ impl SemanticPruner {
         let title_selector = Selector::parse("title").map_err(|_| "PARSER_ERROR")?;
         let title = document
             .select(&title_selector)
-            .next()
+            .find(|element| Self::included(*element))
             .map(|t| t.text().collect::<String>().trim().to_string())
             .unwrap_or_else(|| "Untitled Page".to_string());
+
+        let needs_fidelity = Self::detect_spa(&document);
+        let mut raw_markdown = String::new();
+        let mut candidates = Vec::new();
+        Self::walk_tree(document.tree.root(), &mut raw_markdown, &mut candidates);
 
         // Build label indexes once; never scan the full document for each control.
         let mut ids = std::collections::HashMap::new();
         let mut labels: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
-        for element in document.tree.nodes().filter_map(scraper::ElementRef::wrap) {
+        for element in candidates.iter().copied() {
             if !static_actions {
                 break;
             }
@@ -86,7 +92,7 @@ impl SemanticPruner {
         let mut actions = Vec::new();
         let selector = Selector::parse("a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=textbox],[role=checkbox],[role=combobox],[role=radio],[role=switch],[role=menuitem]")
             .map_err(|_| "PARSER_ERROR")?;
-        for element in document.select(&selector) {
+        for element in candidates.iter().copied().filter(|e| selector.matches(e)) {
             if !static_actions {
                 break;
             }
@@ -109,10 +115,6 @@ impl SemanticPruner {
                 input_type,
             });
         }
-
-        // 3. Extract bounded semantic text
-        let mut raw_markdown = String::new();
-        Self::walk_tree(document.tree.root(), &mut raw_markdown);
 
         // Normalize whitespace and multiple newlines
         let mut cleaned_lines = Vec::new();
@@ -157,6 +159,7 @@ impl SemanticPruner {
         Ok(PrunedResult {
             title,
             markdown,
+            needs_fidelity,
             actions,
             original_chars,
             pruned_chars,
@@ -164,6 +167,69 @@ impl SemanticPruner {
             original_tokens: metrics.0, extracted_tokens: metrics.1, token_reduction_pct: metrics.2, tokenizer: metrics.3,
             limitations: vec!["Native static extraction does not provide executable action IDs or verified CSS visibility".into()],
         })
+    }
+
+    fn detect_spa(document: &Html) -> bool {
+        fn visit(
+            node: ego_tree::NodeRef<scraper::node::Node>,
+            in_noscript: bool,
+            text: &mut String,
+            words: &mut usize,
+            mount: &mut bool,
+        ) {
+            let mut noscript = in_noscript;
+            if let Some(element) = scraper::ElementRef::wrap(node) {
+                let value = element.value();
+                if matches!(
+                    value.name(),
+                    "script" | "style" | "template" | "svg" | "path" | "meta" | "link"
+                ) || value.attr("hidden").is_some()
+                    || value.attr("inert").is_some()
+                    || value.attr("aria-hidden") == Some("true")
+                {
+                    return;
+                }
+                noscript |= value.name() == "noscript";
+                if !noscript
+                    && (matches!(value.attr("id"), Some("root" | "app" | "__next"))
+                        || value.attr("ng-version").is_some()
+                        || value.attr("data-v-app").is_some())
+                {
+                    *mount = true;
+                }
+            }
+            if let scraper::node::Node::Text(value) = node.value() {
+                text.push_str(value);
+                text.push(' ');
+                if !noscript {
+                    *words += value.split_whitespace().count();
+                }
+            }
+            for child in node.children() {
+                visit(child, noscript, text, words, mount);
+            }
+        }
+        let (mut text, mut words, mut mount) = (String::new(), 0, false);
+        visit(
+            document.tree.root(),
+            false,
+            &mut text,
+            &mut words,
+            &mut mount,
+        );
+        let text = text
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        [
+            "you need to enable javascript",
+            "please enable javascript",
+            "please enable js",
+        ]
+        .iter()
+        .any(|notice| text.contains(notice))
+            || (mount && words < 30)
     }
 
     fn included(element: scraper::ElementRef<'_>) -> bool {
@@ -174,7 +240,19 @@ impl SemanticPruner {
             if value.attr("hidden").is_some()
                 || value.attr("inert").is_some()
                 || value.attr("aria-hidden") == Some("true")
-                || matches!(value.name(), "script" | "style" | "noscript" | "template")
+                || matches!(
+                    value.name(),
+                    "script"
+                        | "style"
+                        | "noscript"
+                        | "template"
+                        | "svg"
+                        | "path"
+                        | "meta"
+                        | "link"
+                        | "header-nav"
+                        | "ad"
+                )
                 || (value.name() == "input"
                     && value
                         .attr("type")
@@ -271,7 +349,7 @@ impl SemanticPruner {
         let images = element
             .descendants()
             .filter_map(scraper::ElementRef::wrap)
-            .filter(|node| node.value().name() == "img")
+            .filter(|node| node.value().name() == "img" && Self::included(*node))
             .filter_map(|node| node.value().attr("alt"))
             .collect::<Vec<_>>()
             .join(" ");
@@ -299,7 +377,11 @@ impl SemanticPruner {
         Ok(())
     }
 
-    fn walk_tree(node: ego_tree::NodeRef<scraper::node::Node>, out: &mut String) {
+    fn walk_tree<'a>(
+        node: ego_tree::NodeRef<'a, scraper::node::Node>,
+        out: &mut String,
+        candidates: &mut Vec<scraper::ElementRef<'a>>,
+    ) {
         match node.value() {
             scraper::node::Node::Text(text) => {
                 let trimmed = text.trim();
@@ -310,13 +392,11 @@ impl SemanticPruner {
             }
             scraper::node::Node::Element(elem) => {
                 let tag = elem.name();
-                if elem.attr("hidden").is_some()
-                    || elem.attr("inert").is_some()
-                    || elem.attr("aria-hidden") == Some("true")
-                    || (tag == "input" && elem.attr("type") == Some("hidden"))
-                {
+                let element = scraper::ElementRef::wrap(node).expect("element node");
+                if !Self::included(element) {
                     return;
                 }
+                candidates.push(element);
                 if tag == "textarea" {
                     out.push_str("[textarea: value omitted]");
                     return;
@@ -327,23 +407,6 @@ impl SemanticPruner {
                     out.push_str("]\n");
                     return;
                 }
-                // Strip unwanted tags completely
-                if matches!(
-                    tag,
-                    "script"
-                        | "style"
-                        | "noscript"
-                        | "template"
-                        | "svg"
-                        | "path"
-                        | "meta"
-                        | "link"
-                        | "header-nav"
-                        | "ad"
-                ) {
-                    return;
-                }
-
                 let is_heading = matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6");
                 let is_block = matches!(
                     tag,
@@ -367,7 +430,7 @@ impl SemanticPruner {
                 }
 
                 for child in node.children() {
-                    Self::walk_tree(child, out);
+                    Self::walk_tree(child, out, candidates);
                 }
 
                 if is_heading || tag == "p" || tag == "blockquote" {
@@ -378,7 +441,7 @@ impl SemanticPruner {
             }
             _ => {
                 for child in node.children() {
-                    Self::walk_tree(child, out);
+                    Self::walk_tree(child, out, candidates);
                 }
             }
         }
@@ -388,6 +451,39 @@ impl SemanticPruner {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shared_pruner_vectors() {
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../tests/vectors/pruner_cases.json")).unwrap();
+        let mut failures = Vec::new();
+        for case in cases {
+            let html = case["html"].as_str().unwrap();
+            let value = SemanticPruner::prune(html, case["base_url"].as_str().unwrap()).unwrap();
+            let actions: Vec<_> = value
+                .actions
+                .iter()
+                .map(|a| serde_json::json!({"label":a.label,"href":a.href}))
+                .collect();
+            if serde_json::json!(actions) != case["actions"] {
+                failures.push(format!("{} actions: {:?}", case["name"], actions));
+            }
+            if value.needs_fidelity != case["needs_fidelity"].as_bool().unwrap() {
+                failures.push(format!("{} needs_fidelity", case["name"]));
+            }
+            let output = serde_json::to_string(&value).unwrap();
+            for secret in case["absent"].as_array().unwrap() {
+                if output.contains(secret.as_str().unwrap()) {
+                    failures.push(format!("{} leaked {secret}", case["name"]));
+                }
+            }
+            if let Some(expected) = case["markdown"].as_str() {
+                if value.markdown != expected {
+                    failures.push(format!("{} markdown: {:?}", case["name"], value.markdown));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
     #[test]
     fn measures_real_tokens_and_rejects_deep_documents() {
         let html = "<h1>Hello 世界</h1>";

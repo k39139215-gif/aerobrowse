@@ -103,7 +103,7 @@ def _sanitize(soup: BeautifulSoup, unwanted_tags: set[str]) -> None:
             tag.has_attr("hidden")
             or tag.has_attr("inert")
             or tag.get("aria-hidden") == "true"
-            or (tag.name == "input" and tag.get("type") == "hidden")
+            or (tag.name == "input" and str(tag.get("type", "")).lower() == "hidden")
         )
     ):
         if node.parent:
@@ -570,8 +570,8 @@ class SemanticPruner:
         live_actions: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         count = _validate_tree(soup, self.limits)
-        title = _document_title(soup, html)
         _sanitize(soup, self.UNWANTED_TAGS)
+        title = _document_title(soup, html)
         embedded = soup.find_all(list(EMBEDDED_TAGS))
         tables = soup.find_all("table")
         indexes = {id(table): index for index, table in enumerate(tables)}

@@ -1,0 +1,267 @@
+[
+  {
+    "name": "hidden_ancestors",
+    "html": "<div hidden><a href='https://secret.example/x'>SECRETLINK</a></div><div aria-hidden='true'><button>HIDDENBTN</button></div><section inert><button>INERTBTN</button></section><button>Visible</button>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Visible",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRETLINK",
+      "secret.example",
+      "HIDDENBTN",
+      "INERTBTN"
+    ]
+  },
+  {
+    "name": "hidden_input_case",
+    "html": "<input type='HIDDEN' aria-label='SECRET'><input type='HiDdEn' aria-label='MIXED'><button>Visible</button>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Visible",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "MIXED"
+    ]
+  },
+  {
+    "name": "descendant_label",
+    "html": "<a href='/open'>Open <span hidden>SECRET</span>now</a>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Open now",
+        "href": "https://example.com/open"
+      }
+    ],
+    "absent": [
+      "SECRET"
+    ]
+  },
+  {
+    "name": "removed_subtree_labels",
+    "html": "<button>Open <svg><text>SVGSECRET</text><a href='https://leak.example/'>LINKSECRET</a></svg><template>TEMPLATESECRET</template>now</button>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Open now",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SVGSECRET",
+      "LINKSECRET",
+      "TEMPLATESECRET",
+      "leak.example"
+    ]
+  },
+  {
+    "name": "hidden_image_label",
+    "html": "<button><img hidden alt='IMAGESECRET'></button>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "",
+        "href": null
+      }
+    ],
+    "absent": [
+      "IMAGESECRET"
+    ]
+  },
+  {
+    "name": "relative_urls",
+    "html": "<a href='../next?TOKEN=1#SECRET'>Next</a><a href='https://user:PASS@example.net/path?q=TOKEN#SECRET'>Absolute</a>",
+    "base_url": "https://example.com/docs/start",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Next",
+        "href": "https://example.com/next"
+      },
+      {
+        "label": "Absolute",
+        "href": "https://example.net/path"
+      }
+    ],
+    "absent": [
+      "TOKEN",
+      "PASS",
+      "SECRET",
+      "user:"
+    ]
+  },
+  {
+    "name": "no_base_urls",
+    "html": "<a href='/next'>Relative</a><a href='https://example.net/path'>Absolute</a><a href='javascript:SECRET'>Unsafe</a>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Relative",
+        "href": null
+      },
+      {
+        "label": "Absolute",
+        "href": "https://example.net/path"
+      },
+      {
+        "label": "Unsafe",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "javascript:"
+    ]
+  },
+  {
+    "name": "title_matches_python",
+    "html": "<html><head><title>Document title</title></head><body><h1>Body</h1></body></html>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "markdown": "Document title\n\n# Body"
+  },
+  {
+    "name": "script_notice_not_content",
+    "html": "<script>please enable js</script><p>Ready</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "please enable js"
+    ]
+  },
+  {
+    "name": "template_notice_not_content",
+    "html": "<template>Please enable JavaScript</template><p>Ready</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Please enable JavaScript"
+    ]
+  },
+  {
+    "name": "split_notice",
+    "html": "<p>You need to <b>enable</b> JavaScript</p>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "noscript_notice",
+    "html": "<noscript>PLEASE ENABLE JAVASCRIPT</noscript>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [
+      "PLEASE ENABLE JAVASCRIPT"
+    ]
+  },
+  {
+    "name": "mount_single_quote",
+    "html": "<div id='root'>Loading</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "mount_unquoted",
+    "html": "<div id=app>Loading</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "attribute_not_markup",
+    "html": "<p>ng-version is a documentation example</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "noscript_mount",
+    "html": "<noscript><div id='root'>Fallback</div></noscript>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Fallback"
+    ]
+  },
+  {
+    "name": "template_mount",
+    "html": "<template><div data-v-app>Fallback</div></template>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Fallback"
+    ]
+  },
+  {
+    "name": "hidden_mount",
+    "html": "<div hidden id='root'>SECRET</div>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "SECRET"
+    ]
+  },
+  {
+    "name": "twenty_nine_words",
+    "html": "<div id='__next'>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "thirty_words",
+    "html": "<div id='__next'>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty</div>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": []
+  },
+  {
+    "name": "hidden_words_excluded",
+    "html": "<div data-v-app>Ready</div><p hidden>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty</p>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [
+      "twentynine"
+    ]
+  },
+  {
+    "name": "hidden_document_title",
+    "html": "<html><head><title hidden>TITLESECRET</title></head><body><p>Ready</p></body></html>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "TITLESECRET"
+    ]
+  }
+]

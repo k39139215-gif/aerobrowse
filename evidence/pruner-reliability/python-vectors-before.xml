@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="21" time="1.728" timestamp="2026-12-12T06:47:48.768254+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_ancestors]" time="0.309" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_input_case]" time="0.010"><failure message="AssertionError: assert [{'label': 'S...'href': None}] == [{'label': 'V...'href': None}]&#10;  &#10;  At index 0 diff: {'label': 'SECRET', 'href': None} != {'label': 'Visible', 'href': None}&#10;  Left contains 2 more items, first extra item: {'label': 'MIXED', 'href': None}&#10;  Use -v to get more diff">case = {'name': 'hidden_input_case', 'html': "&lt;input type='HIDDEN' aria-label='SECRET'&gt;&lt;input type='HiDdEn' aria-label='MIXED'&gt;&lt;button&gt;Visible&lt;/button&gt;", 'base_url': '', 'needs_fidelity': False, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+        assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+        result = SemanticPruner()._prune(soup, case["html"], case["base_url"])
+        actions = [
+            {"label": action["label"], "href": action["href"] if action["href"].startswith(("http://", "https://")) else None}
+            for action in result["actions"]
+        ]
+&gt;       assert actions == case["actions"]
+E       AssertionError: assert [{'label': 'S...'href': None}] == [{'label': 'V...'href': None}]
+E         
+E         At index 0 diff: {'label': 'SECRET', 'href': None} != {'label': 'Visible', 'href': None}
+E         Left contains 2 more items, first extra item: {'label': 'MIXED', 'href': None}
+E         Use -v to get more diff
+
+tests/test_pruner_vectors.py:24: AssertionError</failure></testcase><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[descendant_label]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[removed_subtree_labels]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_image_label]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[relative_urls]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[no_base_urls]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[title_matches_python]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[script_notice_not_content]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[template_notice_not_content]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[split_notice]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[noscript_notice]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[mount_single_quote]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[mount_unquoted]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[attribute_not_markup]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[noscript_mount]" time="0.002"><failure message="assert True == False&#10; +  where True = _detect_spa_fallback(&lt;noscript&gt;&lt;div id=&quot;root&quot;&gt;Fallback&lt;/div&gt;&lt;/noscript&gt;)&#10; +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a07d0&gt;._detect_spa_fallback&#10; +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a07d0&gt; = TurboEngine()">case = {'name': 'noscript_mount', 'html': "&lt;noscript&gt;&lt;div id='root'&gt;Fallback&lt;/div&gt;&lt;/noscript&gt;", 'base_url': '', 'needs_fidelity': False, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+&gt;       assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E       assert True == False
+E        +  where True = _detect_spa_fallback(&lt;noscript&gt;&lt;div id="root"&gt;Fallback&lt;/div&gt;&lt;/noscript&gt;)
+E        +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a07d0&gt;._detect_spa_fallback
+E        +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a07d0&gt; = TurboEngine()
+
+tests/test_pruner_vectors.py:18: AssertionError</failure></testcase><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[template_mount]" time="0.001"><failure message="assert True == False&#10; +  where True = _detect_spa_fallback(&lt;template&gt;&lt;div data-v-app=&quot;&quot;&gt;Fallback&lt;/div&gt;&lt;/template&gt;)&#10; +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a0b90&gt;._detect_spa_fallback&#10; +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a0b90&gt; = TurboEngine()">case = {'name': 'template_mount', 'html': '&lt;template&gt;&lt;div data-v-app&gt;Fallback&lt;/div&gt;&lt;/template&gt;', 'base_url': '', 'needs_fidelity': False, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+&gt;       assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E       assert True == False
+E        +  where True = _detect_spa_fallback(&lt;template&gt;&lt;div data-v-app=""&gt;Fallback&lt;/div&gt;&lt;/template&gt;)
+E        +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a0b90&gt;._detect_spa_fallback
+E        +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e7a0b90&gt; = TurboEngine()
+
+tests/test_pruner_vectors.py:18: AssertionError</failure></testcase><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_mount]" time="0.001"><failure message="assert True == False&#10; +  where True = _detect_spa_fallback(&lt;div hidden=&quot;&quot; id=&quot;root&quot;&gt;SECRET&lt;/div&gt;)&#10; +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79cc914f0&gt;._detect_spa_fallback&#10; +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79cc914f0&gt; = TurboEngine()">case = {'name': 'hidden_mount', 'html': "&lt;div hidden id='root'&gt;SECRET&lt;/div&gt;", 'base_url': '', 'needs_fidelity': False, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+&gt;       assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E       assert True == False
+E        +  where True = _detect_spa_fallback(&lt;div hidden="" id="root"&gt;SECRET&lt;/div&gt;)
+E        +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79cc914f0&gt;._detect_spa_fallback
+E        +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79cc914f0&gt; = TurboEngine()
+
+tests/test_pruner_vectors.py:18: AssertionError</failure></testcase><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[twenty_nine_words]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[thirty_words]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_words_excluded]" time="0.001"><failure message="assert False == True&#10; +  where False = _detect_spa_fallback(&lt;div data-v-app=&quot;&quot;&gt;Ready&lt;/div&gt;&lt;p hidden=&quot;&quot;&gt;one two three four five six seven eight nine ten eleven twelve thirteen fou...en twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty&lt;/p&gt;)&#10; +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e79e210&gt;._detect_spa_fallback&#10; +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e79e210&gt; = TurboEngine()">case = {'name': 'hidden_words_excluded', 'html': '&lt;div data-v-app&gt;Ready&lt;/div&gt;&lt;p hidden&gt;one two three four five six seven eigh...yfour twentyfive twentysix twentyseven twentyeight twentynine thirty&lt;/p&gt;', 'base_url': '', 'needs_fidelity': True, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+&gt;       assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E       assert False == True
+E        +  where False = _detect_spa_fallback(&lt;div data-v-app=""&gt;Ready&lt;/div&gt;&lt;p hidden=""&gt;one two three four five six seven eight nine ten eleven twelve thirteen fou...en twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty&lt;/p&gt;)
+E        +    where _detect_spa_fallback = &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e79e210&gt;._detect_spa_fallback
+E        +      where &lt;aerobrowse.turbo.TurboEngine object at 0x78b79e79e210&gt; = TurboEngine()
+
+tests/test_pruner_vectors.py:18: AssertionError</failure></testcase></testsuite></testsuites>

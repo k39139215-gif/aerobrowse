@@ -15,6 +15,11 @@ pub struct TurboResponse {
 }
 
 pub struct TurboEngine;
+
+fn identity_encoding(value: &reqwest::header::HeaderValue) -> bool {
+    value.as_bytes().eq_ignore_ascii_case(b"identity")
+}
+
 impl TurboEngine {
     pub fn new() -> Self {
         Self
@@ -70,7 +75,7 @@ impl TurboEngine {
             if response
                 .headers()
                 .get("content-encoding")
-                .is_some_and(|v| v != "identity")
+                .is_some_and(|v| !identity_encoding(v))
             {
                 return Err("UNSUPPORTED_ENCODING".into());
             }
@@ -89,19 +94,7 @@ impl TurboEngine {
             }
             let html = String::from_utf8_lossy(&bytes);
             let pruned = SemanticPruner::prune(&html, url.as_str())?;
-            let lower = html.to_lowercase();
-            let needs_fidelity = lower.contains("you need to enable javascript")
-                || lower.contains("please enable js")
-                || (pruned.markdown.split_whitespace().count() < 30
-                    && [
-                        "id=\"root\"",
-                        "id=\"app\"",
-                        "id=\"__next\"",
-                        "ng-version",
-                        "data-v-app",
-                    ]
-                    .iter()
-                    .any(|s| lower.contains(s)));
+            let needs_fidelity = pruned.needs_fidelity;
             return Ok(TurboResponse {
                 pruned,
                 elapsed_ms: start.elapsed().as_millis(),
@@ -111,5 +104,19 @@ impl TurboEngine {
             });
         }
         Err("TOO_MANY_REDIRECTS".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn identity_is_case_insensitive_but_other_encodings_fail() {
+        for value in ["identity", "IDENTITY", "Identity", "iDeNtItY"] {
+            assert!(identity_encoding(&value.parse().unwrap()), "{value}");
+        }
+        for value in ["gzip", "identity,gzip", "unknown"] {
+            assert!(!identity_encoding(&value.parse().unwrap()), "{value}");
+        }
     }
 }

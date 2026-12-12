@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="22" time="2.062" timestamp="2026-12-12T07:22:52.002213+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_ancestors]" time="0.329" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_input_case]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[descendant_label]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[removed_subtree_labels]" time="0.007" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_image_label]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[relative_urls]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[no_base_urls]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[title_matches_python]" time="0.007" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[script_notice_not_content]" time="0.007" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[template_notice_not_content]" time="0.010" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[split_notice]" time="0.007" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[noscript_notice]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[mount_single_quote]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[mount_unquoted]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[attribute_not_markup]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[noscript_mount]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[template_mount]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_mount]" time="0.004" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[twenty_nine_words]" time="0.006" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[thirty_words]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_words_excluded]" time="0.005" /><testcase classname="tests.test_pruner_vectors" name="test_shared_pruner_vector[hidden_document_title]" time="0.009"><failure message="assert 'TITLESECRET' not in '{&quot;title&quot;: &quot;...d_output&quot;]}}'&#10;  &#10;  'TITLESECRET' is contained here:&#10;[+3 more lines; full report in element text]">case = {'name': 'hidden_document_title', 'html': '&lt;html&gt;&lt;head&gt;&lt;title hidden&gt;TITLESECRET&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Ready&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;', 'base_url': '', 'needs_fidelity': False, ...}
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+    def test_shared_pruner_vector(case):
+        soup = BeautifulSoup(case["html"], "html.parser")
+        assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+        result = SemanticPruner()._prune(soup, case["html"], case["base_url"])
+        actions = [
+            {
+                "label": action["label"],
+                "href": action["href"]
+                if action["href"].startswith(("http://", "https://"))
+                else None,
+            }
+            for action in result["actions"]
+        ]
+        assert actions == case["actions"]
+        for secret in case["absent"]:
+&gt;           assert secret not in json.dumps(result, ensure_ascii=False)
+E           assert 'TITLESECRET' not in '{"title": "...d_output"]}}'
+E             
+E             'TITLESECRET' is contained here:
+E             ?            ^^                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/test_pruner_vectors.py:31: AssertionError</failure></testcase></testsuite></testsuites>

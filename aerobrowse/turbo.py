@@ -3,7 +3,8 @@
 import time
 from typing import Any
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
+from bs4.element import PageElement
 
 from aerobrowse.errors import AeroError
 from aerobrowse.pruner import SemanticPruner
@@ -52,30 +53,46 @@ class TurboEngine:
             if isinstance(html, BeautifulSoup)
             else BeautifulSoup(html, "html.parser")
         )
-        explicit = any(
-            text in soup.get_text(" ", strip=True).lower()
-            for text in (
+        notice_text: list[str] = []
+        visible_words = 0
+        mount = False
+        stack: list[tuple[PageElement, bool]] = [(soup, False)]
+        while stack:
+            node, in_noscript = stack.pop()
+            if isinstance(node, Comment):
+                continue
+            if isinstance(node, NavigableString):
+                notice_text.append(str(node))
+                if not in_noscript:
+                    visible_words += len(str(node).split())
+            elif isinstance(node, Tag):
+                if (
+                    node.name
+                    in {"script", "style", "template", "svg", "path", "meta", "link"}
+                    or node.has_attr("hidden")
+                    or node.has_attr("inert")
+                    or node.get("aria-hidden") == "true"
+                ):
+                    continue
+                in_noscript = in_noscript or node.name == "noscript"
+                if not in_noscript and (
+                    node.get("id") in {"root", "app", "__next"}
+                    or node.has_attr("ng-version")
+                    or node.has_attr("data-v-app")
+                ):
+                    mount = True
+                stack.extend(
+                    (child, in_noscript) for child in reversed(list(node.children))
+                )
+        text = " ".join(" ".join(notice_text).split()).lower()
+        return any(
+            notice in text
+            for notice in (
                 "you need to enable javascript",
                 "please enable javascript",
                 "please enable js",
             )
-        )
-        text = " ".join(
-            str(node).strip()
-            for node in soup.find_all(string=True)
-            if not any(
-                parent.name in {"script", "style", "noscript"}
-                for parent in node.parents
-            )
-        )
-        shell = soup.find(
-            lambda tag: (
-                tag.get("id") in {"root", "app", "__next"}
-                or tag.has_attr("ng-version")
-                or tag.has_attr("data-v-app")
-            )
-        )
-        return explicit or bool(shell is not None and len(text.split()) < 30)
+        ) or (mount and visible_words < 30)
 
     def close(self) -> None:
         self.transport.close()
