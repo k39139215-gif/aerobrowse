@@ -1,0 +1,10 @@
+{
+  "checked_at_utc": "2026-12-12T18:11:15.862357+00:00",
+  "commit": "7a65e563d37bf8198f3fa680821597b77e5fc931",
+  "git_status_before_archiving": "clean",
+  "files_verified": 910,
+  "fixture_rows_verified": 18,
+  "all_raw_pss_member_sums_match": true,
+  "all_browser_oracles_pass": true,
+  "all_escalation_decisions_correct": true
+}

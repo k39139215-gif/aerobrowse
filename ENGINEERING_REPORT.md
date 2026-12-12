@@ -1,5 +1,26 @@
 # AeroBrowse engineering report
 
+## 13 December 2026 compatibility evidence
+
+The [18-fixture static/browser matrix](evidence/compatibility/RESULTS.md) preserves
+the existing React/Vue/Next/Angular fixtures and adds seven SSR/CSR feature pairs.
+On frozen commit `7a65e56`, Fidelity recovered 76/76 expected strings, 48/48 actions
+and 24/24 table cells. Turbo recovered 30/76 strings, 14/48 actions and 12/24 cells;
+both excluded all 94 prohibited strings. All 18 escalation decisions matched the
+registered contract. Angular mount detection and same-origin iframe/open-shadow
+snapshot gaps were fixed after failing regressions. Nested actions retain exact
+identity/mutation checks, and cross-origin content remains inaccessible.
+
+All fixtures have a complete busiest-sampled process-tree PSS measurement from
+smaps_rollup: 550,381,568 to 672,393,216 bytes. Summed PSS apportions shared pages;
+it is not exact exclusive RAM or an instantaneous peak. Raw partial reads, baseline
+failures and static losses remain published. Full local validation records 622
+Python passes, seven explicit skips and 21 Rust passes. No hosted CI or macOS run,
+memory-improvement claim or renewed soak for this changed snapshot runtime.
+Only the registered fixture scope is complete; broader compatibility, native
+parity, external review and release gates remain. Status is NOT_PRODUCTION_READY.
+Earlier receipts below retain their named revision and scope.
+
 ## 12 December 2026 untraced memory replication
 
 Two independent [untraced workload runs](evidence/memory-production/RESULTS.md)

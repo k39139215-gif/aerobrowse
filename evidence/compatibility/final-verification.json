@@ -1,0 +1,48 @@
+{
+  "checked_at_utc": "2026-12-12T19:04:29.205169+00:00",
+  "frozen_commit": "7a65e563d37bf8198f3fa680821597b77e5fc931",
+  "source_sha256": "e45e212817ff1e777761b1ba593a8d351e1951731cfb4da5bd9d9ed07bcc9698",
+  "ground_truth_sha256": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+  "frozen_files": 910,
+  "frozen_files_changed_only_for_report": [
+    "CHANGELOG.md",
+    "ENGINEERING_REPORT.md"
+  ],
+  "historical_files_preserved": 664,
+  "raw_fixture_rows_verified": 36,
+  "external_archived_files_matching": [
+    "after-console.txt",
+    "freeze.json",
+    "post-run-verification.json",
+    "python-initial.txt",
+    "python-initial.xml",
+    "python.txt",
+    "python.xml",
+    "ruff-initial.txt",
+    "rust.txt",
+    "static-initial.txt",
+    "static.txt",
+    "summarize.py",
+    "verify.sh",
+    "after/results.jsonl",
+    "after/source.json"
+  ],
+  "full_python_suite": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "7",
+    "tests": "629",
+    "time": "1177.875",
+    "timestamp": "2026-12-12T17:19:07.431850+00:00",
+    "hostname": "LAPTOP-Q3H62JCV"
+  },
+  "shared_action_runtime_identical": true,
+  "summed_peak_pss_and_rss_verified": true,
+  "pss_error_occurrences": {
+    "NoSuchProcess": 42,
+    "ProcessLookupError": 20,
+    "FileNotFoundError": 20
+  },
+  "all_final_browser_oracles_pass": true
+}

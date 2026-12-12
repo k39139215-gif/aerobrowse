@@ -1,3 +1,18 @@
+## Unreleased measured compatibility
+
+- Register 18 fixture oracles and measure Turbo/Fidelity separately: four existing
+  frameworks plus seven SSR/CSR feature pairs. Preserve raw baseline failures and
+  static losses; final browser output matches 76 strings, 48 actions and 24 table
+  cells, with 94/94 prohibited strings excluded and 18/18 escalation decisions.
+- Recognize empty Angular app-root shells in Python/Rust. Include accessible
+  same-origin frame and open-shadow content/actions using bounded snapshot walks,
+  inert serialization, mutation observation and exact-node generation checks.
+  Cross-origin frames retain notices without disclosing child content.
+- Record summed smaps_rollup PSS at each fixture's busiest complete observed point,
+  with per-process values and explicit incomplete reads. PSS is proportional
+  physical-memory accounting, not an exact exclusive-RAM or improvement claim.
+  Results and limits: `evidence/compatibility/RESULTS.md`.
+
 ## Unreleased untraced memory replication
 
 - Register unchanged RSS growth/trend and cleanup criteria before freezing
