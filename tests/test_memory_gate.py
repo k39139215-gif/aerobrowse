@@ -1,10 +1,150 @@
 """Registered tolerances distinguish allocator noise from sustained growth."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 
 from benchmarks.phase2 import memory_gate as gate
+
+
+def test_tree_memory_includes_live_child_and_marks_complete():
+    child = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import time; print('ready', flush=True); time.sleep(30)",
+        ],
+        stdout=subprocess.PIPE,
+    )
+    try:
+        assert child.stdout.readline() == b"ready\n"
+        parent = gate.psutil.Process()
+        result = gate.tree_memory(parent)
+        assert result["tree_rss_bytes"] > result["parent_rss_bytes"] > 0
+        assert result["processes"] >= 1
+        assert result["incomplete_reads"] == 0
+    finally:
+        child.terminate()
+        child.wait(timeout=5)
+        child.stdout.close()
+
+
+@pytest.mark.browser
+@pytest.mark.skipif(sys.platform != "linux", reason="delegated isolated Chromium")
+def test_untraced_browser_cycle_measures_children_and_cleans_up(tmp_path):
+    import asyncio
+
+    manifest = {"files": {}, "commit": "test", "source_sha256": "test"}
+    result = asyncio.run(
+        gate.run("workload", manifest, tmp_path, 0, 1, allocations=False)
+    )
+    assert result["error"] is None
+    data = [
+        json.loads(line)
+        for line in (tmp_path / "samples.jsonl").read_text().splitlines()
+    ]
+    busy = [r for r in data if r["kind"] == "busy_tree"]
+    assert len(busy) == result["iterations"] == 1
+    assert busy[0]["tree_rss_bytes"] > busy[0]["parent_rss_bytes"]
+    assert busy[0]["processes"] > 0 and busy[0]["complete_live_samples"] == 3
+    assert data[-1]["kind"] == "cleanup"
+    assert data[-1]["processes"] == data[-1]["active_sessions"] == 0
+    assert not list(tmp_path.glob("*.snapshot"))
+
+
+@pytest.mark.browser
+@pytest.mark.skipif(sys.platform != "linux", reason="delegated cgroups")
+def test_production_control_does_not_trace_or_capture_gc(tmp_path, monkeypatch):
+    import asyncio
+
+    def forbidden(*args):
+        pytest.fail("Production monitor enabled allocation diagnostics")
+
+    assert os.environ.get("AEROBROWSE_CGROUP_ROOT")
+    monkeypatch.setattr(gate.tracemalloc, "start", forbidden)
+    monkeypatch.setattr(gate, "diagnostic", forbidden)
+    monkeypatch.setattr(gate.gc, "get_count", forbidden)
+    manifest = {"files": {}, "commit": "test", "source_sha256": "test"}
+    result = asyncio.run(
+        gate.run("control", manifest, tmp_path, 0, 1, allocations=False)
+    )
+    assert result["error"] is None
+    assert result["allocation_tracing"] is False
+    data = [
+        json.loads(line)
+        for line in (tmp_path / "samples.jsonl").read_text().splitlines()
+    ]
+    assert {row["kind"] for row in data} == {"sample", "cleanup"}
+    assert not list(tmp_path.glob("*.snapshot"))
+    assert all("gc_counts" not in row and row["active_sessions"] == 0 for row in data)
+
+
+def test_untraced_assessment_requires_every_busy_cycle_and_no_diagnostics():
+    samples = rows()
+    samples.extend(
+        {"kind": "sample", "scheduled_seconds": tick, "lateness_seconds": 0}
+        for tick in range(0, 2101, 10)
+    )
+    summary = {
+        "mode": "workload",
+        "warmup_seconds": 300,
+        "requested_measured_seconds": 1800,
+        "measured_seconds": 1800,
+        "allocation_tracing": False,
+        "iterations": 2,
+        "error": None,
+        "source_unchanged": True,
+    }
+    busy = [
+        {
+            "kind": "busy_tree",
+            "iteration": i,
+            "tree_rss_bytes": 300_000_000,
+            "parent_rss_bytes": 100_000_000,
+            "processes": 10,
+            "elapsed_seconds": 400 * i,
+            "complete_live_samples": 3,
+            "denied_reads_total": 0,
+            "incomplete_reads_total": 1,
+        }
+        for i in (1, 2)
+    ]
+    assert "busy_tree_coverage" in gate.assess_untraced(summary, samples)["violations"]
+    result = gate.assess_untraced(summary, samples + busy)
+    assert result["violations"] == []
+    assert result["tree_rss_max_bytes"] == 300_000_000
+    assert result["tree_racing_reads"] == 2
+    samples.append({"kind": "diagnostic"})
+    assert (
+        "allocation_diagnostics"
+        in gate.assess_untraced(summary, samples + busy)["violations"]
+    )
+
+
+def test_short_control_cannot_close_gate_and_final_resource_drift_fails():
+    summary = {
+        "mode": "control",
+        "warmup_seconds": 0,
+        "requested_measured_seconds": 300,
+        "measured_seconds": 300,
+        "allocation_tracing": False,
+        "iterations": 1,
+        "error": None,
+        "source_unchanged": True,
+    }
+    assert "duration" in gate.assess_untraced(summary, [])["violations"]
+    summary.update(
+        mode="workload",
+        warmup_seconds=300,
+        requested_measured_seconds=1800,
+        measured_seconds=1801,
+    )
+    data = rows()
+    data.append({**data[-1], "elapsed_seconds": 2101, "fds": 13})
+    assert "final_cleanup_fds" in gate.assess_untraced(summary, data)["violations"]
 
 
 def rows(values=None):

@@ -165,23 +165,101 @@ def diagnostic(stream, output, scheduled, elapsed):
     )
 
 
-async def cycle(manager, url):
+def tree_memory(parent):
+    row = resource_counts(parent)
+    total = row["parent_rss_bytes"]
+    incomplete = denied = 0
+    children = parent.children(recursive=True)
+    for child in children:
+        try:
+            total += child.memory_info().rss
+        except psutil.NoSuchProcess:
+            incomplete += 1
+        except psutil.AccessDenied:
+            incomplete += 1
+            denied += 1
+    return {
+        **row,
+        "processes": len(children),
+        "tree_rss_bytes": total,
+        "incomplete_reads": incomplete,
+        "denied_reads": denied,
+    }
+
+
+async def cycle(manager, url, observe=None):
     sid = await manager.create("memory-soak")
     page = await manager.call("memory-soak", sid, "navigate", url, force_fidelity=True)
     assert page.get("success"), page
+    if observe:
+        observe("navigate")
     aid = next(a["id"] for a in page["actions"] if a["label"] == "Name")
     page = await manager.call(
         "memory-soak", sid, "fill", aid, "Ada", page["generation"]
     )
     assert page.get("success"), page
+    if observe:
+        observe("fill")
     aid = next(a["id"] for a in page["actions"] if a["label"] == "Update")
     page = await manager.call("memory-soak", sid, "click", aid, page["generation"])
     assert page.get("success") and "Updated" in page["markdown"], page
+    if observe:
+        observe("click")
     closed = await manager.close("memory-soak", sid)
     assert closed.get("success"), closed
 
 
-async def run(mode, manifest, output, warmup, seconds):
+async def measured_cycle(manager, url, parent, start):
+    peak = None
+    samples = incomplete = denied = live = 0
+
+    def observe(phase):
+        nonlocal peak, samples, incomplete, denied, live
+        row = tree_memory(parent)
+        samples += 1
+        incomplete += row["incomplete_reads"]
+        denied += row["denied_reads"]
+        if row["incomplete_reads"]:
+            return
+        if phase in {"navigate", "fill", "click"} and row["processes"]:
+            live += 1
+        if peak is None or row["tree_rss_bytes"] > peak["tree_rss_bytes"]:
+            peak = {
+                **row,
+                "phase": phase,
+                "elapsed_seconds": time.monotonic() - start,
+                "active_sessions": manager.active_sessions,
+            }
+
+    async def sample_tree():
+        while True:
+            observe("active")
+            await asyncio.sleep(0.1)
+
+    sampling = asyncio.create_task(sample_tree())
+    try:
+        await cycle(manager, url, observe)
+    finally:
+        sampling.cancel()
+        results = await asyncio.gather(sampling, return_exceptions=True)
+    failure = results[0]
+    if isinstance(failure, Exception):
+        raise failure
+    if not peak or not live or denied:
+        raise RuntimeError("Incomplete live browser memory coverage")
+    return {
+        "kind": "busy_tree",
+        **peak,
+        "tree_samples": samples,
+        "incomplete_reads_total": incomplete,
+        "denied_reads_total": denied,
+        "complete_live_samples": live,
+    }
+
+
+async def run(mode, manifest, output, warmup, seconds, allocations=True):
+    if tracemalloc.is_tracing():
+        raise RuntimeError("Memory experiment requires tracing disabled at entry")
     verify_freeze(ROOT, manifest)
     manager = SessionManager(
         max_sessions=2,
@@ -194,7 +272,8 @@ async def run(mode, manifest, output, warmup, seconds):
     total = warmup + seconds
     iteration = 0
     error = None
-    tracemalloc.start(1)
+    if allocations:
+        tracemalloc.start(1)
     with (
         (output / "samples.jsonl").open("x", encoding="utf-8") as stream,
         Fixture() as url,
@@ -214,10 +293,11 @@ async def run(mode, manifest, output, warmup, seconds):
                         "scheduled_seconds": tick,
                         "lateness_seconds": elapsed - tick,
                         **resource_counts(parent),
-                        "gc_counts": gc.get_count(),
+                        "active_sessions": manager.active_sessions,
+                        **({"gc_counts": gc.get_count()} if allocations else {}),
                     },
                 )
-                if tick >= next_diagnostic:
+                if allocations and tick >= next_diagnostic:
                     diagnostic(stream, output, next_diagnostic, elapsed)
                     next_diagnostic += 300
                 tick += 10
@@ -228,7 +308,11 @@ async def run(mode, manifest, output, warmup, seconds):
                 if sampling.done():
                     await sampling
                 if mode == "workload":
-                    await cycle(manager, url)
+                    if allocations:
+                        await cycle(manager, url)
+                    else:
+                        busy = await measured_cycle(manager, url, parent, start)
+                        write_row(stream, {**busy, "iteration": iteration + 1})
                 else:
                     await asyncio.sleep(
                         min(4, max(0, total - (time.monotonic() - start)))
@@ -269,7 +353,8 @@ async def run(mode, manifest, output, warmup, seconds):
                 subprocess.SubprocessError,
             ) as exc:
                 error = {"type": type(exc).__name__, "detail": str(exc)}
-            tracemalloc.stop()
+            if allocations:
+                tracemalloc.stop()
         elapsed = time.monotonic() - start
     source_unchanged = True
     try:
@@ -291,8 +376,77 @@ async def run(mode, manifest, output, warmup, seconds):
         "platform": platform.platform(),
         "python": platform.python_version(),
         "completed_at": datetime.now(UTC).isoformat(),
-        "diagnostics_scope": "parent only; no forced GC or allocator trimming",
+        "allocation_tracing": allocations,
+        "diagnostics_scope": (
+            "parent allocations; no forced GC or allocator trimming"
+            if allocations
+            else "parent resources and sampled busy process-tree RSS; no allocation tracing"
+        ),
     }
+
+
+def assess_untraced(summary, rows):
+    result = assess(
+        rows, summary["warmup_seconds"], summary["requested_measured_seconds"]
+    )
+    violations = result["violations"]
+    if summary["error"]:
+        violations.append("runtime_error")
+    if not summary["source_unchanged"]:
+        violations.append("frozen_source_changed")
+    if summary["measured_seconds"] < 1800 or summary["warmup_seconds"] != 300:
+        violations.append("duration")
+    periodic = [r for r in rows if r["kind"] == "sample"]
+    if not covered(periodic, 10):
+        violations.append("sample_coverage")
+    if summary["allocation_tracing"] or any(r["kind"] == "diagnostic" for r in rows):
+        violations.append("allocation_diagnostics")
+    cleanup = [
+        r
+        for r in rows
+        if r["kind"] == "cleanup" and r["elapsed_seconds"] >= summary["warmup_seconds"]
+    ]
+    if cleanup:
+        for metric in ("threads", "fds", "processes", "active_sessions"):
+            expected = (
+                0 if metric in {"processes", "active_sessions"} else cleanup[0][metric]
+            )
+            if any(r[metric] != expected for r in cleanup):
+                violations.append("final_cleanup_" + metric)
+    busy = [r for r in rows if r["kind"] == "busy_tree"]
+    expected_cycles = summary["iterations"] if summary["mode"] == "workload" else 0
+    if [r["iteration"] for r in busy] != list(range(1, expected_cycles + 1)) or any(
+        not r["complete_live_samples"]
+        or r["denied_reads_total"]
+        or r["tree_rss_bytes"] <= r["parent_rss_bytes"]
+        or not r["processes"]
+        for r in busy
+    ):
+        violations.append("busy_tree_coverage")
+    values = sorted(r["tree_rss_bytes"] for r in busy)
+    measured = [r for r in busy if r["elapsed_seconds"] >= summary["warmup_seconds"]]
+    early = [
+        r["tree_rss_bytes"]
+        for r in measured
+        if r["elapsed_seconds"] < summary["warmup_seconds"] + 60
+    ]
+    late = [
+        r["tree_rss_bytes"]
+        for r in measured
+        if r["elapsed_seconds"]
+        >= summary["warmup_seconds"] + summary["requested_measured_seconds"] - 60
+    ]
+    result.update(
+        sample_count=len(periodic),
+        busy_cycles=len(busy),
+        tree_racing_reads=sum(r["incomplete_reads_total"] for r in busy),
+        tree_rss_min_bytes=min(values) if values else None,
+        tree_rss_median_bytes=statistics.median(values) if values else None,
+        tree_rss_max_bytes=max(values) if values else None,
+        tree_rss_early_median_bytes=statistics.median(early) if early else None,
+        tree_rss_late_median_bytes=statistics.median(late) if late else None,
+    )
+    return result
 
 
 def analyze(output):
@@ -300,6 +454,20 @@ def analyze(output):
     rows = [
         json.loads(line) for line in (output / "samples.jsonl").read_text().splitlines()
     ]
+    if summary.get("allocation_tracing") is False:
+        assessment = assess_untraced(summary, rows)
+        if list(output.glob("*.snapshot")):
+            assessment["violations"].append("allocation_snapshot_files")
+        result = {
+            **summary,
+            **assessment,
+            "success": not assessment["violations"],
+            "thirty_minute_gate_eligible": not assessment["violations"],
+        }
+        with (output / "analysis.json").open("x", encoding="utf-8") as stream:
+            json.dump(result, stream, indent=2)
+        print(json.dumps(result))
+        return result["success"]
     assessment = assess(
         rows, summary["warmup_seconds"], summary["requested_measured_seconds"]
     )
@@ -377,6 +545,7 @@ def main():
     running.add_argument("--warmup", type=int, default=300)
     running.add_argument("--seconds", type=int, default=1800)
     running.add_argument("--shortened", action="store_true")
+    running.add_argument("--no-allocations", action="store_true")
     args = parser.parse_args()
     if args.command == "freeze":
         freeze(args.output)
@@ -392,7 +561,14 @@ def main():
         manifest = json.loads(args.manifest.read_text())
         output = output_directory(ROOT, args.output)
         result = asyncio.run(
-            run(args.mode, manifest, output, args.warmup, args.seconds)
+            run(
+                args.mode,
+                manifest,
+                output,
+                args.warmup,
+                args.seconds,
+                allocations=not args.no_allocations,
+            )
         )
         result["freeze_sha256"] = sha256(args.manifest)
         with (output / "run.json").open("x", encoding="utf-8") as stream:
