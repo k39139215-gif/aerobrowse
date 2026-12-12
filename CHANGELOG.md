@@ -1,3 +1,13 @@
+## Unreleased shutdown reliability
+
+- Keep session-manager shutdown in one shared task so cancelling a caller cannot
+  abandon prepared-worker termination or release the aggregate pool early.
+- Preserve shutdown failures for later callers; success still requires verified
+  cleanup. New sessions remain refused once shutdown starts.
+- Add failing-first real-process regressions for repeated cancellation, active
+  and prepared workers, cleanup failure, process reaping and temporary-directory
+  removal. Specification and before/after receipts: `evidence/reliability/`.
+
 ## Unreleased developer continuation
 
 - Reserve per-session task/memory budgets against aggregate capacity. A new

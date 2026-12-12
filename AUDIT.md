@@ -1,5 +1,16 @@
 # AeroBrowse remediation audit
 
+## 12 December 2026 shutdown continuation
+
+Confirmed with failing-first real-process tests: cancellation during prepared-worker
+shutdown could let a second caller attempt aggregate pool closure before worker
+termination finished. A later call also lost the original termination failure.
+Shutdown now uses one retained task shielded from caller cancellation, preserving
+completion/failure for all waiters. See [specification and receipts](evidence/reliability/SHUTDOWN-SPEC.md).
+This is a narrow lifecycle correction; historical findings and revision-specific
+results below retain their original scope. Newer feature evidence is in
+[portable feature status](evidence/portable/FINAL-STATUS.md).
+
 Phase-two superseding evidence and open gates: [PHASE2_AUDIT.md](PHASE2_AUDIT.md),
 [ENGINEERING_REPORT.md](ENGINEERING_REPORT.md), and [SECURITY_REVIEW_PACKAGE.md](SECURITY_REVIEW_PACKAGE.md).
 Current release recommendation: NOT_PRODUCTION_READY. Earlier receipts below are

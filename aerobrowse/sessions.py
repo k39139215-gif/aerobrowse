@@ -51,6 +51,7 @@ class SessionManager:
         self._sessions: dict[str, Session] = {}
         self._retiring: dict[str, Session] = {}
         self._cleanup_tasks: set[asyncio.Task[None]] = set()
+        self._shutdown_task: asyncio.Task[None] | None = None
         self._reaper: asyncio.Task | None = None
         self.closed = False
         self._telemetry = Metrics()
@@ -281,6 +282,18 @@ class SessionManager:
 
     async def close_all(self) -> None:
         self.closed = True
+        if self._shutdown_task is None:
+            self._shutdown_task = asyncio.create_task(self._shutdown())
+
+            def completed(task: asyncio.Task[None]) -> None:
+                # Observe failures even when every caller cancelled its wait.
+                if not task.cancelled() and task.exception() is not None:
+                    log.error("session_manager_shutdown_failed")
+
+            self._shutdown_task.add_done_callback(completed)
+        await asyncio.shield(self._shutdown_task)
+
+    async def _shutdown(self) -> None:
         async with self._prepare_lock:
             prepared, self._prepared_worker = self._prepared_worker, None
         if prepared is not None:

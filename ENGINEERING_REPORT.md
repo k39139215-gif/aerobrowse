@@ -1,5 +1,14 @@
 # AeroBrowse engineering report
 
+## 12 December 2026 continuation
+
+The current reliability slice makes session-manager shutdown survive cancellation
+of waiting callers, including prepared workers. Its specification, failing-first
+regressions and local validation receipts are under [evidence/reliability](evidence/reliability/SHUTDOWN-SPEC.md).
+No performance claim accompanies this correction. The implementation report below
+is historical for its named revision; [portable feature status](evidence/portable/FINAL-STATUS.md)
+and [Rust continuation](evidence/portable/RUST-CONTINUATION.md) record later work.
+
 Release recommendation: **NOT_PRODUCTION_READY**. This report describes
 implementation `0450352ae6d1a6504e8827595f6fb854e71583c6`. Original baseline:
 `44f3e73409d3f0c4e6e376f0c98198abd00ccc0f`.
