@@ -24,6 +24,12 @@ mkdir "$root/driver"
 chown -R 1000:1000 "$root"
 trap cleanup EXIT
 cd "$repo"
+if [[ "${1:-}" == "--" ]]; then
+  shift
+  command=("$@")
+else
+  command=("$runtime/venv/bin/python" -m pytest -q -p no:cacheprovider tests/test_portable_mcp.py "$@")
+fi
 bash -c 'echo $$ > "$1/driver/cgroup.procs"; shift; exec "$@"' _ "$root" \
 setpriv --reuid 1000 --regid 1000 --init-groups env \
   AEROBROWSE_CGROUP_ROOT="$root" \
@@ -31,4 +37,4 @@ setpriv --reuid 1000 --regid 1000 --init-groups env \
   AEROBROWSE_NATIVE_BINARY="$runtime/target/release/aerobrowse" \
   AEROBROWSE_NATIVE_REQUIRED=1 \
   AEROBROWSE_SESSION_TASKS=256 \
-  "$runtime/venv/bin/python" -m pytest -q -p no:cacheprovider tests/test_portable_mcp.py "$@"
+  "${command[@]}"

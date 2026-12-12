@@ -3,10 +3,10 @@
 import argparse
 import hashlib
 import json
-import subprocess
 
 from aerobrowse.benchmark import write_receipt
 from aerobrowse.pruner import SemanticPruner
+from benchmarks.provenance import source_metadata
 
 CASES = [
     (
@@ -165,9 +165,7 @@ def run() -> dict:
     checked = sum(row["checked_requirements"] for row in rows)
     missing = sum(len(row["missing"]) for row in rows)
     return {
-        "revision": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True
-        ).strip(),
+        **source_metadata(),
         "checked_requirements": checked,
         "missing_requirements": missing,
         "recall": (checked - missing) / checked,

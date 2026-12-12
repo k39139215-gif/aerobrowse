@@ -2,7 +2,6 @@
 
 import argparse
 import asyncio
-import subprocess
 import time
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +13,7 @@ from aerobrowse.benchmark import write_receipt
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
+from benchmarks.provenance import source_metadata
 
 
 async def run(
@@ -167,11 +167,7 @@ async def run(
     assert all(row["worker_reaped"] for row in session_rows)
     assert manager.active_sessions == 0
     return {
-        "revision": (
-            await asyncio.to_thread(
-                subprocess.check_output, ["git", "rev-parse", "HEAD"], text=True
-            )
-        ).strip(),
+        **(await asyncio.to_thread(source_metadata)),
         "mode": "fidelity" if browser else "turbo",
         "duration_seconds": duration,
         "completed_operations": sessions_count * rounds * 2,

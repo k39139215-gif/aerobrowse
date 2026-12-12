@@ -1,7 +1,11 @@
 from benchmarks.agent.extraction_quality import run
 
 
-def test_owned_quality_corpus_reports_real_recall_and_complete_tokens():
+def test_owned_quality_corpus_reports_real_recall_and_complete_tokens(
+    tmp_path, monkeypatch
+):
+    # An exported source tree and unrelated cwd must not need Git configuration.
+    monkeypatch.chdir(tmp_path)
     result = run()
     assert len(result["cases"]) >= 10
     assert result["missing_requirements"] == 0
