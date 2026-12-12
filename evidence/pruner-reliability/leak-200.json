@@ -1,0 +1,1202 @@
+[
+  {
+    "iteration": 1,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 2,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 3,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 4,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 5,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 6,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 7,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 8,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 9,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 10,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 11,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 12,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 13,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 14,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 15,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 16,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 17,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 18,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 19,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 20,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 21,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 22,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 23,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 24,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 25,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 26,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 27,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 28,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 29,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 30,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 31,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 32,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 33,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 34,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 35,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 36,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 37,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 38,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 39,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 40,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 41,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 42,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 43,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 44,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 45,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 46,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 47,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 48,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 49,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 50,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 51,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 52,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 53,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 54,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 55,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 56,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 57,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 58,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 59,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 60,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 61,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 62,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 63,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 64,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 65,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 66,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 67,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 68,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 69,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 70,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 71,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 72,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 73,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 74,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 75,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 76,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 77,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 78,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 79,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 80,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 81,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 82,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 83,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 84,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 85,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 86,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 87,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 88,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 89,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 90,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 91,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 92,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 93,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 94,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 95,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 96,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 97,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 98,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 99,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 100,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 101,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 102,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 103,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 104,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 105,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 106,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 107,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 108,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 109,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 110,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 111,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 112,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 113,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 114,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 115,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 116,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 117,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 118,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 119,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 120,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 121,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 122,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 123,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 124,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 125,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 126,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 127,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 128,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 129,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 130,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 131,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 132,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 133,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 134,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 135,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 136,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 137,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 138,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 139,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 140,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 141,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 142,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 143,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 144,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 145,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 146,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 147,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 148,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 149,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 150,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 151,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 152,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 153,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 154,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 155,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 156,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 157,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 158,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 159,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 160,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 161,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 162,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 163,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 164,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 165,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 166,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 167,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 168,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 169,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 170,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 171,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 172,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 173,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 174,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 175,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 176,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 177,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 178,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 179,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 180,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 181,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 182,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 183,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 184,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 185,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 186,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 187,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 188,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 189,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 190,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 191,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 192,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 193,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 194,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 195,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 196,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 197,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 198,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 199,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  },
+  {
+    "iteration": 200,
+    "threads": 2,
+    "processes": 0,
+    "fds": 18
+  }
+]

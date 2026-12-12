@@ -51,6 +51,7 @@ class ResourceLimits:
     global_processes: int = 256
     startup_seconds: float = 15
     lifetime_seconds: float = 1800
+    cpu_seconds: float = 1800
 
     @classmethod
     def from_environment(cls) -> ResourceLimits:
@@ -68,6 +69,8 @@ class ResourceLimits:
             ) from exc
 
     def __post_init__(self) -> None:
+        if not 0 < self.cpu_seconds <= 86400:
+            raise ValueError("Invalid CPU time quota")
         if not (64 * 1024 * 1024 <= self.memory_bytes <= self.global_memory_bytes):
             raise ValueError("Invalid memory quota")
         if not (1 <= self.cpu_percent <= self.global_cpu_percent <= 10000):
@@ -117,6 +120,15 @@ class Cgroup:
             "oom": int(memory.get("oom", "0")),
             "oom_kill": int(memory.get("oom_kill", "0")),
         }
+
+    def cpu_seconds(self) -> float:
+        stats = dict(
+            line.split()
+            for line in (self.path / "cpu.stat")
+            .read_text(encoding="ascii")
+            .splitlines()
+        )
+        return int(stats["usage_usec"]) / 1_000_000
 
     def attach(self, pid: int) -> None:
         (self.path / "cgroup.procs").write_text(str(pid), encoding="ascii")
@@ -249,7 +261,7 @@ class WindowsJob:
                 )
             self.wait_empty()
 
-    def wait_empty(self) -> None:
+    def _accounting(self) -> Any:
         from ctypes import wintypes
 
         class Accounting(ctypes.Structure):
@@ -264,15 +276,23 @@ class WindowsJob:
                 ("terminated", wintypes.DWORD),
             ]
 
+        value = Accounting()
+        if not self.api.QueryInformationJobObject(
+            self.handle, 1, ctypes.byref(value), ctypes.sizeof(value), None
+        ):
+            raise AeroError(
+                "WORKER_RESOURCE_ACCOUNTING_FAILED", "Windows job accounting failed"
+            )
+        return value
+
+    def cpu_seconds(self) -> float:
+        value = self._accounting()
+        return (value.user + value.kernel) / 10_000_000
+
+    def wait_empty(self) -> None:
         deadline = time.monotonic() + 5
         while True:
-            value = Accounting()
-            if not self.api.QueryInformationJobObject(
-                self.handle, 1, ctypes.byref(value), ctypes.sizeof(value), None
-            ):
-                raise AeroError(
-                    "WORKER_TERMINATION_FAILED", "Windows job accounting failed"
-                )
+            value = self._accounting()
             if value.active == 0:
                 return
             if time.monotonic() >= deadline:
@@ -407,6 +427,12 @@ class ProcessWorker:
         self._termination = threading.Lock()
         self._stopped = False
         self.directory: tempfile.TemporaryDirectory | None = None
+        self._quota_stop = threading.Event()
+        self._quota_thread: threading.Thread | None = None
+        self._quota_error: AeroError | None = None
+        self._pool_events = (
+            pool.group.resource_events() if isinstance(pool.group, Cgroup) else {}
+        )
 
     @property
     def pid(self) -> int | None:
@@ -451,6 +477,8 @@ class ProcessWorker:
         except BaseException:
             self.terminate()
             self.state = WorkerState.FAILED
+            if self._quota_error is not None:
+                raise self._quota_error
             raise
 
     def _launch(self) -> None:
@@ -537,12 +565,61 @@ class ProcessWorker:
             finally:
                 for descriptor in guardian_fds:
                     os.close(descriptor)
+        if self.group is not None:
+            self._quota_thread = threading.Thread(
+                target=self._watch_cpu, daemon=True, name="aero-cpu-budget"
+            )
+            self._quota_thread.start()
+
+    def _watch_cpu(self) -> None:
+        group = self.group
+        if group is None:
+            return
+        while not self._quota_stop.wait(0.1):
+            try:
+                if group.cpu_seconds() < self.pool.limits.cpu_seconds:
+                    continue
+                self._quota_error = AeroError(
+                    "WORKER_RESOURCE_LIMIT", "Session CPU time budget exhausted"
+                )
+            except (AeroError, OSError, KeyError, ValueError):
+                self._quota_error = AeroError(
+                    "WORKER_RESOURCE_ACCOUNTING_FAILED",
+                    "Session CPU accounting unavailable",
+                )
+            try:
+                group.kill()
+            except (AeroError, OSError):
+                log.error("worker_quota_termination_failed")
+            return
+
+    def _check_resource_limits(self) -> None:
+        if self._quota_error is not None:
+            raise self._quota_error
+        for group in (self.group, self.pool.group):
+            if isinstance(group, Cgroup):
+                try:
+                    events = group.resource_events()
+                except FileNotFoundError:
+                    if self._stopped:
+                        continue
+                    raise
+                baseline = self._pool_events if group is self.pool.group else {}
+                if any(
+                    events[key] > baseline.get(key, 0)
+                    for key in ("pids_max", "oom", "oom_kill")
+                ):
+                    raise AeroError(
+                        "WORKER_RESOURCE_LIMIT",
+                        "Worker or aggregate kernel quota exhausted; session must be retired",
+                    )
 
     def call(
         self, operation: str, args: tuple[Any, ...], kwargs: dict[str, Any]
     ) -> dict[str, Any]:
         with self._lock:
             self.start()
+            self._check_resource_limits()
             if not self.process or self.process.poll() is not None:
                 self.state = WorkerState.FAILED
                 raise AeroError("WORKER_CRASHED", "Browser worker terminated")
@@ -565,18 +642,14 @@ class ProcessWorker:
                     raise AeroError(
                         "WORKER_PROTOCOL_ERROR", "Worker correlation failed"
                     )
-                for group in (self.group, self.pool.group):
-                    if isinstance(group, Cgroup):
-                        events = group.resource_events()
-                        if events["pids_max"] or events["oom"] or events["oom_kill"]:
-                            raise AeroError(
-                                "WORKER_RESOURCE_LIMIT",
-                                "Worker or aggregate kernel quota exhausted; session must be retired",
-                            )
+                self._check_resource_limits()
                 self.state = WorkerState.READY
                 return response["result"]
-            except (BrokenPipeError, OSError) as exc:
+            except (AeroError, OSError) as exc:
                 self.state = WorkerState.FAILED
+                self._check_resource_limits()
+                if isinstance(exc, AeroError):
+                    raise
                 raise AeroError("WORKER_CRASHED", "Browser worker terminated") from exc
 
     def terminate(self) -> None:
@@ -586,6 +659,16 @@ class ProcessWorker:
 
     def _terminate(self) -> None:
         self.state = WorkerState.STOPPING
+        self._quota_stop.set()
+        if self._quota_thread is not None:
+            self._quota_thread.join(timeout=1)
+            if self._quota_thread.is_alive():
+                if self.group:
+                    self.group.kill()
+                raise AeroError(
+                    "WORKER_TERMINATION_FAILED", "CPU watchdog did not stop"
+                )
+            self._quota_thread = None
         process = self.process
         if self.group:
             self.group.kill()

@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="5.763" timestamp="2026-12-12T07:39:22.348236+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.runtime.test_reliability_gates" name="test_session_oom_returns_resource_code_and_releases_capacity[child-oom]" time="1.751"><failure message="AssertionError: {'success': False, 'error': {'code': 'WORKER_RESOURCE_LIMIT', 'message': 'Worker or aggregate kernel quota exhausted; session must be retired'}, 'markdown': '', 'actions': [], ...}&#10;assert 'WORKER_RESOURCE_LIMIT' == 'NO_ACTIVE_PAGE'&#10;  &#10;  - NO_ACTIVE_PAGE&#10;  + WORKER_RESOURCE_LIMIT">kill_worker = False
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="real cgroup exhaustion")
+    @pytest.mark.parametrize(
+        "kill_worker", [False, True], ids=["child-oom", "whole-group-oom"]
+    )
+    def test_session_oom_returns_resource_code_and_releases_capacity(kill_worker):
+        async def run():
+            manager = SessionManager(
+                max_sessions=1,
+                resource_limits=ResourceLimits(memory_bytes=256 * 1024 * 1024),
+            )
+            sid = await manager.create("owner")
+            await manager.call("owner", sid, "snapshot")
+            worker = manager._sessions[sid].worker
+            if kill_worker:
+                (worker.group.path / "memory.oom.group").write_text("1")
+            child = await asyncio.to_thread(
+                subprocess.Popen,
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys;sys.stdin.readline();x=bytearray(512*1024*1024)",
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                worker.group.attach(child.pid)
+                await asyncio.to_thread(child.communicate, b"go\n", timeout=10)
+                assert child.returncode != 0
+                assert worker.group.resource_events()["oom_kill"] &gt; 0
+                if kill_worker:
+                    await asyncio.to_thread(worker.process.wait, timeout=5)
+                result = await manager.call("owner", sid, "snapshot")
+                assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+                assert manager.active_sessions == 0
+                replacement = await manager.create("owner")
+                recovered = await manager.call("owner", replacement, "snapshot")
+                assert recovered["error"]["code"] == "NO_ACTIVE_PAGE", recovered
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    await asyncio.to_thread(child.wait, timeout=5)
+                await manager.close_all()
+    
+&gt;       asyncio.run(run())
+
+tests/runtime/test_reliability_gates.py:337: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def run():
+        manager = SessionManager(
+            max_sessions=1,
+            resource_limits=ResourceLimits(memory_bytes=256 * 1024 * 1024),
+        )
+        sid = await manager.create("owner")
+        await manager.call("owner", sid, "snapshot")
+        worker = manager._sessions[sid].worker
+        if kill_worker:
+            (worker.group.path / "memory.oom.group").write_text("1")
+        child = await asyncio.to_thread(
+            subprocess.Popen,
+            [
+                sys.executable,
+                "-c",
+                "import sys;sys.stdin.readline();x=bytearray(512*1024*1024)",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            worker.group.attach(child.pid)
+            await asyncio.to_thread(child.communicate, b"go\n", timeout=10)
+            assert child.returncode != 0
+            assert worker.group.resource_events()["oom_kill"] &gt; 0
+            if kill_worker:
+                await asyncio.to_thread(worker.process.wait, timeout=5)
+            result = await manager.call("owner", sid, "snapshot")
+            assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+            assert manager.active_sessions == 0
+            replacement = await manager.create("owner")
+            recovered = await manager.call("owner", replacement, "snapshot")
+&gt;           assert recovered["error"]["code"] == "NO_ACTIVE_PAGE", recovered
+E           AssertionError: {'success': False, 'error': {'code': 'WORKER_RESOURCE_LIMIT', 'message': 'Worker or aggregate kernel quota exhausted; session must be retired'}, 'markdown': '', 'actions': [], ...}
+E           assert 'WORKER_RESOURCE_LIMIT' == 'NO_ACTIVE_PAGE'
+E             
+E             - NO_ACTIVE_PAGE
+E             + WORKER_RESOURCE_LIMIT
+
+tests/runtime/test_reliability_gates.py:330: AssertionError</failure></testcase><testcase classname="tests.runtime.test_reliability_gates" name="test_session_oom_returns_resource_code_and_releases_capacity[whole-group-oom]" time="1.371"><failure message="AssertionError: {'success': False, 'error': {'code': 'WORKER_RESOURCE_LIMIT', 'message': 'Worker or aggregate kernel quota exhausted; session must be retired'}, 'markdown': '', 'actions': [], ...}&#10;assert 'WORKER_RESOURCE_LIMIT' == 'NO_ACTIVE_PAGE'&#10;  &#10;  - NO_ACTIVE_PAGE&#10;  + WORKER_RESOURCE_LIMIT">kill_worker = True
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="real cgroup exhaustion")
+    @pytest.mark.parametrize(
+        "kill_worker", [False, True], ids=["child-oom", "whole-group-oom"]
+    )
+    def test_session_oom_returns_resource_code_and_releases_capacity(kill_worker):
+        async def run():
+            manager = SessionManager(
+                max_sessions=1,
+                resource_limits=ResourceLimits(memory_bytes=256 * 1024 * 1024),
+            )
+            sid = await manager.create("owner")
+            await manager.call("owner", sid, "snapshot")
+            worker = manager._sessions[sid].worker
+            if kill_worker:
+                (worker.group.path / "memory.oom.group").write_text("1")
+            child = await asyncio.to_thread(
+                subprocess.Popen,
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys;sys.stdin.readline();x=bytearray(512*1024*1024)",
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            try:
+                worker.group.attach(child.pid)
+                await asyncio.to_thread(child.communicate, b"go\n", timeout=10)
+                assert child.returncode != 0
+                assert worker.group.resource_events()["oom_kill"] &gt; 0
+                if kill_worker:
+                    await asyncio.to_thread(worker.process.wait, timeout=5)
+                result = await manager.call("owner", sid, "snapshot")
+                assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+                assert manager.active_sessions == 0
+                replacement = await manager.create("owner")
+                recovered = await manager.call("owner", replacement, "snapshot")
+                assert recovered["error"]["code"] == "NO_ACTIVE_PAGE", recovered
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    await asyncio.to_thread(child.wait, timeout=5)
+                await manager.close_all()
+    
+&gt;       asyncio.run(run())
+
+tests/runtime/test_reliability_gates.py:337: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def run():
+        manager = SessionManager(
+            max_sessions=1,
+            resource_limits=ResourceLimits(memory_bytes=256 * 1024 * 1024),
+        )
+        sid = await manager.create("owner")
+        await manager.call("owner", sid, "snapshot")
+        worker = manager._sessions[sid].worker
+        if kill_worker:
+            (worker.group.path / "memory.oom.group").write_text("1")
+        child = await asyncio.to_thread(
+            subprocess.Popen,
+            [
+                sys.executable,
+                "-c",
+                "import sys;sys.stdin.readline();x=bytearray(512*1024*1024)",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            worker.group.attach(child.pid)
+            await asyncio.to_thread(child.communicate, b"go\n", timeout=10)
+            assert child.returncode != 0
+            assert worker.group.resource_events()["oom_kill"] &gt; 0
+            if kill_worker:
+                await asyncio.to_thread(worker.process.wait, timeout=5)
+            result = await manager.call("owner", sid, "snapshot")
+            assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+            assert manager.active_sessions == 0
+            replacement = await manager.create("owner")
+            recovered = await manager.call("owner", replacement, "snapshot")
+&gt;           assert recovered["error"]["code"] == "NO_ACTIVE_PAGE", recovered
+E           AssertionError: {'success': False, 'error': {'code': 'WORKER_RESOURCE_LIMIT', 'message': 'Worker or aggregate kernel quota exhausted; session must be retired'}, 'markdown': '', 'actions': [], ...}
+E           assert 'WORKER_RESOURCE_LIMIT' == 'NO_ACTIVE_PAGE'
+E             
+E             - NO_ACTIVE_PAGE
+E             + WORKER_RESOURCE_LIMIT
+
+tests/runtime/test_reliability_gates.py:330: AssertionError</failure></testcase></testsuite></testsuites>
