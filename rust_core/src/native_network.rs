@@ -295,7 +295,7 @@ impl NetworkPolicy {
         if response
             .headers()
             .get("content-encoding")
-            .is_some_and(|v| v != "identity")
+            .is_some_and(|v| !v.as_bytes().eq_ignore_ascii_case(b"identity"))
         {
             return Err("UNSUPPORTED_ENCODING".into());
         }
@@ -348,6 +348,76 @@ impl NetworkPolicy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn broker_accepts_identity_case_variants_and_rejects_other_encodings() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let policy = NetworkPolicy {
+            allowed: vec!["127.0.0.1/32".parse().unwrap()],
+            clients: Mutex::default(),
+            authorization: Mutex::default(),
+        };
+        let mut failures = Vec::new();
+        for encoding in [
+            None,
+            Some("identity"),
+            Some("IDENTITY"),
+            Some("Identity"),
+            Some("iDeNtItY"),
+            Some("gzip"),
+            Some("identity,gzip"),
+            Some("unknown"),
+        ] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut request = Vec::new();
+                let mut buffer = [0; 1024];
+                while !request.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let read = socket.read(&mut buffer).await.unwrap();
+                    assert!(read > 0 && request.len() + read <= 8192);
+                    request.extend_from_slice(&buffer[..read]);
+                }
+                let header = encoding
+                    .map(|value| format!("Content-Encoding: {value}\r\n"))
+                    .unwrap_or_default();
+                socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: 7\r\n{header}Connection: close\r\n\r\npayload").as_bytes()).await.unwrap();
+            });
+            let result = policy
+                .fulfill(&json!({
+                    "requestId": "owned-encoding-test",
+                    "request": {"url": format!("http://{address}/"), "method": "GET"}
+                }))
+                .await;
+            tokio::time::timeout(std::time::Duration::from_secs(5), server)
+                .await
+                .expect("owned HTTP server exceeded its deadline")
+                .unwrap();
+            if encoding.is_none_or(|value| value.eq_ignore_ascii_case("identity")) {
+                match result {
+                    Ok(response) => {
+                        assert_eq!(response["responseCode"], 200);
+                        assert_eq!(response["requestId"], "owned-encoding-test");
+                        assert_eq!(
+                            STANDARD.decode(response["body"].as_str().unwrap()).unwrap(),
+                            b"payload"
+                        );
+                        assert!(response["responseHeaders"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .all(|header| header["name"] != "content-encoding"));
+                    }
+                    Err(error) => failures.push(format!("{encoding:?}: {error}")),
+                }
+            } else {
+                assert_eq!(result.unwrap_err(), "UNSUPPORTED_ENCODING", "{encoding:?}");
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("; "));
+    }
     #[test]
     fn socket_origins_require_canonical_scheme_host_and_port() {
         let policy = NetworkPolicy {

@@ -38,3 +38,13 @@ memory improvement was measured or claimed. The current Rust APIs use string
 errors in many modules; no typed-error work was removed or replaced. Cargo's
 prior exaggerated slogan was already absent; the description now also accurately
 mentions the native Rust MCP interface.
+
+## Native broker follow-up
+
+Final review found the same case-sensitive identity check in NetworkPolicy's
+browser request broker, beyond Turbo. An owned HTTP exchange regression failed
+for IDENTITY, Identity and iDeNtItY (native-encoding-before.txt). The single-line
+correction preserves rejection of gzip, stacked and unknown encodings. The test
+checks exact response bytes and removal of the encoding header before CDP delivery.
+native-encoding-after.txt records all 21 Rust tests passing; final-cargo-*.txt
+records formatting, strict Clippy and the locked release build after this change.

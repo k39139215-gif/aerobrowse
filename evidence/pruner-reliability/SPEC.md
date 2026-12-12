@@ -55,3 +55,10 @@ Soak measurement scope: ten-second samples record active-load RSS/thread/process
 counts, while growth comparisons use equivalent post-cleanup states. RSS uses
 minute minima, so the reported maximum is the cleanup-sample maximum, not a full
 tree peak or a total over active-load samples. Interrupted runs remain raw-only.
+
+Native broker encoding follow-up: the one-hop HTTP exchange must accept absent
+Content-Encoding or any ASCII case of identity, returning the exact body with
+the encoding header removed for CDP fulfillment. Other encodings continue to
+return UNSUPPORTED_ENCODING before the body is forwarded. Exercise actual owned
+loopback HTTP responses through NetworkPolicy::fulfill with a test-only narrow
+CIDR allowlist; production destination policy and body limits stay unchanged.
