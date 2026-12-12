@@ -1,5 +1,22 @@
 # AeroBrowse engineering report
 
+## 12 December 2026 untraced memory replication
+
+Two independent [untraced workload runs](evidence/memory-production/RESULTS.md)
+passed the unchanged registered criteria on frozen commit `e4854c8`: five warmup
+plus 30 measured minutes each, 573 and 592 browser lifecycle cycles, maximum
+minute-minimum RSS growth of 0.042585% and 0.037859%, and flat cleanup counts.
+All 843 frozen files matched. Product files are unchanged from the earlier
+tracing-on experiment. Per-cycle sampled process-tree RSS is now retained;
+maximum measured summed RSS was 1,307,955,200 and 1,322,319,872 bytes. Shared pages
+are counted more than once, and sampled maxima are not instantaneous peaks.
+The short control remains ineligible for full-duration acceptance. Workload 2
+retains a small positive late trend below the registered magnitude threshold.
+No memory-improvement claim or product-code fix follows. Only this untraced
+Python-parent/worker-lifecycle replication gate is closed. Expanded compatibility,
+native soak, hosted CI, macOS and broader readiness remain open; release status
+stays NOT_PRODUCTION_READY. Historical receipts below retain their original scope.
+
 ## 12 December 2026 frozen-tree memory gate
 
 The [registered control/workload pair](evidence/memory-soak/RESULTS.md) passed on

@@ -1,3 +1,16 @@
+## Unreleased untraced memory replication
+
+- Register unchanged RSS growth/trend and cleanup criteria before freezing
+  `e4854c8`; run two independent workloads without tracemalloc or snapshots.
+  Both completed five warmup plus 30 measured minutes, with 573 and 592 browser
+  cycles, 0.042585% and 0.037859% minute-minimum growth, and flat cleanup counts.
+- Record sampled parent-plus-browser RSS at the busiest observed point of every
+  cycle, alongside ten-second and cleanup resource counts. Preserve the shortened
+  control's ineligible result and all historical failed receipts.
+- Keep product code unchanged. Close only the measured untraced parent/lifecycle
+  replication gate; retain instrumentation differences, positive residual growth
+  and platform/workload limits in `evidence/memory-production/RESULTS.md`.
+
 ## Unreleased frozen-tree memory gate
 
 - Register a control/workload protocol before running: warmed RSS magnitude and
