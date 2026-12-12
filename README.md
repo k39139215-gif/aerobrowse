@@ -140,6 +140,8 @@ session's operations and preserves Playwright thread affinity.
 | browser_evaluate | expression; optional timeout_ms |
 | browser_storage | optional area, action, key, value |
 | browser_cookies | optional action, name, value |
+| browser_authorization | origin and optional value; omit value to clear |
+| browser_network_requests / browser_console_messages | optional limit, 1–100 |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |
 | browser_new_tab | url |
@@ -163,6 +165,15 @@ PDF export returns base64 data. Evaluation accepts synchronous expressions retur
 JSON, with a maximum five-second execution timeout and a 1 MB result limit.
 Storage supports get/set/remove/clear for current-origin local/session storage.
 Cookies support get/set/clear for the active URL within the owned browser context.
+`browser_authorization` configures one HTTP Authorization value for an exact
+HTTP(S) origin in the owned session. Set it after navigation, then navigate or
+reload. Setting another origin replaces the previous configuration. Omitting
+`value` clears the named origin. Credentials stay in the host broker and apply
+only to requests matching the configured scheme, host and port.
+`browser_network_requests` and `browser_console_messages` return bounded diagnostics
+for the active Fidelity tab. Buffers hold at most 256 entries per type and omit
+credentials, query strings and fragments from request URLs. Console text is page
+content and may include sensitive information.
 See [the page-tool API examples](AGENT_QUICKSTART.md#agent-tool-contract).
 
 ## Configuration and network restrictions
@@ -180,12 +191,14 @@ policy = NetworkPolicy(allow_networks=("127.0.0.1/32",),
 browser = AeroBrowser(policy=policy)
 ```
 
-Default limits: URL 8192 characters; request body 1 MiB; response/HTML 4 MiB;
+Default limits: URL 8192 characters; Turbo request/response and HTML 4 MiB;
+browser request bodies 17 MiB and responses 16 MiB;
 network deadline 20 seconds (standalone TurboEngine defaults to 12);
 5 redirects; parser 100,000 nodes/128 depth. All DNS answers must pass policy.
 Numeric sockets pin the actual connection destination; TLS SNI and certificate
 verification use the normalized hostname. Proxies from the environment,
-HTTP Authorization is not forwarded. Gzip and deflate responses have limits on both
+Explicit session Authorization is injected only for its configured origin.
+HTTP authentication challenges remain unsupported. Gzip and deflate responses have limits on both
 compressed and decoded sizes. Ordinary HTTP strips
 credentials; the Chromium-only pinned broker preserves browser-selected scoped
 cookies for ephemeral form authentication. Legitimate
@@ -205,8 +218,14 @@ installed Python SDK and launches its maintained MCP server.
 ## Known limitations and troubleshooting
 
 - Ephemeral form/cookie sessions, explicit tabs and history are tested on owned
-  fixtures. Host profile import/export, HTTP Authorization, WebSockets, service
-  workers, popups/downloads and trusted physical input remain unsupported.
+  fixtures for Python and native Linux. Portable state and inline files are described
+  below. Linux service workers use the pinned host broker on Python and native
+  Rust. Python supports bounded same-origin WebSockets with zero or one
+  negotiated subprotocol. Native Rust supports bounded same-origin document
+  ws/wss over a pinned host relay and CDP binding, with up to 16 offered protocols.
+  Native iframe and Worker sockets remain denied.
+  Host Chrome profiles, HTTP authentication challenges,
+  popups, disk downloads and trusted physical input remain unsupported.
 - Linux CI verifies namespace operation and basic handoff/live actions/staleness.
   Exhaustive iframe egress and crash-recovery coverage remain open.
 - Native extraction is less complete than Python for tables and ARIA metadata.
@@ -290,7 +309,9 @@ The public SDK and trusted `SessionManager` expose `metrics_snapshot()` and
 request/session IDs, a bounded operation label, engine, duration and outcome;
 URLs, form values and credentials are omitted. Metrics aggregate navigation/action
 success, fallbacks, extraction failures, crashes, timeouts, latency histograms,
-active sessions and sampled worker-tree RSS. These local methods are intentionally
+active sessions and sampled worker-tree RSS. Snapshots and Prometheus output also
+include per-operation request/failure counts and latency histograms, including
+network request and console diagnostics calls. These local methods are intentionally
 not MCP tools or an unauthenticated HTTP endpoint. Memory samples include shared
 mappings and exclude processes that exited before sampling; they are not exact
 peak memory. See BENCHMARKS.md for the shared aggregate-pool workload harness.
@@ -313,3 +334,69 @@ Tab default focus movement and full contenteditable editing remain unsupported.
 Supported Python tokenizers ship checksum-verified compressed vocabularies in the
 package. Worker tokenization requires no first-run download, shared temp cache,
 or network connection. Missing/corrupted data returns `TOKENIZER_ERROR`.
+
+## Portable state and bounded files
+
+Python SDK/worker and both Linux MCP servers expose `session_state`, `upload`
+and `download` (MCP names have a `browser_` prefix).
+
+- `session_state()` exports versioned JSON for the current origin: localStorage,
+  sessionStorage and at most 100 host-only, unpartitioned cookies applicable to the
+  current URL, including HttpOnly values. The entire state is capped at 2 MiB
+  measured as compact UTF-8 JSON.
+  Save that sensitive JSON yourself; the browser does not write it to disk.
+- Navigate a fresh session to the same origin, then call
+  `session_state("import", state)` and reload. Import replaces both storage areas
+  and merges supplied cookies. Cookie expiry is not preserved: imported cookies
+  are session cookies. It does not import IndexedDB, domain cookies, partitioned
+  cookies, cache, passwords, extensions or broker Authorization. It is not an
+  unrestricted Chrome profile backup. Failed imports restore prior storage and
+  touched cookies. If rollback fails or the document changes during import,
+  the browser closes and returns `STATE_ROLLBACK_FAILED`.
+- `upload(action_id, "report.csv", base64_data, mime_type="text/csv")` assigns one
+  inline file to a fresh file-input action, using synthetic DOM input/change
+  events. Decoded bytes are capped at 2 MiB; no host path is accepted. Submit
+  with a separate action. Refresh IDs after upload as with other mutations.
+- `download(url)` fetches a URL on the active page's origin through Chromium and
+  the normal validating broker. It returns `{data, size, mime_type}` with base64
+  data capped at 2 MiB. Existing broker response limits also apply before this
+  result cap. Disk downloads remain denied. CORS, redirects and ordinary browser
+  cookie rules apply; blob/data/file URLs are not supported.
+
+Real fixture regressions: [MCP](tests/test_portable_mcp.py) and
+[SDK with worker](tests/browser/test_portable_sdk.py). These features require the
+same Linux namespace, mount and cgroup controls as other browser operations.
+
+For larger files, `transfer` (`browser_transfer` over MCP) stages one file per
+active document, up to 16 MiB, in 256 KiB chunks. Begin an upload with
+`transfer("upload_begin", name="report.csv", size=byte_count)`, then send each
+chunk as base64 with `transfer("upload_chunk", transfer_id=handle, offset=offset,
+data=chunk)`. Use full 256 KiB chunks followed by the final remainder. Retrying
+the most recent identical chunk returns the current offset. Finish with
+`transfer("upload_finish", transfer_id=handle, action_id=current_file_input_id,
+generation=current_generation)` and submit using the returned snapshot.
+
+For a regular download, call `transfer("download_begin", url=same_origin_url)`, then
+`transfer("download_chunk", transfer_id=handle, offset=offset)` until `done` is
+true. This buffers at most 16 MiB. For larger downloads, use
+`transfer("download_stream_begin", url=same_origin_url)`. It requires strong ETags
+and exact byte-range support, validates every 256 KiB range with `If-Range`, and
+supports resources up to 1 GiB while retaining at most the current chunk. Redirects
+are rejected in this streaming mode. The server must expose `ETag` and
+`Content-Range` to browser JavaScript. Uploads remain staged and capped at 16 MiB.
+Each result contains base64 `data` and the next `offset`. Reads support
+retries at the same byte offset. Call `transfer("cancel", transfer_id=handle)`
+after reading or abandoning a transfer. Cancellation is idempotent. Handles
+expire after 60 idle seconds and belong to their session, tab and document.
+Navigation discards staged data. A successful upload consumes its handle.
+
+Chunking bounds SDK/worker/MCP messages. The broker and renderer buffer staged
+files within the 16 MiB cap. Range downloads cache a single 256 KiB chunk.
+Browser HTTP responses allow 16 MiB and request bodies allow 17 MiB, including
+multipart overhead. Turbo request/response limits remain
+4 MiB. Session-state JSON retains its 2 MiB cap. Transfer data uses memory and
+accepts no host filesystem path.
+
+The MCP input frame cap is 8 MiB. A 2 MiB file occupies 2,796,204 base64
+characters before JSON framing. The file cap leaves room for request metadata,
+worker messages, and MCP responses containing both text and structured data.

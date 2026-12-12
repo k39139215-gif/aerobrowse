@@ -1,8 +1,61 @@
+import base64
 import json
 
 import pytest
 
+from aerobrowse.errors import AeroError
 from aerobrowse.mcp_transport import FrameError, TransportLimits, decode_frame
+from aerobrowse.portable import state_cookies, upload_value
+
+
+def test_two_mib_inline_upload_reaches_tool_dispatch(peer):
+    peer.initialize()
+    data = base64.b64encode(b"x" * (2 * 1024 * 1024)).decode()
+    assert (
+        upload_value("boundary.bin", data, "application/octet-stream")["data"] == data
+    )
+    peer.send(
+        {
+            "jsonrpc": "2.0",
+            "id": 902,
+            "method": "tools/call",
+            "params": {
+                "name": "browser_upload",
+                "arguments": {
+                    "session_id": "x" * 32,
+                    "action_id": "0" * 32 + ":1",
+                    "name": "boundary.bin",
+                    "data": data,
+                },
+            },
+        }
+    )
+    response = peer.receive()
+    assert response["id"] == 902, response
+    assert (
+        response["result"]["structuredContent"]["error"]["code"] == "SESSION_NOT_FOUND"
+    ), response
+
+
+def test_inline_upload_above_two_mib_is_rejected():
+    data = base64.b64encode(b"x" * (2 * 1024 * 1024 + 1)).decode()
+    with pytest.raises(AeroError) as error:
+        upload_value("oversized.bin", data, "application/octet-stream")
+    assert error.value.code == "REQUEST_TOO_LARGE"
+
+
+def test_state_size_uses_compact_utf8_bytes():
+    state = {"cookies": [], "localStorage": {"value": "\u00e9" * 400000}}
+    assert len(json.dumps(state, ensure_ascii=False).encode()) < 2 * 1024 * 1024
+    assert len(json.dumps(state, ensure_ascii=True).encode()) > 2 * 1024 * 1024
+    assert state_cookies(state) == []
+
+
+def test_state_above_two_mib_is_rejected():
+    state = {"cookies": [], "localStorage": {"value": "x" * (2 * 1024 * 1024)}}
+    with pytest.raises(AeroError) as error:
+        state_cookies(state)
+    assert error.value.code == "REQUEST_TOO_LARGE"
 
 
 @pytest.mark.parametrize(
@@ -15,7 +68,7 @@ from aerobrowse.mcp_transport import FrameError, TransportLimits, decode_frame
         b'{"a":1,"a":2}',
         b'{"a":"\\ud800"}',
         b'{"a":' + b"[" * 40 + b"0" + b"]" * 40 + b"}",
-        json.dumps({"a": "x" * 65537}).encode(),
+        json.dumps({"a": "x" * (TransportLimits().string_chars + 1)}).encode(),
         json.dumps({"a": list(range(2049))}).encode(),
     ],
     ids=[
@@ -36,7 +89,7 @@ def test_shape_limits_precede_sdk(payload):
 
 
 def test_oversized_unterminated_frame_is_rejected_and_connection_closed(peer):
-    peer.raw(b"x" * 131073)
+    peer.raw(b"x" * (TransportLimits().frame_bytes + 1))
     response = peer.receive()
     assert response["error"]["message"] == "MCP frame limit exceeded"
     peer.process.wait(timeout=10)

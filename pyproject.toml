@@ -42,6 +42,7 @@ dependencies = [
     "idna>=3.11,<4",
     "tiktoken>=0.12,<1",
     "playwright>=1.62,<2",
+    "websockets>=17.4,<18",
     "fastmcp>=3.4.4,<4",
     "psutil>=7.2,<8",
 ]
@@ -77,4 +78,4 @@ asyncio_default_fixture_loop_scope = "function"
 markers = ["browser: requires isolated Linux Chromium", "native_contract: requires built Rust binary in AEROBROWSE_NATIVE_BINARY"]
 
 [tool.setuptools.package-data]
-aerobrowse = ["action_runtime.js", "token_data/*.gz", "token_data/*.json", "token_data/LICENSE"]
+aerobrowse = ["action_runtime.js", "portable_runtime.js", "token_data/*.gz", "token_data/*.json", "token_data/LICENSE"]

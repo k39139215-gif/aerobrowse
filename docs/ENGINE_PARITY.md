@@ -16,7 +16,7 @@ delegated cgroup subtree. The native runtime defaults to a one-CPU ceiling.
 `AEROBROWSE_NATIVE_CPU_PERCENT` accepts 1 through 200 to set an explicit CPU
 percentage ceiling. Native compact snapshots omit token statistics. Full
 snapshots retain token metrics. Native MCP serves one browser session per
-connection. A bounded input reader applies a 128 KiB frame cap and a ten-second
+connection. A bounded input reader applies an 8 MiB frame cap and a ten-second
 absolute partial-frame deadline before the official Rust SDK transport. Idle
 connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 
@@ -34,7 +34,13 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | Screenshot | Bounded PNG; sensitive output | Bounded PNG | Native Linux CDP integration |
 | PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | A4 PDF through native-session and native-mcp | Python and native page-tool integration |
 | JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Synchronous JSON expressions with CDP timeout and result bounds | Python and native timeout/result-size regressions |
+| Service workers | Context routing mediates worker HTTP requests through pinned broker | Paused service-worker auto-attachment installs Fetch interception before execution | tests/test_worker_networking.py |
+| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol; bounded messages and lifetime | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
+| Chunked file transfer | 16 MiB staged transfer; up to 1 GiB same-origin range downloads with strong ETags; 256 KiB chunks and document-bound handles | Same shared runtime and bounds | tests/test_chunked_transfers.py |
+| Portable state and inline files | Current-origin state up to 2 MiB; inline upload/download bytes up to 2 MiB; failed imports roll back or close the browser | Same bounded Linux contract | tests/test_portable_mcp.py; tests/browser/test_portable_sdk.py; tests/browser/test_state_rollback.py |
 | Storage and cookies | Current-origin storage and current-URL cookies, owned session | Current-origin storage and current-URL cookies | Python and native round-trip/session cleanup regressions |
+| HTTP Authorization | Explicit value scoped to one exact origin in an owned session | Same broker-side scope, replacement and clearing | Real Python and native MCP origin/redirect/session regressions |
+| Network and console diagnostics | Bounded per-tab request lifecycle and console buffers, sanitized request URLs | CDP network and runtime events, bounded per-tab buffers and sanitized request URLs | Python and native diagnostics integration tests |
 | Compact responses | Optional on SDK/MCP navigation and snapshots | Optional native snapshots retain content/actions and omit token statistics | Python and native compact control regressions |
 | Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | mcp uses Python SessionManager; native-mcp owns one session per connection |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
@@ -47,7 +53,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 
 The stdio entrypoints `python -m aerobrowse.mcp_server`, `aerobrowse mcp`, and Rust
 `mcp` use a bounded UTF-8 newline transport before SDK deserialization. A frame is
-at most 131072 bytes, JSON depth at most 32, each string at most 65536 characters,
+at most 8388608 bytes, JSON depth at most 32, each string at most 2796204 characters (tool schemas retain narrower limits),
 each container at most 2048 entries and the full JSON tree at most 8192 nodes.
 Partial frames have a 10-second absolute deadline from the first byte; idle
 connections may remain idle. At most 64 requests are active. Output is bounded to
@@ -80,12 +86,21 @@ client identity is local-process trust, not remote authentication.
 
 ## Release limitations
 
-Python supports controlled ephemeral form/cookie authentication on owned fixtures;
-native Rust authenticated-session parity is not established. HTTP Authorization
-forwarding, WebSockets, service workers and trusted physical input remain outside
-the supported contract. Native tabs/history, waits, screenshots and DOM actions
-are implemented on Linux. This decision
-does not waive any unapproved production-scope exclusion. Browser action semantics,
+Python and native Rust support controlled ephemeral form/cookie authentication on
+owned Linux fixtures. Native coverage verifies form submission, 303 redirect
+cookies, path and host scoping, separate MCP client isolation, logout and secret
+redaction. Explicit Authorization values can be scoped to one exact origin per
+session. Portable current-origin state and bounded inline files are implemented in both
+Linux runtimes; see the README contract and tests/test_portable_mcp.py. Host Chrome
+profiles, HTTP authentication challenges and trusted physical input remain
+unsupported. Linux service workers use mediated HTTP. Python same-origin
+WebSockets with at most one negotiated subprotocol are bounded. Native document
+WebSockets use a pinned Rust relay with certificate validation, Chromium CSP
+checks, bounded messages and document cleanup. Native iframe sockets and
+dedicated/shared Worker networking remain unsupported.
+Native tabs/history, waits, screenshots and DOM actions are implemented on Linux.
+These results do not waive any unapproved production-scope exclusion. Browser
+action semantics,
 OS controls and their evidence are described separately in the Phase 2 report.
 
 ## Recorded focused verification

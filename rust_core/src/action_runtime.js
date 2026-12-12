@@ -47,6 +47,24 @@ state.perform = args => {
  const entry=state.nodes.get(args.id),error=check(entry,args.generation);if(error)return fail(error);
  const el=entry.node,op=args.operation,value=args.value;
  if(op==='wait')return {success:true};
+ if(op==='upload_transfer'){
+  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+  const staged=globalThis.__aeroTransfer;
+  if(!staged||staged.id!==value||staged.kind!=='upload'||staged.offset!==staged.size)return fail('TRANSFER_NOT_FOUND');
+  const files=new DataTransfer();
+  files.items.add(new File(staged.chunks,staged.name,{type:staged.mime}));
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'files').set.call(el,files.files);
+  send(el,'input');send(el,'change');return {success:true,input_mode:'synthetic_dom'};
+ }
+ if(op==='upload'){
+  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+  if(value.data.length>2796204)return fail('REQUEST_TOO_LARGE');
+  const bytes=Uint8Array.from(atob(value.data),c=>c.charCodeAt(0)),transfer=new DataTransfer();
+  if(bytes.length>2097152)return fail('REQUEST_TOO_LARGE');
+  transfer.items.add(new File([bytes],value.name,{type:value.mime_type}));
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'files').set.call(el,transfer.files);
+  send(el,'input');send(el,'change');return {success:true,input_mode:'synthetic_dom'};
+ }
  if(op==='click'){nativeClick.call(el);return {success:true,input_mode:'synthetic_dom'}};
  if(op==='fill'){
   if(!['INPUT','TEXTAREA'].includes(el.tagName)||el.readOnly||['checkbox','radio','file','button','submit','reset','hidden'].includes(el.type))return fail('ACTION_TYPE_MISMATCH');

@@ -13,15 +13,32 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
-const FRAME_LIMIT: usize = 12 * 1024 * 1024;
+// Fetch events include both JSON-escaped postData and base64 postDataEntries.
+const FRAME_LIMIT: usize = 96 * 1024 * 1024;
+const INPUT_FRAME_LIMIT: usize = 8 * 1024 * 1024;
 const MAX_PENDING_BACKGROUND: usize = 512;
 const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 const ACTION_RUNTIME: &str = include_str!("action_runtime.js");
-type BrokerResult = (String, bool, Result<Value, String>);
+type BrokerResult = (String, String, bool, Result<Value, String>);
+
+enum BrowserActivity {
+    Frame(Value),
+    Socket(websocket::Event),
+    Http(BrokerResult),
+}
 
 #[path = "native_page_tools.rs"]
 mod page_tools;
+
+#[path = "native_diagnostics.rs"]
+mod diagnostics;
+
+#[path = "native_portable.rs"]
+mod portable;
+
+#[path = "native_websocket.rs"]
+mod websocket;
 
 pub struct FidelitySession {
     child: Child,
@@ -31,14 +48,20 @@ pub struct FidelitySession {
     resources: LinuxResources,
     policy: std::sync::Arc<NetworkPolicy>,
     broker_jobs: tokio::task::JoinSet<BrokerResult>,
+    sockets: websocket::Broker,
+    socket_contexts: HashMap<(String, u64), (String, String)>,
+    socket_handshakes: HashMap<u64, (websocket::Key, Value)>,
     read_buffer: Vec<u8>,
     next_id: u64,
     pending_background: HashSet<u64>,
+    pending_sockets: HashSet<u64>,
+    socket_token: String,
     session: String,
     browser_context: String,
     active_target: String,
     main_frame: String,
     tabs: HashMap<String, String>,
+    diagnostics: HashMap<String, diagnostics::PageDiagnostics>,
     context: Option<u64>,
     generation: String,
     serial: u64,
@@ -321,14 +344,20 @@ impl FidelitySession {
             resources,
             policy: std::sync::Arc::new(NetworkPolicy::from_environment()?),
             broker_jobs: tokio::task::JoinSet::new(),
+            sockets: websocket::Broker::new(),
+            socket_contexts: HashMap::new(),
+            socket_handshakes: HashMap::new(),
             read_buffer: Vec::new(),
             next_id: 0,
             pending_background: HashSet::new(),
+            pending_sockets: HashSet::new(),
+            socket_token: uuid::Uuid::new_v4().simple().to_string(),
             session: String::new(),
             browser_context: String::new(),
             active_target: String::new(),
             main_frame: String::new(),
             tabs: HashMap::new(),
+            diagnostics: HashMap::new(),
             context: None,
             generation: String::new(),
             serial: 0,
@@ -392,17 +421,34 @@ impl FidelitySession {
         self.configure_page().await
     }
     async fn configure_page(&mut self) -> Result<(), String> {
+        self.diagnostics.entry(self.session.clone()).or_default();
         self.call("Page.enable", json!({}), true).await?;
         self.call("Runtime.enable", json!({}), true).await?;
+        self.call(
+            "Runtime.addBinding",
+            json!({"name":websocket::BINDING}),
+            true,
+        )
+        .await?;
+        self.call(
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({"source":websocket::RUNTIME.replace("__AERO_SOCKET_TOKEN__", &self.socket_token)}),
+            true,
+        )
+        .await?;
         let tree = self.call("Page.getFrameTree", json!({}), true).await?;
         self.main_frame = tree["frameTree"]["frame"]["id"]
             .as_str()
             .ok_or("CDP_PROTOCOL_ERROR")?
             .into();
+        self.diagnostics
+            .get_mut(&self.session)
+            .expect("page configured")
+            .frame_id = self.main_frame.clone();
         self.call("Network.enable", json!({}), true).await?;
         self.call(
-            "Network.setBypassServiceWorker",
-            json!({"bypass":true}),
+            "Target.setAutoAttach",
+            json!({"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}),
             true,
         )
         .await?;
@@ -421,10 +467,19 @@ impl FidelitySession {
         Ok(())
     }
     async fn send(&mut self, method: &str, params: Value, page: bool) -> Result<u64, String> {
+        let session = page.then(|| self.session.clone());
+        self.send_to(method, params, session.as_deref()).await
+    }
+    async fn send_to(
+        &mut self,
+        method: &str,
+        params: Value,
+        session: Option<&str>,
+    ) -> Result<u64, String> {
         self.next_id = self.next_id.checked_add(1).ok_or("CDP_ID_EXHAUSTED")?;
         let mut frame = json!({"id":self.next_id,"method":method,"params":params});
-        if page {
-            frame["sessionId"] = json!(self.session);
+        if let Some(session) = session {
+            frame["sessionId"] = json!(session);
         }
         let mut raw = serde_json::to_vec(&frame).map_err(|_| "CDP_SERIALIZATION_ERROR")?;
         if raw.len() > FRAME_LIMIT {
@@ -442,38 +497,41 @@ impl FidelitySession {
         Ok(self.next_id)
     }
     async fn background(&mut self, method: &str, params: Value, page: bool) -> Result<(), String> {
+        let session = page.then(|| self.session.clone());
+        self.background_to(method, params, session.as_deref()).await
+    }
+    async fn background_to(
+        &mut self,
+        method: &str,
+        params: Value,
+        session: Option<&str>,
+    ) -> Result<(), String> {
         if self.pending_background.len() >= MAX_PENDING_BACKGROUND {
             return Err("CDP_CAPACITY_EXCEEDED".into());
         }
-        let id = self.send(method, params, page).await?;
+        let id = self.send_to(method, params, session).await?;
         self.pending_background.insert(id);
         Ok(())
     }
     async fn read(&mut self) -> Result<Value, String> {
         loop {
-            let remaining = FRAME_LIMIT.saturating_sub(self.read_buffer.len()) + 1;
-            let mut output = (&mut self.output).take(remaining as u64);
-            tokio::select! {
-                result=output.read_until(0,&mut self.read_buffer)=>{
-                    let bytes=result.map_err(|_|"BROWSER_DISCONNECTED")?;
-                    if bytes==0 {return Err("BROWSER_DISCONNECTED".into());}
-                    break;
-                },
-                result=self.broker_jobs.join_next(), if !self.broker_jobs.is_empty()=>{
-                    let (request_id,main_frame,result)=result.ok_or("CDP_BROKER_FAILED")?.map_err(|_|"CDP_BROKER_FAILED")?;
-                    match result {
-                        Ok(response)=>{
-                            if main_frame && response["responseCode"].as_u64().is_some_and(|status| status >= 400) {
-                                self.network_error=Some("HTTP_ERROR".into());
-                            }
-                            self.background("Fetch.fulfillRequest",response,true).await?;
-                        },
-                        Err(code)=>{
-                            if main_frame {self.network_error=Some(code);}
-                            self.background("Fetch.failRequest",json!({"requestId":request_id,"errorReason":"BlockedByClient"}),true).await?;
-                        }
-                    }
-                }
+            match self.next_activity().await? {
+                BrowserActivity::Frame(frame) => return Ok(frame),
+                activity => self.apply_activity(activity).await?,
+            }
+        }
+    }
+    // This wait can be cancelled. Every write and event mutation happens afterward.
+    async fn next_activity(&mut self) -> Result<BrowserActivity, String> {
+        let remaining = FRAME_LIMIT.saturating_sub(self.read_buffer.len()) + 1;
+        let mut output = (&mut self.output).take(remaining as u64);
+        tokio::select! {
+            Some(event) = self.sockets.incoming.recv() => return Ok(BrowserActivity::Socket(event)),
+            result = self.broker_jobs.join_next(), if !self.broker_jobs.is_empty() => {
+                return Ok(BrowserActivity::Http(result.ok_or("CDP_BROKER_FAILED")?.map_err(|_| "CDP_BROKER_FAILED")?));
+            }
+            result = output.read_until(0, &mut self.read_buffer) => {
+                if result.map_err(|_| "BROWSER_DISCONNECTED")? == 0 { return Err("BROWSER_DISCONNECTED".into()); }
             }
         }
         let mut raw = std::mem::take(&mut self.read_buffer);
@@ -485,7 +543,49 @@ impl FidelitySession {
         if !frame.is_object() {
             return Err("CDP_PROTOCOL_ERROR".into());
         }
-        Ok(frame)
+        Ok(BrowserActivity::Frame(frame))
+    }
+    async fn apply_activity(&mut self, activity: BrowserActivity) -> Result<(), String> {
+        match activity {
+            BrowserActivity::Socket(event) => self.socket_event(event).await,
+            BrowserActivity::Frame(frame) => {
+                if let Some(id) = frame["id"].as_u64() {
+                    self.background_response(id, &frame).await
+                } else {
+                    self.event(frame).await
+                }
+            }
+            BrowserActivity::Http((session_id, request_id, main_frame, result)) => {
+                if !self.diagnostics.contains_key(&session_id) {
+                    return Ok(());
+                }
+                match result {
+                    Ok(response) => {
+                        if main_frame
+                            && session_id == self.session
+                            && response["responseCode"]
+                                .as_u64()
+                                .is_some_and(|status| status >= 400)
+                        {
+                            self.network_error = Some("HTTP_ERROR".into());
+                        }
+                        self.background_to("Fetch.fulfillRequest", response, Some(&session_id))
+                            .await
+                    }
+                    Err(code) => {
+                        if main_frame && session_id == self.session {
+                            self.network_error = Some(code);
+                        }
+                        self.background_to(
+                            "Fetch.failRequest",
+                            json!({"requestId":request_id,"errorReason":"BlockedByClient"}),
+                            Some(&session_id),
+                        )
+                        .await
+                    }
+                }
+            }
+        }
     }
     async fn call(&mut self, method: &str, params: Value, page: bool) -> Result<Value, String> {
         let id = self.send(method, params, page).await?;
@@ -509,28 +609,167 @@ impl FidelitySession {
                         .cloned()
                         .ok_or_else(|| "CDP_PROTOCOL_ERROR".into());
                 }
-                if !self.pending_background.remove(&response_id) {
-                    return Err("CDP_CORRELATION_ERROR".into());
-                }
-                if frame.get("error").is_some() {
-                    return Err("CDP_BROKER_FAILED".into());
-                }
+                self.background_response(response_id, &frame).await?;
             } else {
                 self.event(frame).await?;
             }
         }
     }
+    async fn background_response(&mut self, id: u64, frame: &Value) -> Result<(), String> {
+        if let Some((key, mut payload)) = self.socket_handshakes.remove(&id) {
+            if !self
+                .socket_contexts
+                .contains_key(&(key.session.clone(), key.context))
+            {
+                return Ok(());
+            }
+            if frame.get("error").is_some() {
+                return self
+                    .socket_event(websocket::Event {
+                        key,
+                        value: json!({"type":"closed"}),
+                    })
+                    .await;
+            }
+            let header = frame["result"]["cookies"]
+                .as_array()
+                .ok_or("CDP_PROTOCOL_ERROR")?
+                .iter()
+                .filter(|cookie| cookie.get("partitionKey").is_none())
+                .filter_map(|cookie| {
+                    Some(format!(
+                        "{}={}",
+                        cookie["name"].as_str()?,
+                        cookie["value"].as_str()?
+                    ))
+                })
+                .collect::<Vec<_>>()
+                .join("; ");
+            payload["cookies"] = json!(header);
+            if !self
+                .sockets
+                .start(key.clone(), self.policy.clone(), payload)
+            {
+                return self
+                    .socket_event(websocket::Event {
+                        key,
+                        value: json!({"type":"closed"}),
+                    })
+                    .await;
+            }
+            return Ok(());
+        }
+        // Navigation may retire the execution context before a socket dispatch runs.
+        if self.pending_sockets.remove(&id) {
+            return Ok(());
+        }
+        if !self.pending_background.remove(&id) {
+            return Err("CDP_CORRELATION_ERROR".into());
+        }
+        if frame.get("error").is_some() {
+            return Err("CDP_BROKER_FAILED".into());
+        }
+        Ok(())
+    }
     async fn event(&mut self, event: Value) -> Result<(), String> {
-        if event
-            .get("sessionId")
-            .is_some_and(|id| id.as_str() != Some(self.session.as_str()))
+        let session_id = event["sessionId"].as_str().unwrap_or_default();
+        let active = session_id == self.session;
+        match event["method"].as_str() {
+            Some("Runtime.executionContextCreated") => {
+                let context = &event["params"]["context"];
+                if context["auxData"]["isDefault"] == true
+                    && self.tabs.values().any(|id| id == session_id)
+                {
+                    if let (Some(id), Some(origin)) =
+                        (context["id"].as_u64(), context["origin"].as_str())
+                    {
+                        if self.socket_contexts.len() < 128 {
+                            self.socket_contexts.insert(
+                                (session_id.to_string(), id),
+                                (
+                                    origin.to_string(),
+                                    context["auxData"]["frameId"]
+                                        .as_str()
+                                        .unwrap_or_default()
+                                        .to_string(),
+                                ),
+                            );
+                        }
+                    }
+                }
+            }
+            Some("Runtime.executionContextDestroyed") => {
+                if let Some(id) = event["params"]["executionContextId"].as_u64() {
+                    self.sockets.clear_context(session_id, Some(id));
+                    self.socket_contexts.remove(&(session_id.to_string(), id));
+                }
+            }
+            Some("Runtime.executionContextsCleared") => {
+                self.sockets.clear_context(session_id, None);
+                self.socket_contexts
+                    .retain(|(session, _), _| session != session_id);
+            }
+            Some("Runtime.bindingCalled") if event["params"]["name"] == websocket::BINDING => {
+                return self.socket_binding(&event).await;
+            }
+            _ => {}
+        }
+        if let Some(diagnostics) = self.diagnostics.get_mut(session_id) {
+            diagnostics.event(
+                event["method"].as_str().unwrap_or_default(),
+                &event["params"],
+            );
+        }
+        if event["method"] == "Target.attachedToTarget" {
+            let child = event["params"]["sessionId"]
+                .as_str()
+                .ok_or("CDP_PROTOCOL_ERROR")?
+                .to_string();
+            let kind = event["params"]["targetInfo"]["type"]
+                .as_str()
+                .unwrap_or_default();
+            if kind == "service_worker" {
+                if self.diagnostics.len() >= 64 {
+                    return Err("CDP_CAPACITY_EXCEEDED".into());
+                }
+                self.diagnostics.entry(child.clone()).or_default();
+                self.background_to("Network.enable", json!({}), Some(&child))
+                    .await?;
+                self.background_to(
+                    "Fetch.enable",
+                    json!({"patterns":[{"urlPattern":"*","requestStage":"Request"}]}),
+                    Some(&child),
+                )
+                .await?;
+                self.background_to(
+                    "Target.setAutoAttach",
+                    json!({"autoAttach":true,"waitForDebuggerOnStart":true,"flatten":true}),
+                    Some(&child),
+                )
+                .await?;
+            }
+            self.background_to("Runtime.runIfWaitingForDebugger", json!({}), Some(&child))
+                .await?;
+            return Ok(());
+        }
+        if event["method"] == "Target.detachedFromTarget" {
+            if let Some(child) = event["params"]["sessionId"].as_str() {
+                if !self.tabs.values().any(|session| session == child) {
+                    self.diagnostics.remove(child);
+                }
+            }
+        }
+        if !session_id.is_empty()
+            && !active
+            && (event["method"] != "Fetch.requestPaused"
+                || !self.diagnostics.contains_key(session_id))
         {
             return Ok(());
         }
         match event["method"].as_str() {
             Some("Fetch.requestPaused") => {
                 let params = &event["params"];
-                if params.get("redirectedRequestId").is_some() {
+                if active && params.get("redirectedRequestId").is_some() {
                     self.redirect_count += 1;
                     if self.redirect_count > 5 {
                         self.network_error = Some("TOO_MANY_REDIRECTS".into());
@@ -541,16 +780,22 @@ impl FidelitySession {
                 }
                 let params = params.clone();
                 let policy = self.policy.clone();
-                let error = self.network_error.clone();
-                let main_frame = params["resourceType"].as_str() == Some("Document")
+                let error = if active {
+                    self.network_error.clone()
+                } else {
+                    None
+                };
+                let main_frame = active
+                    && params["resourceType"].as_str() == Some("Document")
                     && params["frameId"].as_str() == Some(self.main_frame.as_str());
+                let session_id = session_id.to_string();
                 self.broker_jobs.spawn(async move {
                     let id = params["requestId"].as_str().unwrap_or_default().to_string();
                     let result = match error {
                         Some(code) => Err(code),
                         None => policy.fulfill(&params).await,
                     };
-                    (id, main_frame, result)
+                    (session_id, id, main_frame, result)
                 });
             }
             Some("Page.domContentEventFired") => self.loaded = true,
@@ -598,18 +843,40 @@ impl FidelitySession {
             .cloned()
             .ok_or_else(|| "CDP_PROTOCOL_ERROR".into())
     }
-    async fn live_snapshot(&mut self) -> Result<Value, String> {
-        if let Some(code) = &self.network_error {
-            return Err(code.clone());
-        }
+    async fn refresh_action_world(&mut self) -> Result<(), String> {
         let frame = self.call("Page.getFrameTree", json!({}), true).await?;
-        let world = self.call("Page.createIsolatedWorld", json!({"frameId":frame["frameTree"]["frame"]["id"],"worldName":"AeroBrowse actions"}), true).await?;
+        let world = self
+            .call(
+                "Page.createIsolatedWorld",
+                json!({
+                    "frameId": frame["frameTree"]["frame"]["id"],
+                    "worldName": "AeroBrowse actions"
+                }),
+                true,
+            )
+            .await?;
         self.context = Some(
             world["executionContextId"]
                 .as_u64()
                 .ok_or("CDP_PROTOCOL_ERROR")?,
         );
-        self.evaluate(format!("if(globalThis.__aeroState)globalThis.__aeroState.dispose();globalThis.__aeroState={ACTION_RUNTIME};true")).await?;
+        Ok(())
+    }
+    async fn live_snapshot(&mut self) -> Result<Value, String> {
+        if let Some(code) = &self.network_error {
+            return Err(code.clone());
+        }
+        self.refresh_action_world().await?;
+        let bootstrap = format!(
+            "if(globalThis.__aeroState)globalThis.__aeroState.dispose();globalThis.__aeroState={ACTION_RUNTIME};true"
+        );
+        if let Err(code) = self.evaluate(bootstrap.clone()).await {
+            if code != "STALE_ACTION_ID" {
+                return Err(code);
+            }
+            self.refresh_action_world().await?;
+            self.evaluate(bootstrap).await?;
+        }
         self.serial = self.serial.checked_add(1).ok_or("GENERATION_EXHAUSTED")?;
         self.generation = format!(
             "{:016x}{:016x}",
@@ -682,6 +949,7 @@ impl FidelitySession {
                     "CDP_CORRELATION_ERROR",
                     "CDP_FRAME_TOO_LARGE",
                     "CDP_PROTOCOL_ERROR",
+                    "CDP_CAPACITY_EXCEEDED",
                 ]
                 .contains(&code.as_str())
                 {
@@ -716,6 +984,18 @@ impl FidelitySession {
             "evaluate" => self.page_evaluate(request).await,
             "storage" => self.storage(request).await,
             "cookies" => self.cookies(request).await,
+            "transfer" => self.portable_data(request).await,
+            "session_state" | "download" => self.portable_data(request).await,
+            "upload" => self.upload(request).await,
+            "authorization" => {
+                let origin = request["origin"].as_str().ok_or("INVALID_ARGUMENT")?;
+                let value = match request.get("value") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(value)) => Some(value.as_str()),
+                    _ => return Err("INVALID_ARGUMENT".into()),
+                };
+                self.policy.authorization(origin, value).await
+            }
             "back" => self.history(-1).await,
             "forward" => self.history(1).await,
             "reload" => {
@@ -729,6 +1009,7 @@ impl FidelitySession {
                 self.live_snapshot().await
             }
             "tabs" | "new_tab" | "switch_tab" | "close_tab" => self.tab_operation(request).await,
+            "network_requests" | "console_messages" => self.page_diagnostics(request).await,
             "wait" if request.get("name").is_some() => self.discovery_wait(request).await,
             "click" | "fill" | "select" | "check" | "press" | "wait" => {
                 let operation = request["operation"].as_str().ok_or("INVALID_REQUEST")?;
@@ -834,6 +1115,9 @@ impl FidelitySession {
                     self.call("Target.closeTarget", json!({"targetId":id}), false)
                         .await?;
                     self.tabs.remove(id);
+                    self.sockets.clear_context(&session, None);
+                    self.socket_contexts.retain(|(id, _), _| id != &session);
+                    self.diagnostics.remove(&session);
                     if id != self.active_target {
                         return Ok(json!({"success":true,"active_tab_id":self.active_target}));
                     }
@@ -898,9 +1182,7 @@ impl FidelitySession {
         while !self.loaded {
             let event = self.read().await?;
             if let Some(id) = event["id"].as_u64() {
-                if !self.pending_background.remove(&id) || event.get("error").is_some() {
-                    return Err("CDP_BROKER_FAILED".into());
-                }
+                self.background_response(id, &event).await?;
             } else {
                 self.event(event).await?;
             }
@@ -953,6 +1235,9 @@ impl FidelitySession {
         }
     }
     pub(crate) async fn close(mut self) -> Result<(), String> {
+        for session in self.tabs.values() {
+            self.sockets.clear_context(session, None);
+        }
         self.broker_jobs.abort_all();
         self.child
             .start_kill()
@@ -972,7 +1257,16 @@ pub async fn run_session() -> Result<(), String> {
     loop {
         // An idle connection may stay open; partial frames have an absolute deadline.
         let mut first = [0_u8; 1];
-        let count = input.read(&mut first).await.map_err(|_| "INPUT_CLOSED")?;
+        let count = if let Some(session) = browser.as_mut() {
+            loop {
+                tokio::select! {
+                    result = input.read(&mut first) => break result.map_err(|_| "INPUT_CLOSED")?,
+                    result = session.next_activity() => session.apply_activity(result?).await?,
+                }
+            }
+        } else {
+            input.read(&mut first).await.map_err(|_| "INPUT_CLOSED")?
+        };
         if count == 0 {
             break;
         }
@@ -980,13 +1274,15 @@ pub async fn run_session() -> Result<(), String> {
         if first[0] != b'\n' {
             tokio::time::timeout(
                 Duration::from_secs(10),
-                (&mut input).take(131072).read_until(b'\n', &mut frame),
+                (&mut input)
+                    .take(INPUT_FRAME_LIMIT as u64)
+                    .read_until(b'\n', &mut frame),
             )
             .await
             .map_err(|_| "INPUT_TIMEOUT")?
             .map_err(|_| "INPUT_CLOSED")?;
         }
-        if frame.len() > 131072 || frame.last() != Some(&b'\n') {
+        if frame.len() > INPUT_FRAME_LIMIT || frame.last() != Some(&b'\n') {
             return Err("REQUEST_TOO_LARGE".into());
         }
         let request: Value = match serde_json::from_slice(&frame) {

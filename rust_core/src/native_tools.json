@@ -1,5 +1,316 @@
 [
   {
+    "name": "browser_transfer",
+    "description": "Stage files up to 16 MiB in 256 KiB chunks. download_stream_begin reads same-origin range servers with strong ETags up to 1 GiB without whole-file staging. Actions upload_begin, upload_chunk, upload_finish, download_begin, download_stream_begin, download_chunk, cancel. Handles expire after 60 idle seconds in their active document.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "upload_begin",
+            "upload_chunk",
+            "upload_finish",
+            "download_begin",
+            "download_stream_begin",
+            "download_chunk",
+            "cancel"
+          ]
+        },
+        "transfer_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "action_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "data": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 349528
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "size": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16777216
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "mime_type": {
+          "type": "string",
+          "default": "application/octet-stream"
+        }
+      },
+      "required": [
+        "session_id",
+        "action"
+      ]
+    }
+  },
+  {
+    "name": "browser_download",
+    "description": "Fetch a same-origin URL through the browser broker; return at most 2 MiB as base64. No disk writes.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 8192
+        }
+      },
+      "required": [
+        "session_id",
+        "url"
+      ]
+    }
+  },
+  {
+    "name": "browser_upload",
+    "description": "Assign one inline base64 file (max 2 MiB) to a current file-input action. No host paths.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 2796204
+        },
+        "mime_type": {
+          "type": "string",
+          "default": "application/octet-stream"
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id",
+        "action_id",
+        "name",
+        "data"
+      ]
+    }
+  },
+  {
+    "name": "browser_session_state",
+    "description": "Export/import bounded current-origin storage and host cookies. Returned state contains secrets. Import merges cookies; reload afterwards.",
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "export",
+            "import"
+          ],
+          "default": "export"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id"
+      ]
+    }
+  },
+  {
+    "name": "browser_authorization",
+    "description": "Set an Authorization value for one exact HTTP(S) origin in this session. Setting replaces the previous origin. Omit value or use null to clear the matching origin.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "minLength": 32,
+          "maxLength": 128,
+          "type": "string"
+        },
+        "origin": {
+          "minLength": 1,
+          "maxLength": 8192,
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "maxLength": 8192,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "session_id",
+        "origin"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_network_requests",
+    "description": "Inspect recent active-tab requests. URLs omit credentials, query and fragment.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "minLength": 32,
+          "maxLength": 128,
+          "type": "string"
+        },
+        "limit": {
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "browser_console_messages",
+    "description": "Inspect bounded active-tab console messages. Page-authored text may contain sensitive data.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "minLength": 32,
+          "maxLength": 128,
+          "type": "string"
+        },
+        "limit": {
+          "default": 50,
+          "minimum": 1,
+          "maximum": 100,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "browser_navigate",
     "description": "Navigate; omit session_id to create an owned session, then reuse the returned ID.",
     "inputSchema": {

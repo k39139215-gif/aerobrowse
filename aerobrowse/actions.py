@@ -17,15 +17,23 @@ INSTALL = files("aerobrowse").joinpath("action_runtime.js").read_text(encoding="
 class ActionContext:
     """Own one CDP isolated context. Values are always JSON serialized."""
 
-    def __init__(self, page: Any, *, world_name: str = "AeroBrowse actions"):
+    def __init__(
+        self,
+        page: Any,
+        *,
+        world_name: str = "AeroBrowse actions",
+        install_actions: bool = True,
+    ):
         self.page = page
+        self.install_actions = install_actions
         self.session = page.context.new_cdp_session(page)
         frame = self.session.send("Page.getFrameTree")["frameTree"]["frame"]["id"]
         self.context_id = self.session.send(
             "Page.createIsolatedWorld",
             {"frameId": frame, "worldName": world_name},
         )["executionContextId"]
-        self._evaluate("globalThis.__aeroState = " + INSTALL + "; true")
+        if install_actions:
+            self._evaluate("globalThis.__aeroState = " + INSTALL + "; true")
 
     def _evaluate(self, expression: str) -> Any:
         result = self.session.send(
@@ -66,6 +74,7 @@ class ActionContext:
 
     def close(self) -> None:
         try:
-            self._evaluate("globalThis.__aeroState.dispose();true")
+            if self.install_actions:
+                self._evaluate("globalThis.__aeroState.dispose();true")
         finally:
             self.session.detach()

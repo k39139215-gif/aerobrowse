@@ -217,6 +217,32 @@ class AeroBrowser:
             "evaluate", expression=expression, timeout_ms=timeout_ms
         )
 
+    def _diagnostics(self, operation: str, limit: int) -> dict[str, Any]:
+        with self._lock:
+            if type(limit) is not int or not 1 <= limit <= 100:
+                return AeroError(
+                    "INVALID_ARGUMENT", "limit must be from 1 to 100"
+                ).result()
+            if not self.current_url:
+                return AeroError(
+                    "NO_ACTIVE_PAGE", "Navigate before inspecting diagnostics"
+                ).result()
+            if self.active_engine != "fidelity" or self._fidelity is None:
+                return AeroError(
+                    "FIDELITY_REQUIRED",
+                    "Navigate with force_fidelity=True to capture page diagnostics",
+                ).result()
+            try:
+                return getattr(self._fidelity, operation)(limit=limit)
+            except AeroError as exc:
+                return exc.result()
+
+    def network_requests(self, limit: int = 50) -> dict[str, Any]:
+        return self._diagnostics("network_requests", limit)
+
+    def console_messages(self, limit: int = 50) -> dict[str, Any]:
+        return self._diagnostics("console_messages", limit)
+
     def storage(
         self,
         area: str = "local",
@@ -227,6 +253,61 @@ class AeroBrowser:
         return self._page_operation(
             "storage", area=area, action=action, key=key, value=value
         )
+
+    def session_state(
+        self, action: str = "export", state: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        return self._page_operation("session_state", action=action, state=state)
+
+    def transfer(
+        self,
+        action: str,
+        transfer_id: str | None = None,
+        name: str | None = None,
+        size: int | None = None,
+        mime_type: str = "application/octet-stream",
+        data: str | None = None,
+        offset: int = 0,
+        url: str | None = None,
+        action_id: str | None = None,
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        return self._page_operation(
+            "transfer",
+            action=action,
+            transfer_id=transfer_id,
+            name=name,
+            size=size,
+            mime_type=mime_type,
+            data=data,
+            offset=offset,
+            url=url,
+            action_id=action_id,
+            generation=generation,
+        )
+
+    def download(self, url: str) -> dict[str, Any]:
+        return self._page_operation("download", url=url)
+
+    def upload(
+        self,
+        action_id: str,
+        name: str,
+        data: str,
+        mime_type: str = "application/octet-stream",
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        return self._page_operation(
+            "upload",
+            action_id=action_id,
+            name=name,
+            data=data,
+            mime_type=mime_type,
+            generation=generation,
+        )
+
+    def authorization(self, origin: str, value: str | None = None) -> dict[str, Any]:
+        return self._page_operation("authorization", origin=origin, value=value)
 
     def cookies(
         self,
@@ -316,6 +397,13 @@ class AeroBrowser:
                 "evaluate",
                 "storage",
                 "cookies",
+                "authorization",
+                "session_state",
+                "upload",
+                "download",
+                "transfer",
+                "network_requests",
+                "console_messages",
                 "tabs",
                 "new_tab",
                 "switch_tab",
@@ -345,13 +433,18 @@ class AeroBrowser:
                 "End",
             ],
             "cookies": "ephemeral context-scoped; shared only within owning session",
+            "authorization": "one explicit HTTP Authorization value per session, scoped to an exact origin; null clears it",
+            "portable_data_limit_bytes": 2 * 1024 * 1024,
+            "transfer_file_limit_bytes": 16 * 1024 * 1024,
+            "transfer_chunk_limit_bytes": 256 * 1024,
+            "session_state": "current-origin local/session storage and applicable host-only unpartitioned cookies; explicit sensitive JSON; import replaces storage and merges cookies",
+            "upload": "one inline base64 file, fresh file-input action; no host paths",
+            "download": "same-origin URL fetched by Chromium through broker; inline base64 result; disk downloads denied",
             "unsupported": [
                 "trusted physical input",
-                "file uploads",
-                "downloads",
-                "WebSocket",
-                "service workers",
-                "HTTP Authorization",
+                "host filesystem paths and unrestricted profile mounting",
+                "native WebSocket and cross-origin/subprotocol Python WebSocket",
+                "HTTP authentication challenge negotiation",
             ],
             "recovery": {
                 "STALE_ACTION_ID": "Request browser_snapshot and choose a new action; IDs are never remapped",

@@ -1,0 +1,56 @@
+[
+  {
+    "backend": "python",
+    "url": "https://example.com",
+    "passed": true,
+    "seconds": 5.75,
+    "error": null,
+    "markdown_characters": 973,
+    "diagnostics_success": true
+  },
+  {
+    "backend": "python",
+    "url": "https://docs.python.org/3/",
+    "passed": true,
+    "seconds": 5.02,
+    "error": null,
+    "markdown_characters": 8664,
+    "diagnostics_success": true
+  },
+  {
+    "backend": "python",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket",
+    "passed": true,
+    "seconds": 6.09,
+    "error": null,
+    "markdown_characters": 18849,
+    "diagnostics_success": true
+  },
+  {
+    "backend": "native",
+    "url": "https://example.com",
+    "passed": true,
+    "seconds": 4.421,
+    "error": null,
+    "markdown_characters": 934,
+    "diagnostics_success": true
+  },
+  {
+    "backend": "native",
+    "url": "https://docs.python.org/3/",
+    "passed": true,
+    "seconds": 6.568,
+    "error": null,
+    "markdown_characters": 4813,
+    "diagnostics_success": true
+  },
+  {
+    "backend": "native",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSocket",
+    "passed": true,
+    "seconds": 5.875,
+    "error": null,
+    "markdown_characters": 5877,
+    "diagnostics_success": true
+  }
+]

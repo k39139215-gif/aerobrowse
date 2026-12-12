@@ -8,14 +8,17 @@ import sys
 import time
 import uuid
 from typing import Any
+from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from aerobrowse.actions import ActionContext
 from aerobrowse.cdp_broker import install as install_broker
+from aerobrowse.diagnostics import PageDiagnostics, validate_limit
 from aerobrowse.errors import AeroError
 from aerobrowse.isolation import IsolatedLauncher
+from aerobrowse.portable import LIMIT, RUNTIME, state_cookies, upload_value
 from aerobrowse.pruner import SemanticPruner
 from aerobrowse.security import NetworkPolicy, SafeTransport
 from aerobrowse.tokens import measure_output
@@ -63,6 +66,7 @@ class FidelityEngine:
         self._action_context: ActionContext | None = None
         self._tabs: dict[str, Any] = {}
         self._brokers: dict[Any, Any] = {}
+        self._diagnostics: dict[Any, PageDiagnostics] = {}
         self._creating_page = False
         self._pending_pages: list[Any] = []
         self.max_tabs = 8
@@ -105,11 +109,14 @@ class FidelityEngine:
                     ) from exc
                 self.current_context = self.browser.new_context(
                     accept_downloads=False,
-                    service_workers="block",
+                    service_workers="allow",
                     viewport={"width": 1280, "height": 800},
                 )
+                self.current_context.route("**/*", self._worker_route)
                 self.current_context.set_default_timeout(5000)
-                self.current_context.route_web_socket("**/*", lambda ws: ws.close())
+                from aerobrowse.websocket_broker import WebSocketBroker
+
+                self._websockets = WebSocketBroker(self.transport)
                 self.current_context.on("page", self._new_page)
                 self.current_page = self._open_page()
             except (AeroError, PlaywrightError):
@@ -118,6 +125,40 @@ class FidelityEngine:
         if self.current_page is None or self.current_page.is_closed():
             self.current_page = self._open_page()
         return self.current_page
+
+    async def _worker_route(self, route: Any) -> None:
+        from playwright.async_api import Route as AsyncRoute
+
+        async_route = AsyncRoute(route._impl_obj)
+        request = route.request
+        if request.service_worker is None:
+            await async_route.fallback()
+            return
+        try:
+            if (
+                _redirect_count(request, self.policy.limits.redirects)
+                > self.policy.limits.redirects
+            ):
+                raise AeroError("TOO_MANY_REDIRECTS", "Worker redirect limit exceeded")
+            if self._broker_slots is None:
+                self._broker_slots = asyncio.Semaphore(8)
+            async with self._broker_slots:
+                response = await asyncio.to_thread(
+                    self.transport._browser_request,
+                    request.url,
+                    method=request.method,
+                    headers=request.headers,
+                    body=request.post_data_buffer or b"",
+                )
+            await async_route.fulfill(
+                status=response.status,
+                headers=self._response_headers(response),
+                body=response.body,
+            )
+        except AeroError:
+            await async_route.abort("blockedbyclient")
+        except PlaywrightError:
+            await async_route.abort("blockedbyclient")
 
     def _new_page(self, page: Any) -> None:
         # Only explicit API-created blank tabs are admitted. Page-created popups
@@ -133,11 +174,16 @@ class FidelityEngine:
         self._creating_page = True
         try:
             page = self.current_context.new_page()
+
+            async def websocket_route(route: Any) -> None:
+                await self._websockets.route(route, page)
+
+            page.route_web_socket("**/*", websocket_route)
             self._brokers[page] = install_broker(
                 page,
                 self._broker,
                 self._broker_failed,
-                max_body_bytes=self.policy.limits.body_bytes,
+                max_body_bytes=self.policy.limits.browser_body_bytes,
             )
         except PlaywrightError:
             pending, self._pending_pages = self._pending_pages, []
@@ -157,12 +203,17 @@ class FidelityEngine:
             raise AeroError("TAB_FAILED", "Browser rejected the new tab")
         tab_id = uuid.uuid4().hex
         self._tabs[tab_id] = page
+        diagnostics = PageDiagnostics(page)
+        self._diagnostics[page] = diagnostics
+        self._brokers[page].on("Page.frameNavigated", diagnostics.frame_navigated)
+        self._brokers[page].send("Page.enable")
         page.on("close", lambda closed_page: self._tab_closed(tab_id, closed_page))
         return page
 
     def _tab_closed(self, tab_id: str, page: Any) -> None:
         self._brokers.pop(page, None)
         self._network_errors.pop(page, None)
+        self._diagnostics.pop(page, None)
         self._tabs.pop(tab_id, None)
         if page == self.current_page:
             self._invalidate()
@@ -175,6 +226,30 @@ class FidelityEngine:
         if page is None or page.is_closed():
             raise AeroError("TAB_NOT_FOUND", "Tab does not exist in this session")
         return page
+
+    def _diagnostic_read(self, operation: str, limit: int) -> dict[str, Any]:
+        try:
+            validate_limit(limit)
+            page = self.current_page
+            if page is None or page.is_closed():
+                raise AeroError(
+                    "NO_ACTIVE_PAGE", "Navigate before inspecting diagnostics"
+                )
+            # A protocol roundtrip dispatches queued events without running page code.
+            self._brokers[page].send("Page.getFrameTree")
+            return getattr(self._diagnostics[page], operation)(limit)
+        except AeroError as exc:
+            return exc.result()
+        except PlaywrightError:
+            return AeroError(
+                "DIAGNOSTICS_FAILED", "Could not read page diagnostics"
+            ).result()
+
+    def network_requests(self, limit: int = 50) -> dict[str, Any]:
+        return self._diagnostic_read("network_requests", limit)
+
+    def console_messages(self, limit: int = 50) -> dict[str, Any]:
+        return self._diagnostic_read("console_messages", limit)
 
     def _active_tab_id(self) -> str | None:
         return next(
@@ -413,6 +488,22 @@ class FidelityEngine:
             error = self._network_errors.get(page) or AeroError(
                 "NAVIGATION_FAILED", "Browser navigation failed"
             )
+            if page in self._network_errors and not page.url.startswith(
+                "chrome-error:"
+            ):
+                # The failed goto can return before Chromium commits its error page.
+                # Drain that commit so it cannot interrupt the next navigation.
+                try:
+                    page.wait_for_event(
+                        "framenavigated",
+                        predicate=lambda frame: (
+                            frame == page.main_frame
+                            and frame.url.startswith("chrome-error:")
+                        ),
+                        timeout=min(timeout_ms, 1000),
+                    )
+                except PlaywrightError:
+                    pass
             log.warning("navigation_failed", extra={"error_code": error.code})
             return {**error.result(), "engine": "fidelity"}
 
@@ -501,6 +592,14 @@ class FidelityEngine:
                 and len(value.encode()) > self.policy.limits.body_bytes
             ):
                 raise AeroError("REQUEST_TOO_LARGE", "Action value exceeds limit")
+            if operation == "upload":
+                if not isinstance(value, dict) or set(value) != {
+                    "name",
+                    "data",
+                    "mime_type",
+                }:
+                    raise AeroError("INVALID_ARGUMENT", "Use inline file data")
+                value = upload_value(**value)
             if operation in {"fill", "select", "press"} and not isinstance(value, str):
                 raise AeroError("INVALID_ARGUMENT", "Action requires a string")
             if operation == "check" and not isinstance(value, bool):
@@ -801,6 +900,234 @@ class FidelityEngine:
             if action != "get":
                 self._invalidate()
 
+    def authorization(self, origin: str, value: str | None = None) -> dict[str, Any]:
+        return self.transport.authorization(origin, value)
+
+    def upload(
+        self,
+        action_id: str,
+        name: str,
+        data: str,
+        mime_type: str = "application/octet-stream",
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        return self.perform(
+            "upload", action_id, upload_value(name, data, mime_type), generation
+        )
+
+    def _portable(
+        self, arguments: dict[str, Any], *, transfer: bool = False
+    ) -> dict[str, Any]:
+        if not self.current_page or self.current_page.is_closed():
+            raise AeroError("NO_ACTIVE_PAGE", "Navigate before accessing portable data")
+        context = ActionContext(
+            self.current_page,
+            world_name="AeroBrowse actions" if transfer else "AeroBrowse portable data",
+            install_actions=not transfer,
+        )
+        try:
+            result = context.session.send(
+                "Runtime.evaluate",
+                {
+                    "expression": "(" + RUNTIME + ")(" + json.dumps(arguments) + ")",
+                    "contextId": context.context_id,
+                    "returnByValue": True,
+                    "awaitPromise": True,
+                },
+            )
+            if result.get("exceptionDetails"):
+                raise AeroError(
+                    "PORTABLE_DATA_FAILED", "Portable data operation failed"
+                )
+            value = result["result"]["value"]
+            if value.get("error"):
+                raise AeroError(value["error"], "Portable data operation rejected")
+            return value
+        finally:
+            context.close()
+
+    def transfer(
+        self,
+        action: str,
+        transfer_id: str | None = None,
+        name: str | None = None,
+        size: int | None = None,
+        mime_type: str = "application/octet-stream",
+        data: str | None = None,
+        offset: int = 0,
+        url: str | None = None,
+        action_id: str | None = None,
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        if action == "upload_begin":
+            if not isinstance(name, str):
+                raise AeroError("INVALID_ARGUMENT", "File name is required")
+            upload_value(name, "", mime_type)
+        if action in {"download_begin", "download_stream_begin"}:
+            if not isinstance(url, str):
+                raise AeroError("INVALID_ARGUMENT", "Download URL is required")
+            self.policy.validate(url)
+        result = self._portable(
+            {
+                "operation": "transfer",
+                "action": action,
+                "transfer_id": transfer_id,
+                "name": name,
+                "size": size,
+                "mime_type": mime_type,
+                "data": data,
+                "offset": offset,
+                "url": url,
+                "action_id": action_id,
+                "generation": generation or self.generation,
+            },
+            transfer=True,
+        )
+        if action == "upload_finish":
+            return self.snapshot()
+        return result
+
+    def download(self, url: str) -> dict[str, Any]:
+        self.policy.validate(url)
+        return self._portable({"operation": "download", "url": url})
+
+    def session_state(
+        self, action: str = "export", state: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        if action not in {"export", "import"} or (
+            action == "export" and state is not None
+        ):
+            raise AeroError(
+                "INVALID_ARGUMENT", "Use export or import with explicit state"
+            )
+        cookies = state_cookies(state) if action == "import" else []
+        value = self._portable(
+            {"operation": "session_state", "action": action, "state": state}
+        )
+        page = self.current_page
+        if action == "import":
+            session = self.current_context.new_cdp_session(page)
+            token = value["token"]
+            origin = value["origin"]
+            host = urlsplit(origin).hostname
+            touched = []
+            try:
+                previous = session.send("Network.getAllCookies")["cookies"]
+                self._portable({"action": "apply", "token": token})
+                for cookie in cookies:
+                    self._portable({"action": "check", "token": token})
+                    touched.append(cookie)
+                    result = session.send(
+                        "Network.setCookie", {**cookie, "url": origin + "/"}
+                    )
+                    if not result.get("success"):
+                        raise AeroError(
+                            "COOKIE_FAILED", "Portable cookie could not be restored"
+                        )
+                self._portable({"action": "commit", "token": token})
+            except Exception as import_error:
+                try:
+                    for cookie in reversed(touched):
+                        session.send(
+                            "Network.deleteCookies",
+                            {
+                                "name": cookie["name"],
+                                "domain": host,
+                                "path": cookie["path"],
+                            },
+                        )
+                        saved = next(
+                            (
+                                item
+                                for item in previous
+                                if (
+                                    item["name"] == cookie["name"]
+                                    and item["path"] == cookie["path"]
+                                    and item["domain"] == host
+                                    and "partitionKey" not in item
+                                )
+                            ),
+                            None,
+                        )
+                        if saved:
+                            restored = {
+                                key: saved[key]
+                                for key in (
+                                    "name",
+                                    "value",
+                                    "path",
+                                    "secure",
+                                    "httpOnly",
+                                    "sameSite",
+                                    "priority",
+                                    "sameParty",
+                                    "sourceScheme",
+                                    "sourcePort",
+                                )
+                                if key in saved
+                            }
+                            if saved["expires"] > 0:
+                                restored["expires"] = saved["expires"]
+                            parsed = urlsplit(origin)
+                            scheme = (
+                                "https"
+                                if saved.get("sourceScheme") == "Secure"
+                                else "http"
+                            )
+                            hostname = f"[{host}]" if ":" in host else host
+                            port = saved.get("sourcePort", -1)
+                            source = (
+                                f"{scheme}://{hostname}:{port}/"
+                                if port >= 0
+                                else parsed.geturl() + "/"
+                            )
+                            result = session.send(
+                                "Network.setCookie",
+                                {
+                                    **restored,
+                                    "url": source,
+                                },
+                            )
+                            if not result.get("success"):
+                                raise AeroError(
+                                    "STATE_ROLLBACK_FAILED", "Cookie rollback failed"
+                                )
+                    self._portable({"action": "rollback", "token": token})
+                except Exception as rollback_error:
+                    self.close()
+                    raise AeroError(
+                        "STATE_ROLLBACK_FAILED",
+                        "State rollback failed and session was closed",
+                    ) from rollback_error
+                if isinstance(import_error, PlaywrightError):
+                    raise AeroError(
+                        "COOKIE_FAILED", "Portable cookie import failed"
+                    ) from import_error
+                raise
+            finally:
+                if self.browser:
+                    session.detach()
+            self._invalidate()
+            return {"success": True, "origin": origin}
+        state = value["value"]
+        state["cookies"] = [
+            {
+                key: cookie[key]
+                for key in ("name", "value", "path", "secure", "httpOnly", "sameSite")
+            }
+            for cookie in self.current_context.cookies([page.url])
+            if not cookie["domain"].startswith(".") and "partitionKey" not in cookie
+        ]
+        if (
+            len(state["cookies"]) > 100
+            or len(
+                json.dumps(state, ensure_ascii=False, separators=(",", ":")).encode()
+            )
+            > LIMIT
+        ):
+            raise AeroError("RESPONSE_TOO_LARGE", "State exceeds portable limit")
+        return {"success": True, "state": state}
+
     def cookies(
         self,
         action: str = "get",
@@ -853,6 +1180,8 @@ class FidelityEngine:
         return {"success": True, "cookies": cookies}
 
     def close(self) -> None:
+        if hasattr(self, "_websockets"):
+            self._websockets.close()
         self._invalidate()
         for name in ("current_context", "browser", "playwright"):
             resource = getattr(self, name)
@@ -867,6 +1196,7 @@ class FidelityEngine:
         self.current_page = None
         self._tabs.clear()
         self._brokers.clear()
+        self._diagnostics.clear()
         self._network_errors.clear()
         self._pending_pages.clear()
         self._broker_slots = None

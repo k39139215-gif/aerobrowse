@@ -51,11 +51,14 @@ def test_manager_metrics_aggregate_real_workers_and_hide_untrusted_labels():
             sid = await manager.create("owner")
             await manager.call("owner", sid, "navigate", "http://127.0.0.1")
             await manager.call("foreign-owner", sid, "snapshot")
+            await manager.call("owner", sid, "network_requests")
             await manager.call("owner", sid, "arbitrary-user-secret")
             value = manager.metrics_snapshot()
-            assert value["requests"] == 3
-            assert value["failures"] == 3
+            assert value["requests"] == 4
+            assert value["failures"] == 4
             assert value["active_sessions"] == 1
+            assert value["operation_metrics"]["network_requests"]["requests"] == 1
+            assert value["operation_metrics"]["network_requests"]["failures"] == 1
             assert "arbitrary-user-secret" not in json.dumps(value)
             assert "foreign-owner" not in manager.metrics_prometheus()
         finally:
@@ -100,3 +103,44 @@ def test_handoff_rate_uses_all_navigation_and_action_opportunities():
     for _ in range(3):
         metrics.observe("click", {"success": False, "synchronized": True}, 2)
     assert metrics.snapshot(0)["fallback_rate"] == 0.75
+
+
+def test_operation_metrics_separate_diagnostics_and_bound_labels():
+    from aerobrowse.observability import Metrics
+
+    metrics = Metrics()
+    metrics.observe("network_requests", {"success": True}, 4)
+    metrics.observe(
+        "network_requests",
+        {"success": False, "error": {"code": "DIAGNOSTICS_FAILED"}},
+        40,
+    )
+    metrics.observe("console_messages", {"success": True}, 2)
+    metrics.observe("untrusted-operation-secret", {"success": False}, 100)
+
+    snapshot = metrics.snapshot(0)
+    network = snapshot["operation_metrics"]["network_requests"]
+    assert network["requests"] == 2
+    assert network["successes"] == 1
+    assert network["failures"] == 1
+    assert network["latency_ms"]["sum"] == 44
+    assert network["latency_ms"]["max"] == 40
+    assert network["latency_ms"]["cumulative_buckets"]["5"] == 1
+    assert network["latency_ms"]["cumulative_buckets"]["50"] == 2
+    assert snapshot["operation_metrics"]["console_messages"]["requests"] == 1
+    assert "untrusted-operation-secret" not in snapshot["operation_metrics"]
+
+    prometheus = metrics.prometheus(0)
+    assert (
+        'aerobrowse_operation_requests_total{operation="network_requests"} 2'
+        in prometheus
+    )
+    assert (
+        'aerobrowse_operation_failures_total{operation="network_requests"} 1'
+        in prometheus
+    )
+    assert (
+        'aerobrowse_operation_request_duration_ms_bucket{operation="network_requests",le="50"} 2'
+        in prometheus
+    )
+    assert "untrusted-operation-secret" not in prometheus

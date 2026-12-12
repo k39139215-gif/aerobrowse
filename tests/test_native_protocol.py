@@ -20,7 +20,7 @@ pytestmark = [
 
 
 class Peer:
-    def __init__(self, initialize=True):
+    def __init__(self, initialize=True, mode="native-mcp"):
         binary = os.environ.get("AEROBROWSE_NATIVE_BINARY")
         if not binary and os.environ.get("AEROBROWSE_NATIVE_REQUIRED") == "1":
             pytest.fail("required compiled native executable is missing")
@@ -31,7 +31,7 @@ class Peer:
                 "AEROBROWSE_TEST_CHROMIUM", playwright.chromium.executable_path
             )
         self.process = subprocess.Popen(
-            [binary, "native-mcp"],
+            [binary, mode],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -124,8 +124,32 @@ def test_native_partial_frame_has_absolute_deadline(peer):
 
 
 def test_native_oversized_unterminated_frame_closes(peer):
-    peer.raw(b"x" * 131073)
+    peer.raw(b"x" * (8 * 1024 * 1024 + 1))
     peer.process.wait(timeout=3)
+
+
+@pytest.mark.parametrize("frame_size", [524289, 8 * 1024 * 1024])
+def test_native_accepts_bounded_large_frame_and_next_request(peer, frame_size):
+    request = json.dumps({"jsonrpc": "2.0", "id": 98, "method": "ping"}).encode()
+    peer.raw(request + b" " * (frame_size - len(request) - 1) + b"\n")
+    assert peer.receive()["id"] == 98
+    peer.send({"jsonrpc": "2.0", "id": 99, "method": "ping"})
+    assert peer.receive()["id"] == 99
+
+
+def test_native_session_accepts_full_frame_and_rejects_overflow():
+    peer = Peer(initialize=False, mode="native-session")
+    try:
+        request = json.dumps({"id": 98, "operation": "close"}).encode()
+        limit = 8 * 1024 * 1024
+        peer.raw(request + b" " * (limit - len(request) - 1) + b"\n")
+        assert peer.receive() == {"id": 98, "success": True}
+        peer.send({"id": 99, "operation": "close"})
+        assert peer.receive() == {"id": 99, "success": True}
+        peer.raw(b"x" * (limit + 1))
+        peer.process.wait(timeout=3)
+    finally:
+        peer.close()
 
 
 def test_native_pipelined_calls_keep_ids(peer):
@@ -134,6 +158,11 @@ def test_native_pipelined_calls_keep_ids(peer):
     responses = [peer.receive() for _ in range(32)]
     assert {r["id"] for r in responses} == set(range(10, 42))
     assert all(r["result"]["structuredContent"]["success"] for r in responses)
+    assert all(
+        r["result"]["structuredContent"]["transfer_file_limit_bytes"]
+        == 16 * 1024 * 1024
+        for r in responses
+    )
 
 
 def test_native_cancel_navigation_then_recover_and_eof_cleanup(peer):

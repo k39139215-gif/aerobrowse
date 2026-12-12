@@ -15,7 +15,7 @@ resolver to validated socket addresses. TLS retains hostname/certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
 request headers and cookies and removes response cookies. The Chromium broker
 uses a separate browser-scoped cookie path for ephemeral form authentication;
-HTTP Authorization forwarding remains unsupported. See the session details below.
+Explicit session Authorization is scoped to an exact origin. See the session details below.
 
 Python allow_networks is an explicit development capability, not an MCP argument
 or a production default. Rust currently offers no private-network allowlist.
@@ -36,10 +36,37 @@ minimal devices. Environment credentials and host home contents are not mounted.
 Windows/macOS Fidelity return NETWORK_ISOLATION_UNAVAILABLE. There is no weaker
 network fallback. Turbo remains available with the same public-destination policy.
 
-WebSockets and service workers are disabled; popups are closed and downloads are
-not accepted. Python supports controlled ephemeral form/cookie authentication
-through the browser-scoped pinned broker. Host profile import/export, persistent
-login storage and HTTP Authorization forwarding are unsupported. Chromium
+Service-worker scripts and network requests use the same broker policy as page
+HTTP requests. Native service workers pause before execution while interception is
+installed, with at most 64 attached page/worker targets. Python WebSocket traffic
+uses validated pinned sockets with TLS verification, same-origin requests and at most one negotiated subprotocol. Redirects are rejected. Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
+a 16 MiB multipart body. The native input frame cap remains 8 MiB. There are at most eight sockets
+per
+session, 256 KiB per message, 8 MiB total per direction, four queued outgoing
+messages and a five-minute lifetime. Navigation and page/session close cancel
+sockets. Native same-origin document WebSockets use a Rust host relay over CDP
+bindings with pinned destinations, system certificate roots, exact origin checks
+and an authenticated binding payload. Chromium checks CSP through a native
+socket probe cancelled inside the network namespace. Native iframe sockets and
+dedicated/shared Worker networking remain denied. Native subprotocol offers allow
+up to 16 distinct tokens and verify the selected token.
+Popups are closed and disk downloads are
+not accepted. Explicit same-origin downloads return bounded inline bytes. Python supports controlled
+ephemeral form/cookie authentication
+through the browser-scoped pinned broker. Host Chrome profile mounting and HTTP authentication challenges are unsupported.
+Explicit portable state is capped at 2 MiB and includes current-origin storage
+and applicable host-only, unpartitioned cookies (including HttpOnly secrets).
+Callers must protect exported state. Import requires an active matching origin;
+it replaces storage and merges cookies without retaining expiry. No host paths
+are accepted for uploads or downloads; inline file bytes are capped at 2 MiB.
+Explicit document-bound transfer handles stage files up to 16 MiB in 256 KiB
+chunks, with a 60-second idle expiry and explicit cancellation. Same-origin range
+downloads can stream up to 1 GiB when the server provides strong ETags and exact
+byte ranges. Each response is capped at one chunk and validated before it is returned. Upload chunks
+require contiguous offsets and fixed-size chunks, except the final remainder.
+Browser HTTP response/request bodies are capped at 16/17 MiB respectively. The
+broker buffers a complete bounded body. Chunking does not enable direct browser
+sockets or host filesystem access. Chromium
 currently starts with Playwright's no-sandbox default inside the outer namespace/mount boundary. This
 is an explicit limitation: network namespaces alone are neither a filesystem
 sandbox nor a complete Chromium sandbox. The additional mount restrictions do
@@ -105,9 +132,9 @@ immunity, secret classifier or external security certification is claimed.
 
 ## MCP transport and ownership
 
-The supported CLI transport is UTF-8 newline stdio, limited to 128 KiB per frame
-before SDK JSON decoding, depth 32, 8192 nodes, 2048 entries/container and 64 KiB
-characters/string; JSON integer literals are capped at 128 digits regardless of
+The supported CLI transport is UTF-8 newline stdio, limited to 8 MiB per input frame
+before SDK JSON decoding, depth 32, 8192 nodes, 2048 entries/container and 2796204
+characters/string (tool schemas retain narrower limits); JSON integer literals are capped at 128 digits regardless of
 Python's interpreter-wide integer conversion setting. Partial frames have a 10-second total deadline, 64 requests
 may be active and duplicate active request IDs terminate the connection. Replies
 have an 8 MiB serialized cap and 10-second output-write deadline. SDKs still own
@@ -143,7 +170,13 @@ classes remain low-level trusted embedding APIs. In-memory Chromium cookies are
 forwarded only from intercepted browser-selected request headers through the pinned
 one-hop broker. Ordinary HTTP continues stripping Cookie/Authorization/Set-Cookie.
 Chromium applies Set-Cookie domain/path/Secure/HttpOnly/SameSite/expiry policy;
-there is no host-side credential jar. HTTP Authorization remains unsupported.
+there is no host-side cookie jar. Explicit `browser_authorization` values are held
+in the host broker for one exact HTTP(S) origin per session. Scheme, host and port
+must match after destination validation, including each redirect and subresource.
+Setting another origin replaces the old value. Clearing and session retirement
+remove the configuration. Arbitrary intercepted Authorization and
+Proxy-Authorization headers remain stripped. HTTP authentication challenges remain
+unsupported.
 Tabs share the owned context; other sessions have independent ephemeral storage.
 Explicit tabs are bounded at8 and popups remain denied. IDs never execute across
 snapshot/tab/document generations. Operator development allowlists are explicit.

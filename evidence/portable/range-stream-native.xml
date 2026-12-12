@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="15.773" timestamp="2026-12-08T13:38:06.389076+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_chunked_transfers" name="test_large_range_download_mcp[native]" time="13.187" /></testsuite></testsuites>

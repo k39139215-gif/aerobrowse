@@ -23,7 +23,10 @@ OPERATIONS = frozenset(
         "pdf",
         "evaluate",
         "storage",
+        "transfer",
         "cookies",
+        "network_requests",
+        "console_messages",
         "perform",
         "tabs",
         "new_tab",
@@ -84,6 +87,8 @@ class Metrics:
         self._lock = threading.Lock()
         self._counts: Counter[str] = Counter()
         self._operations: Counter[str] = Counter()
+        self._operation_failures: Counter[str] = Counter()
+        self._operation_latency: dict[str, dict[str, Any]] = {}
         self._latency_count = 0
         self._latency_sum = 0.0
         self._latency_max = 0.0
@@ -103,6 +108,15 @@ class Metrics:
             self._counts["requests"] += 1
             self._counts["failures"] += not success
             self._operations[label] += 1
+            self._operation_failures[label] += not success
+            operation_latency = self._operation_latency.setdefault(
+                label,
+                {"sum": 0.0, "max": 0.0, "buckets": [0] * len(BUCKETS)},
+            )
+            operation_latency["sum"] += duration_ms
+            operation_latency["max"] = max(operation_latency["max"], duration_ms)
+            for i, bound in enumerate(BUCKETS):
+                operation_latency["buckets"][i] += duration_ms <= bound
             self._counts["navigation_requests"] += label == "navigate"
             self._counts["navigation_successes"] += label == "navigate" and success
             self._counts["action_requests"] += label in ACTIONS
@@ -185,6 +199,28 @@ class Metrics:
                 if counts["navigation_requests"] + counts["action_requests"]
                 else None,
                 "operations": dict(sorted(self._operations.items())),
+                "operation_metrics": {
+                    operation: {
+                        "requests": count,
+                        "successes": count - self._operation_failures[operation],
+                        "failures": self._operation_failures[operation],
+                        "latency_ms": {
+                            "count": count,
+                            "sum": self._operation_latency[operation]["sum"],
+                            "max": self._operation_latency[operation]["max"],
+                            "average": self._operation_latency[operation]["sum"]
+                            / count,
+                            "cumulative_buckets": {
+                                str(bound): bucket_count
+                                for bound, bucket_count in zip(
+                                    BUCKETS,
+                                    self._operation_latency[operation]["buckets"],
+                                )
+                            },
+                        },
+                    }
+                    for operation, count in sorted(self._operations.items())
+                },
                 "latency_ms": {
                     "count": self._latency_count,
                     "sum": self._latency_sum,
@@ -233,6 +269,46 @@ class Metrics:
         for key in ("navigation_success_rate", "action_success_rate", "fallback_rate"):
             if data[key] is not None:
                 lines.append(f"aerobrowse_{key} {data[key]}")
+        operation_metrics = data["operation_metrics"]
+        lines.extend(
+            [
+                "# TYPE aerobrowse_operation_requests_total counter",
+                *[
+                    f'aerobrowse_operation_requests_total{{operation="{operation}"}} '
+                    f"{metrics['requests']}"
+                    for operation, metrics in operation_metrics.items()
+                ],
+                "# TYPE aerobrowse_operation_failures_total counter",
+                *[
+                    f'aerobrowse_operation_failures_total{{operation="{operation}"}} '
+                    f"{metrics['failures']}"
+                    for operation, metrics in operation_metrics.items()
+                ],
+                "# TYPE aerobrowse_operation_request_duration_ms histogram",
+            ]
+        )
+        for operation, metrics in operation_metrics.items():
+            for bound, count in metrics["latency_ms"]["cumulative_buckets"].items():
+                lines.append(
+                    f'aerobrowse_operation_request_duration_ms_bucket{{operation="{operation}",'
+                    f'le="{bound}"}} {count}'
+                )
+            lines.extend(
+                [
+                    (
+                        f'aerobrowse_operation_request_duration_ms_bucket{{operation="{operation}",'
+                        f'le="+Inf"}} {metrics["requests"]}'
+                    ),
+                    (
+                        f'aerobrowse_operation_request_duration_ms_sum{{operation="{operation}"}} '
+                        f"{metrics['latency_ms']['sum']}"
+                    ),
+                    (
+                        f'aerobrowse_operation_request_duration_ms_count{{operation="{operation}"}} '
+                        f"{metrics['requests']}"
+                    ),
+                ]
+            )
         lines.append("# TYPE aerobrowse_request_duration_ms histogram")
         for bound, count in data["latency_ms"]["cumulative_buckets"].items():
             lines.append(

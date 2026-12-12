@@ -28,11 +28,13 @@ _dns_slots = threading.BoundedSemaphore(4)
 class Limits:
     url_chars: int = 8192
     response_bytes: int = 4 * 1024 * 1024
-    body_bytes: int = 1024 * 1024
+    body_bytes: int = 4 * 1024 * 1024
     timeout: float = 20.0
     redirects: int = 5
     html_nodes: int = 100_000
     html_depth: int = 128
+    browser_body_bytes: int = 17 * 1024 * 1024
+    browser_response_bytes: int = 16 * 1024 * 1024
 
     def __post_init__(self) -> None:
         if not (0 < self.timeout <= 120 and 0 <= self.redirects <= 10):
@@ -43,6 +45,8 @@ class Limits:
                 self.url_chars,
                 self.response_bytes,
                 self.body_bytes,
+                self.browser_body_bytes,
+                self.browser_response_bytes,
                 self.html_nodes,
                 self.html_depth,
             )
@@ -261,8 +265,46 @@ class SafeTransport:
         self._connections_lock = threading.Lock()
         self._closed = False
         self._keep_alive = keep_alive
+        self._authorization: tuple[tuple[str, str, int], str] | None = None
+        self._authorization_lock = threading.Lock()
+
+    def authorization(self, origin: str, value: str | None = None) -> dict[str, object]:
+        """Configure one exact origin in this browser broker without exposing its value."""
+        self.policy._check_url_text(origin)
+        try:
+            parts = urlsplit(origin)
+        except ValueError as exc:
+            raise AeroError(
+                "INVALID_ARGUMENT", "Authorization requires an HTTP origin"
+            ) from exc
+        if parts.path not in {"", "/"} or "?" in origin or "#" in origin:
+            raise AeroError("INVALID_ARGUMENT", "Authorization requires an HTTP origin")
+        if value is not None and (
+            not isinstance(value, str)
+            or not 1 <= len(value) <= 8192
+            or any(ord(char) < 32 or ord(char) > 126 for char in value)
+        ):
+            raise AeroError("INVALID_ARGUMENT", "Authorization value is invalid")
+        target = self.policy.validate(origin)
+        key = (target.scheme, target.host, target.port)
+        authority = f"[{target.host}]" if ":" in target.host else target.host
+        if target.port != (443 if target.scheme == "https" else 80):
+            authority += f":{target.port}"
+        canonical_origin = f"{target.scheme}://{authority}"
+        with self._authorization_lock:
+            if value is not None:
+                self._authorization = (key, value)
+            elif self._authorization is not None and self._authorization[0] == key:
+                self._authorization = None
+        return {
+            "success": True,
+            "origin": canonical_origin,
+            "configured": value is not None,
+        }
 
     def close(self) -> None:
+        with self._authorization_lock:
+            self._authorization = None
         with self._connections_lock:
             self._closed = True
             connections = [
@@ -331,7 +373,7 @@ class SafeTransport:
 
         Call only with intercepted Chromium request headers. Chromium chooses cookies
         for each redirect and processes Set-Cookie using its own scope/SameSite rules.
-        Authorization challenges and manually supplied credentials are unsupported.
+        Only explicitly configured origin-scoped Authorization is injected by the broker.
         """
         return self._request(url, method, headers, body, False, True)
 
@@ -344,7 +386,7 @@ class SafeTransport:
         follow_redirects: bool,
         browser_credentials: bool,
     ) -> Response:
-        self._check_request(method, body)
+        self._check_request(method, body, browser_credentials)
         safe_headers = self._safe_request_headers(headers, browser_credentials)
         deadline = time.monotonic() + self.policy.limits.timeout
         try:
@@ -362,8 +404,15 @@ class SafeTransport:
         except (OSError, http.client.HTTPException, ValueError) as exc:
             raise AeroError("NETWORK_ERROR", "Network request failed") from exc
 
-    def _check_request(self, method: str, body: bytes) -> None:
-        if len(body) > self.policy.limits.body_bytes:
+    def _check_request(
+        self, method: str, body: bytes, browser_credentials: bool = False
+    ) -> None:
+        limit = (
+            self.policy.limits.browser_body_bytes
+            if browser_credentials
+            else self.policy.limits.body_bytes
+        )
+        if len(body) > limit:
             raise AeroError("REQUEST_TOO_LARGE", "Request body exceeds limit")
         if method not in {"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}:
             raise AeroError("INVALID_REQUEST", "Unsupported HTTP method")
@@ -380,6 +429,8 @@ class SafeTransport:
         permitted = {"accept", "accept-language", "content-type", "user-agent"}
         if browser_credentials:
             permitted |= {
+                "range",
+                "if-range",
                 "cookie",
                 "origin",
                 "referer",
@@ -415,8 +466,24 @@ class SafeTransport:
     ) -> Response:
         for hop in range(self.policy.limits.redirects + 1):
             target = self.policy.validate(url, self._remaining(deadline))
+            outgoing_headers = dict(headers)
+            if browser_credentials:
+                with self._authorization_lock:
+                    configured = self._authorization
+                if configured is not None and configured[0] == (
+                    target.scheme,
+                    target.host,
+                    target.port,
+                ):
+                    outgoing_headers["Authorization"] = configured[1]
             result = self._exchange(
-                target, method, headers, body, deadline, hop, browser_credentials
+                target,
+                method,
+                outgoing_headers,
+                body,
+                deadline,
+                hop,
+                browser_credentials,
             )
             if result.status not in {301, 302, 303, 307, 308} or not follow_redirects:
                 return result
@@ -502,7 +569,7 @@ class SafeTransport:
             return self._redirect_response(
                 target, response, headers, deadline, hop, set_cookies
             )
-        body = self._read_body(response, conn, deadline)
+        body = self._read_body(response, conn, deadline, browser_credentials)
         return Response(target.url, response.status, headers, body, set_cookies)
 
     def _redirect_response(
@@ -530,6 +597,7 @@ class SafeTransport:
         response: http.client.HTTPResponse,
         conn: _PinnedConnection,
         deadline: float,
+        browser_credentials: bool = False,
     ) -> bytes:
         if getattr(response, "_method", None) == "HEAD":
             return b""
@@ -538,7 +606,11 @@ class SafeTransport:
             raise AeroError(
                 "UNSUPPORTED_ENCODING", "Response compression is unsupported"
             )
-        limit = self.policy.limits.response_bytes
+        limit = (
+            self.policy.limits.browser_response_bytes
+            if browser_credentials
+            else self.policy.limits.response_bytes
+        )
         length = response.getheader("Content-Length")
         if length and int(length) > limit:
             raise AeroError("RESPONSE_TOO_LARGE", "Response exceeds limit")

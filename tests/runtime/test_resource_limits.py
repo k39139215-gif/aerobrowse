@@ -10,6 +10,7 @@ from aerobrowse.runtime import (
     ResourceLimits,
     ResourcePool,
     _frame_read,
+    _frame_write,
 )
 
 
@@ -17,6 +18,15 @@ def test_frame_bound_before_json_parse():
     with pytest.raises(AeroError) as error:
         _frame_read(io.BytesIO(b"X" * (MAX_FRAME + 1)))
     assert error.value.code == "WORKER_PROTOCOL_ERROR"
+
+
+def test_unicode_portable_state_fits_worker_frame_without_ascii_expansion():
+    value = {"state": {"local": {"large": "é" * (1024 * 1024 - 100)}}}
+    stream = io.BytesIO()
+    _frame_write(stream, value)
+    assert len(stream.getvalue()) < 2 * 1024 * 1024
+    stream.seek(0)
+    assert _frame_read(stream) == value
 
 
 def test_resource_configuration_rejects_invalid_limits():

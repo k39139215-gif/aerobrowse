@@ -374,7 +374,12 @@ def _frame_read(stream: Any) -> dict[str, Any]:
 
 
 def _frame_write(stream: Any, value: dict[str, Any]) -> None:
-    raw = json.dumps(value, ensure_ascii=True, allow_nan=False).encode() + b"\n"
+    raw = (
+        json.dumps(
+            value, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+        ).encode()
+        + b"\n"
+    )
     if len(raw) > MAX_FRAME:
         raise AeroError("RESPONSE_TOO_LARGE", "Worker message exceeds limit")
     view = memoryview(raw)
@@ -672,6 +677,13 @@ def _execute_browser(
         "evaluate": "evaluate",
         "storage": "storage",
         "cookies": "cookies",
+        "authorization": "authorization",
+        "session_state": "session_state",
+        "upload": "upload",
+        "download": "download",
+        "transfer": "transfer",
+        "network_requests": "network_requests",
+        "console_messages": "console_messages",
         "perform": "perform",
         **{
             name: name

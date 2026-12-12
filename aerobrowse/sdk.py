@@ -197,6 +197,12 @@ class AeroBrowser:
     def evaluate(self, expression: str, timeout_ms: int = 1000) -> dict[str, Any]:
         return self._call("evaluate", expression=expression, timeout_ms=timeout_ms)
 
+    def network_requests(self, limit: int = 50) -> dict[str, Any]:
+        return self._call("network_requests", limit=limit)
+
+    def console_messages(self, limit: int = 50) -> dict[str, Any]:
+        return self._call("console_messages", limit=limit)
+
     def storage(
         self,
         area: str = "local",
@@ -205,6 +211,61 @@ class AeroBrowser:
         value: str | None = None,
     ) -> dict[str, Any]:
         return self._call("storage", area=area, action=action, key=key, value=value)
+
+    def session_state(
+        self, action: str = "export", state: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        return self._call("session_state", action=action, state=state)
+
+    def transfer(
+        self,
+        action: str,
+        transfer_id: str | None = None,
+        name: str | None = None,
+        size: int | None = None,
+        mime_type: str = "application/octet-stream",
+        data: str | None = None,
+        offset: int = 0,
+        url: str | None = None,
+        action_id: str | None = None,
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        return self._call(
+            "transfer",
+            action=action,
+            transfer_id=transfer_id,
+            name=name,
+            size=size,
+            mime_type=mime_type,
+            data=data,
+            offset=offset,
+            url=url,
+            action_id=action_id,
+            generation=generation,
+        )
+
+    def download(self, url: str) -> dict[str, Any]:
+        return self._call("download", url=url)
+
+    def upload(
+        self,
+        action_id: str,
+        name: str,
+        data: str,
+        mime_type: str = "application/octet-stream",
+        generation: str | None = None,
+    ) -> dict[str, Any]:
+        return self._call(
+            "upload",
+            action_id=action_id,
+            name=name,
+            data=data,
+            mime_type=mime_type,
+            generation=generation,
+        )
+
+    def authorization(self, origin: str, value: str | None = None) -> dict[str, Any]:
+        return self._call("authorization", origin=origin, value=value)
 
     def cookies(
         self,

@@ -99,6 +99,140 @@ def native(native_allow_networks):
             pytest.fail("native session did not clean up on EOF")
 
 
+def test_native_worker_termination_preserves_browser_session(native, site):
+    assert native.call("navigate", url=site + "/form")["success"]
+    result = native.call(
+        "evaluate",
+        expression="""(()=>{
+            globalThis.workerCycles=0;
+            const script=URL.createObjectURL(new Blob([
+                "postMessage('ready');fetch('/form').catch(()=>null)"
+            ],{type:'text/javascript'}));
+            const cycle=()=>{
+                const worker=new Worker(script);
+                worker.onmessage=()=>{
+                    worker.terminate();
+                    if(++workerCycles<40)setTimeout(cycle,0);
+                    else URL.revokeObjectURL(script);
+                };
+            };
+            cycle();return true;
+        })()""",
+    )
+    assert result["success"], result
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        result = native.call("evaluate", expression="globalThis.workerCycles")
+        assert result["success"], result
+        if result["value"] == 40:
+            break
+        time.sleep(0.05)
+    assert result["value"] == 40, result
+    assert native.call("evaluate", expression="6*7")["value"] == 42
+
+
+@pytest.mark.parametrize("socket_context", ["page", "worker", "shared_worker"])
+@pytest.mark.parametrize("subprotocols", [[], ["aero.test"]])
+def test_native_websocket_remains_network_isolated(
+    native, site, socket_context, subprotocols
+):
+    """Unsupported upgrades cannot open host sockets, even to an approved CIDR."""
+    from websockets.sync.client import connect
+    from websockets.sync.server import serve
+
+    received = []
+
+    def echo(connection):
+        received.append(connection.request.path)
+        for message in connection:
+            connection.send(message)
+
+    server = serve(
+        echo,
+        "127.0.0.1",
+        0,
+        subprotocols=["aero.test"],
+        select_subprotocol=lambda connection, offered: offered[0] if offered else None,
+    )
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"ws://127.0.0.1:{server.socket.getsockname()[1]}/canary"
+    try:
+        with connect(
+            url, proxy=None, open_timeout=2, subprotocols=subprotocols or None
+        ) as positive:
+            assert positive.subprotocol == (subprotocols[0] if subprotocols else None)
+            positive.send("positive-control")
+            assert positive.recv(timeout=2) == "positive-control"
+        assert received == ["/canary"]
+        received.clear()
+
+        assert native.call("navigate", url=site + "/form")["success"]
+        socket_script = (
+            f"const socket=new WebSocket({json.dumps(url)},"
+            f"{json.dumps(subprotocols)});"
+            "socket.onerror=()=>{};"
+        )
+        if socket_context == "page":
+            expression = (
+                "(()=>{globalThis.websocketClosed=false;"
+                + socket_script
+                + "socket.onclose=()=>globalThis.websocketClosed=true;return true})()"
+            )
+        else:
+            socket_script += "socket.onclose=()=>postMessage('closed');"
+            if socket_context == "shared_worker":
+                socket_script = (
+                    "onconnect=event=>{const port=event.ports[0];"
+                    + socket_script.replace(
+                        "postMessage('closed')", "port.postMessage('closed')"
+                    )
+                    + "};"
+                )
+            constructor = (
+                "SharedWorker" if socket_context == "shared_worker" else "Worker"
+            )
+            source = json.dumps(socket_script)
+            receiver = (
+                "websocketWorker.port"
+                if socket_context == "shared_worker"
+                else "websocketWorker"
+            )
+            expression = (
+                "(()=>{globalThis.websocketClosed=false;"
+                f"globalThis.websocketScript=URL.createObjectURL(new Blob([{source}],"
+                "{type:'text/javascript'}));"
+                f"globalThis.websocketWorker=new {constructor}(websocketScript);"
+                f"{receiver}.onmessage=event=>globalThis.websocketClosed=event.data==='closed';"
+                "return true})()"
+            )
+        result = native.call("evaluate", expression=expression)
+        assert result["success"], result
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            result = native.call("evaluate", expression="globalThis.websocketClosed")
+            assert result["success"], result
+            if result["value"]:
+                break
+            time.sleep(0.05)
+        assert result["value"] is True, result
+        assert received == []
+        if socket_context != "page":
+            cleanup = (
+                "websocketWorker.port.close()"
+                if socket_context == "shared_worker"
+                else "websocketWorker.terminate()"
+            )
+            assert native.call(
+                "evaluate",
+                expression=f"(()=>{{{cleanup};URL.revokeObjectURL(websocketScript);return true}})()",
+            )["success"]
+        assert native.call("evaluate", expression="6*7")["value"] == 42
+    finally:
+        server.shutdown()
+        thread.join(timeout=2)
+
+
 def test_native_navigation_exact_actions_and_injection(native, site):
     page = native.call("navigate", url=site + "/form")
     assert page["success"], page
@@ -172,6 +306,119 @@ def test_native_page_tools_roundtrip_and_current_origin_scope(native, site):
     assert native.call("navigate", url=site + "/form")["success"]
     assert native.call("storage")["value"] == {}
     assert native.call("cookies")["cookies"] == []
+
+
+@pytest.mark.parametrize("native_allow_networks", ["127.0.0.0/8"], indirect=True)
+def test_native_authenticated_form_session_cookie_scope_and_redaction(
+    native, native_allow_networks
+):
+    credential = "native-fixture-password"
+    session_secret = "native-fixture-session-secret"
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            cookies = self.headers.get("Cookie", "")
+            received.append((self.server.server_address[0], self.path, cookies))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            if self.path == "/logout":
+                self.send_header("Set-Cookie", "session=; Max-Age=0; HttpOnly; Path=/")
+            self.end_headers()
+            if self.path == "/login":
+                self.wfile.write(
+                    b'<h1>Sign in</h1><form method="post" action="/login">'
+                    b'<label>Password<input type="password" name="password"></label>'
+                    b'<button type="submit">Sign in</button></form>'
+                )
+            elif self.path == "/account" and f"session={session_secret}" in cookies:
+                self.wfile.write(b"<h1>Authenticated account</h1>")
+            else:
+                self.wfile.write(b"<h1>Public page</h1>")
+
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            if body != f"password={credential}".encode():
+                self.send_error(403)
+                return
+            self.send_response(303)
+            self.send_header("Location", "/account")
+            self.send_header(
+                "Set-Cookie",
+                f"session={session_secret}; HttpOnly; SameSite=Strict; Path=/",
+            )
+            self.send_header("Set-Cookie", "private=path-scoped; Path=/private")
+            self.send_header(
+                "Set-Cookie", "foreign=must-not-exist; Domain=127.0.0.2; Path=/"
+            )
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    servers = [
+        ThreadingHTTPServer((host, 0), Handler) for host in ("127.0.0.1", "127.0.0.2")
+    ]
+    threads = [Thread(target=server.serve_forever, daemon=True) for server in servers]
+    for thread in threads:
+        thread.start()
+    primary, foreign = [
+        f"http://{server.server_address[0]}:{server.server_port}" for server in servers
+    ]
+    try:
+        page = native.call("navigate", url=primary + "/login")
+        assert page["success"], page
+        filled = native.action(page, "Password", "fill", value=credential)
+        assert filled["success"], filled
+        assert credential not in json.dumps(filled)
+        submit = native.action(filled, "Sign in", "click")
+        assert submit["success"] and submit["url"] == primary + "/account", submit
+        assert "Authenticated account" in submit["markdown"]
+        assert session_secret not in json.dumps(submit)
+
+        private = native.call("navigate", url=primary + "/private/details")
+        assert private["success"], private
+        private_cookie = next(
+            cookies
+            for host, path, cookies in reversed(received)
+            if host == "127.0.0.1" and path == "/private/details"
+        )
+        assert "private=path-scoped" in private_cookie
+        assert f"session={session_secret}" in private_cookie
+
+        public = native.call("navigate", url=primary + "/public")
+        assert public["success"], public
+        public_cookie = next(
+            cookies
+            for host, path, cookies in reversed(received)
+            if host == "127.0.0.1" and path == "/public"
+        )
+        assert "private=" not in public_cookie
+
+        foreign_page = native.call("navigate", url=foreign + "/account")
+        assert foreign_page["success"], foreign_page
+        assert "Authenticated account" not in foreign_page["markdown"]
+        foreign_cookies = [
+            cookies for host, _, cookies in received if host == "127.0.0.2"
+        ]
+        assert foreign_cookies and all(not cookies for cookies in foreign_cookies)
+
+        returned = native.call("navigate", url=primary + "/account")
+        assert "Authenticated account" in returned["markdown"]
+        logged_out = native.call("navigate", url=primary + "/logout")
+        assert logged_out["success"], logged_out
+        after_logout = native.call("navigate", url=primary + "/account")
+        assert after_logout["success"], after_logout
+        assert "Authenticated account" not in after_logout["markdown"]
+        assert credential not in json.dumps(after_logout)
+        assert session_secret not in json.dumps(after_logout)
+    finally:
+        native.call("close")
+        for server in servers:
+            server.shutdown()
+            server.server_close()
+        for thread in threads:
+            thread.join(timeout=3)
 
 
 def test_native_evaluation_bounds_timeout_and_stale_actions(native, site):
@@ -261,7 +508,7 @@ def native_site():
             self.wfile.write(b"""<html><head><title>Native</title></head><body>
             <label>Name<input id=name></label><button onclick="document.querySelector('#result').textContent=window.injected?'INJECTED':document.querySelector('#name').value">Read</button><p id=result>Initial</p>
             <button onclick="document.querySelector('#name').outerHTML='<label>Replacement<input></label>'">Replace</button>
-            <script>setTimeout(()=>{const button=document.createElement('button');button.textContent='Late';document.body.append(button)},500)</script>
+            <script>setTimeout(()=>{const button=document.createElement('button');button.textContent='Late';document.body.append(button)},5000)</script>
             </body></html>""")
 
         def log_message(self, *args):
@@ -359,7 +606,7 @@ def test_native_controller_death_reaps_browser(native, site):
 def test_native_tabs_history_and_discovery_wait(native, native_site):
     first = native.call("navigate", url=native_site + "/form")
     assert first["success"], first
-    waited = native.call("wait", name="Late", role="button", timeout_ms=2000)
+    waited = native.call("wait", name="Late", role="button", timeout_ms=7000)
     assert waited["success"] and waited["wait"]["matched_action_ids"], waited
     second = native.call("navigate", url=native_site + "/other")
     assert second["success"], second

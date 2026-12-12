@@ -3,10 +3,10 @@
   "host_mount": "mnt:[4026532214]",
   "processes": [
     {
-      "pid": 5657,
+      "pid": 8830,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--disable-field-trial-config",
@@ -60,10 +60,10 @@
       ]
     },
     {
-      "pid": 5659,
+      "pid": 8832,
       "name": "chrome_crashpad_handler",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome_crashpad_handler",
         "--monitor-self",
@@ -79,10 +79,10 @@
       ]
     },
     {
-      "pid": 5661,
+      "pid": 8834,
       "name": "chrome_crashpad_handler",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome_crashpad_handler",
         "--no-periodic-tasks",
@@ -97,10 +97,10 @@
       ]
     },
     {
-      "pid": 5664,
+      "pid": 8837,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=zygote",
@@ -119,10 +119,10 @@
       ]
     },
     {
-      "pid": 5665,
+      "pid": 8838,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=zygote",
@@ -140,10 +140,10 @@
       ]
     },
     {
-      "pid": 5712,
+      "pid": 8887,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=utility",
@@ -162,19 +162,19 @@
         "--user-data-dir=/workspace/profile",
         "--change-stack-guard-on-fork=enable",
         "--shared-files=v8_context_snapshot_data:100",
-        "--field-trial-handle=3,i,4694010039948778216,2469136480108609026,262144",
+        "--field-trial-handle=3,i,13991398458108897435,345064505760476597,262144",
         "--enable-features=CDPScreenshotNewSurface,SkipListAccountsWithoutGaiaCookies",
         "--disable-features=AimEnabled,AvoidCorsURLLoaderRestartOnRedirect,AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,LensOverlay,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,PaintHolding,PreconnectToSearch,TcpPortRandomizationWin,ThirdPartyStoragePartitioning,msEdgeUpdateLaunchServicesPreferredVersion,msForceBrowserSignIn",
         "--variations-seed-version",
-        "--pseudonymization-salt-handle=7,i,16028315631147662726,14547998863564974725,4",
+        "--pseudonymization-salt-handle=7,i,10757028111994057259,13335857983846544151,4",
         "--trace-process-track-uuid=3190708989122997041"
       ]
     },
     {
-      "pid": 5714,
+      "pid": 8889,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=utility",
@@ -194,10 +194,10 @@
       ]
     },
     {
-      "pid": 5747,
+      "pid": 8921,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=renderer",
@@ -216,10 +216,10 @@
       ]
     },
     {
-      "pid": 5756,
+      "pid": 8932,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=renderer",
@@ -238,10 +238,10 @@
       ]
     },
     {
-      "pid": 5757,
+      "pid": 8933,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=renderer",
@@ -260,10 +260,10 @@
       ]
     },
     {
-      "pid": 5687,
+      "pid": 8862,
       "name": "chrome",
-      "network_namespace": "net:[4026532224]",
-      "mount_namespace": "mnt:[4026532220]",
+      "network_namespace": "net:[4026532229]",
+      "mount_namespace": "mnt:[4026532225]",
       "command": [
         "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
         "--type=gpu-process",

@@ -28,11 +28,11 @@ class BufferedInput(Protocol):
 
 @dataclass(frozen=True)
 class TransportLimits:
-    frame_bytes: int = 131072
+    frame_bytes: int = 8 * 1024 * 1024
     depth: int = 32
     nodes: int = 8192
     container_items: int = 2048
-    string_chars: int = 65536
+    string_chars: int = 2796204
     in_flight: int = 64
     frame_seconds: float = 10.0
     output_bytes: int = 8 * 1024 * 1024
@@ -188,7 +188,7 @@ class _InputPump:
             try:
                 while not self.stopping.is_set():
                     # Raw descriptor read avoids holding a BufferedReader lock at interpreter shutdown.
-                    chunk = os.read(incoming.fileno(), 4096)
+                    chunk = os.read(incoming.fileno(), 65536)
                     while not self.stopping.is_set():
                         try:
                             self.chunks.put(chunk, timeout=0.1)
@@ -232,7 +232,7 @@ async def bounded_stdio_server(
 
     async def write(payload: dict[str, Any]) -> None:
         encoded = (
-            json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode(
                 "utf-8"
             )
             + b"\n"

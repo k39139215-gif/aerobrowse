@@ -9,6 +9,8 @@ use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 use unicode_casefold::UnicodeCaseFold;
 
+const INPUT_FRAME_LIMIT: usize = 8 * 1024 * 1024;
+
 struct Definition {
     tool: Tool,
     validator: jsonschema::Validator,
@@ -68,6 +70,18 @@ impl NativeServer {
             }
         }
     }
+    async fn pump_browser(&self) {
+        let mut sessions = self.sessions.lock().await;
+        for session in sessions.values_mut() {
+            if let Some(browser) = session.browser.as_mut() {
+                if browser.pump().await.is_err() {
+                    if let Some(browser) = session.browser.take() {
+                        let _ = browser.close().await;
+                    }
+                }
+            }
+        }
+    }
 
     async fn execute(
         &self,
@@ -76,7 +90,7 @@ impl NativeServer {
         context: &RequestContext<RoleServer>,
     ) -> Value {
         if name == "browser_capabilities" {
-            return json!({"success":true,"engine":"native_fidelity","input_mode":"synthetic_dom","max_sessions":1,"max_tabs":8,"operations":self.definitions.iter().map(|d|d.tool.name.as_ref()).collect::<Vec<_>>()});
+            return json!({"success":true,"engine":"native_fidelity","input_mode":"synthetic_dom","max_sessions":1,"max_tabs":8,"transfer_file_limit_bytes":16777216,"transfer_chunk_limit_bytes":262144,"operations":self.definitions.iter().map(|d|d.tool.name.as_ref()).collect::<Vec<_>>()});
         }
         let mut sessions = self.sessions.lock().await;
         let id = match args["session_id"].as_str() {
@@ -279,7 +293,7 @@ fn fold(ch: char) -> String {
 
 pub async fn run() -> Result<(), String> {
     let server = NativeServer::new()?;
-    let (input, mut forwarded) = tokio::io::duplex(131072);
+    let (input, mut forwarded) = tokio::io::duplex(INPUT_FRAME_LIMIT);
     let (chunks, mut incoming) = tokio::sync::mpsc::channel::<Vec<u8>>(1);
     // Tokio stdin uses blocking work that cannot be aborted at a frame deadline.
     // The detached reader queues one chunk outside the bounded frame.
@@ -322,7 +336,7 @@ pub async fn run() -> Result<(), String> {
                     deadline = Some(tokio::time::Instant::now() + Duration::from_secs(10));
                 }
                 frame.push(byte);
-                if frame.len() > 131072 {
+                if frame.len() > INPUT_FRAME_LIMIT {
                     return Err("REQUEST_TOO_LARGE");
                 }
                 if byte == b'\n' {
@@ -336,8 +350,8 @@ pub async fn run() -> Result<(), String> {
             }
         }
     });
-    let transport =
-        AsyncRwTransport::new_server(input, tokio::io::stdout()).with_max_line_length(131072);
+    let transport = AsyncRwTransport::new_server(input, tokio::io::stdout())
+        .with_max_line_length(INPUT_FRAME_LIMIT);
     let service = server
         .clone()
         .serve(transport)
@@ -345,6 +359,8 @@ pub async fn run() -> Result<(), String> {
         .map_err(|_| "MCP_INITIALIZATION_FAILED")?;
     let mut waiting = std::pin::pin!(service.waiting());
     let mut sweep = tokio::time::interval(Duration::from_secs(30));
+    let mut browser_events = tokio::time::interval(Duration::from_millis(10));
+    browser_events.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let result = loop {
         tokio::select! {
             result=&mut waiting=>break result.map(|_| ()).map_err(|_|"MCP_RUNTIME_FAILED"),
@@ -354,6 +370,7 @@ pub async fn run() -> Result<(), String> {
                 break ingress_result;
             },
             _=sweep.tick()=>server.expire_idle().await,
+            _=browser_events.tick()=>server.pump_browser().await,
         }
     };
     ingress.abort();

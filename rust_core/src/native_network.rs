@@ -1,5 +1,5 @@
 //! One-hop broker: actual sockets use only validated, pinned addresses.
-use crate::security::{self, DEADLINE, MAX_BYTES};
+use crate::security::{self, DEADLINE};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use ipnet::IpNet;
 use reqwest::{redirect::Policy, Method};
@@ -7,11 +7,15 @@ use serde_json::{json, Value};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::Mutex;
 
+const MAX_BODY_BYTES: usize = 17 * 1024 * 1024;
+const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+
 type ClientKey = (String, Vec<SocketAddr>);
 
 pub struct NetworkPolicy {
     allowed: Vec<IpNet>,
     clients: Mutex<std::collections::HashMap<ClientKey, reqwest::Client>>,
+    authorization: Mutex<Option<(String, String)>>,
 }
 impl NetworkPolicy {
     #[cfg(target_os = "linux")]
@@ -28,7 +32,52 @@ impl NetworkPolicy {
         Ok(Self {
             allowed,
             clients: Mutex::new(std::collections::HashMap::new()),
+            authorization: Mutex::new(None),
         })
+    }
+    pub async fn authorization(&self, origin: &str, value: Option<&str>) -> Result<Value, String> {
+        let (_, authority_and_path) = origin.split_once("://").ok_or("INVALID_ARGUMENT")?;
+        let path_start = authority_and_path
+            .find(['/', '?', '#'])
+            .unwrap_or(authority_and_path.len());
+        if authority_and_path[..path_start].contains('@')
+            || !matches!(&authority_and_path[path_start..], "" | "/")
+        {
+            return Err("INVALID_ARGUMENT".into());
+        }
+        let parsed = url::Url::parse(origin).map_err(|_| "INVALID_ARGUMENT")?;
+        if parsed.path() != "/"
+            || parsed.query().is_some()
+            || parsed.fragment().is_some()
+            || !parsed.username().is_empty()
+            || parsed.password().is_some()
+        {
+            return Err("INVALID_ARGUMENT".into());
+        }
+        if value.is_some_and(|value| {
+            value.is_empty()
+                || value.len() > 8192
+                || !value.is_ascii()
+                || value.bytes().any(|byte| byte.is_ascii_control())
+        }) {
+            return Err("INVALID_ARGUMENT".into());
+        }
+        let url = self.parse(origin)?;
+        self.addresses(&url).await?;
+        let origin = url.origin().ascii_serialization();
+        let mut authorization = self.authorization.lock().map_err(|_| "TRANSPORT_ERROR")?;
+        if let Some(value) = value {
+            *authorization = Some((origin.clone(), value.to_owned()));
+        } else if authorization
+            .as_ref()
+            .is_some_and(|(stored, _)| stored == &origin)
+        {
+            *authorization = None;
+        }
+        let configured = authorization
+            .as_ref()
+            .is_some_and(|(stored, _)| stored == &origin);
+        Ok(json!({"success":true,"origin":origin,"configured":configured}))
     }
     pub fn parse(&self, raw: &str) -> Result<url::Url, String> {
         // Syntax checks are identical to native Turbo. Only explicit operator CIDRs
@@ -76,6 +125,49 @@ impl NetworkPolicy {
         }
         Ok(addresses)
     }
+    pub async fn socket_destination(
+        &self,
+        raw: &str,
+        origin: &str,
+    ) -> Result<(url::Url, Vec<SocketAddr>), String> {
+        let target = self.socket_url(raw, origin)?;
+        let addresses = self.addresses(&target).await?;
+        Ok((target, addresses))
+    }
+    pub fn socket_url(&self, raw: &str, origin: &str) -> Result<url::Url, String> {
+        if raw.len() > 8192
+            || raw
+                .chars()
+                .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
+        {
+            return Err("INVALID_URL".into());
+        }
+        let mut target = url::Url::parse(raw).map_err(|_| "INVALID_URL")?;
+        let scheme = match target.scheme() {
+            "ws" => "http",
+            "wss" => "https",
+            _ => return Err("INVALID_URL".into()),
+        };
+        if target.fragment().is_some() {
+            return Err("INVALID_URL".into());
+        }
+        target.set_scheme(scheme).map_err(|_| "INVALID_URL")?;
+        let target = self.parse(target.as_str())?;
+        let page = self.parse(origin)?;
+        if target.origin() != page.origin() {
+            return Err("BLOCKED_DESTINATION".into());
+        }
+        Ok(target)
+    }
+    pub fn socket_authorization(&self, url: &url::Url) -> Result<Option<String>, String> {
+        Ok(self
+            .authorization
+            .lock()
+            .map_err(|_| "TRANSPORT_ERROR")?
+            .as_ref()
+            .filter(|(origin, _)| origin == &url.origin().ascii_serialization())
+            .map(|(_, value)| value.clone()))
+    }
     pub async fn fulfill(&self, event: &Value) -> Result<Value, String> {
         tokio::time::timeout(DEADLINE, self.exchange(event))
             .await
@@ -122,11 +214,11 @@ impl NetworkPolicy {
             let mut body = Vec::new();
             for entry in entries {
                 let encoded = entry["bytes"].as_str().ok_or("INVALID_REQUEST")?;
-                if encoded.len() > MAX_BYTES * 2 {
+                if encoded.len() > MAX_BODY_BYTES * 2 {
                     return Err("REQUEST_TOO_LARGE".into());
                 }
                 let bytes = STANDARD.decode(encoded).map_err(|_| "INVALID_REQUEST")?;
-                if body.len() + bytes.len() > MAX_BYTES {
+                if body.len() + bytes.len() > MAX_BODY_BYTES {
                     return Err("REQUEST_TOO_LARGE".into());
                 }
                 body.extend(bytes);
@@ -139,7 +231,7 @@ impl NetworkPolicy {
         } else {
             Vec::new()
         };
-        if body.len() > MAX_BYTES {
+        if body.len() > MAX_BODY_BYTES {
             return Err("REQUEST_TOO_LARGE".into());
         }
         let mut outgoing = client
@@ -166,6 +258,8 @@ impl NetworkPolicy {
                     "sec-fetch-mode",
                     "sec-fetch-dest",
                     "sec-fetch-user",
+                    "range",
+                    "if-range",
                 ]
                 .contains(&name.as_str())
                 {
@@ -177,6 +271,16 @@ impl NetworkPolicy {
                 }
             }
         }
+        if let Some((origin, value)) = self
+            .authorization
+            .lock()
+            .map_err(|_| "TRANSPORT_ERROR")?
+            .as_ref()
+        {
+            if origin == &url.origin().ascii_serialization() {
+                outgoing = outgoing.header(reqwest::header::AUTHORIZATION, value);
+            }
+        }
         let mut response = outgoing
             .body(body)
             .send()
@@ -184,7 +288,7 @@ impl NetworkPolicy {
             .map_err(|_| "NETWORK_ERROR")?;
         if response
             .content_length()
-            .is_some_and(|n| n > MAX_BYTES as u64)
+            .is_some_and(|n| n > MAX_RESPONSE_BYTES as u64)
         {
             return Err("RESPONSE_TOO_LARGE".into());
         }
@@ -231,7 +335,7 @@ impl NetworkPolicy {
         let status = response.status().as_u16();
         let mut body = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(|_| "NETWORK_ERROR")? {
-            if body.len() + chunk.len() > MAX_BYTES {
+            if body.len() + chunk.len() > MAX_RESPONSE_BYTES {
                 return Err("RESPONSE_TOO_LARGE".into());
             }
             body.extend_from_slice(&chunk);
@@ -245,10 +349,106 @@ impl NetworkPolicy {
 mod tests {
     use super::*;
     #[test]
+    fn socket_origins_require_canonical_scheme_host_and_port() {
+        let policy = NetworkPolicy {
+            allowed: vec![],
+            clients: Mutex::default(),
+            authorization: Mutex::default(),
+        };
+        assert!(policy
+            .socket_url("wss://example.com:443/echo", "https://example.com")
+            .is_ok());
+        for raw in [
+            "ws://example.com/echo",
+            "wss://example.com:444/echo",
+            "wss://other.example.com/echo",
+            "wss://example.com.attacker.org/echo",
+            "wss://user:secret@example.com/echo",
+            "wss://example.com/echo#fragment",
+            "wss://169.254.169.254/echo",
+        ] {
+            assert!(
+                policy.socket_url(raw, "https://example.com").is_err(),
+                "{raw}"
+            );
+        }
+        assert!(policy.socket_url("wss://example.com/echo", "null").is_err());
+    }
+    #[tokio::test]
+    async fn authorization_is_validated_replaced_and_cleared_by_origin() {
+        let policy = NetworkPolicy {
+            allowed: vec!["127.0.0.1/32".parse().expect("test network")],
+            clients: Mutex::default(),
+            authorization: Mutex::default(),
+        };
+        let secret = "Bearer test-secret";
+        let result = policy
+            .authorization("http://127.0.0.1:8080/", Some(secret))
+            .await
+            .unwrap();
+        assert_eq!(result["origin"], "http://127.0.0.1:8080");
+        assert_eq!(result["configured"], true);
+        assert!(!result.to_string().contains(secret));
+        assert_eq!(
+            policy
+                .authorization("http://127.0.0.1:8081", None)
+                .await
+                .unwrap()["configured"],
+            false
+        );
+        assert_eq!(
+            policy.authorization.lock().unwrap().as_ref().unwrap().0,
+            "http://127.0.0.1:8080"
+        );
+        policy
+            .authorization("https://127.0.0.1:8080", Some("Basic replacement"))
+            .await
+            .unwrap();
+        assert_eq!(
+            policy.authorization.lock().unwrap().as_ref().unwrap().0,
+            "https://127.0.0.1:8080"
+        );
+        assert_eq!(
+            policy
+                .authorization("https://127.0.0.1:8080", None)
+                .await
+                .unwrap()["configured"],
+            false
+        );
+        assert!(policy.authorization.lock().unwrap().is_none());
+        for origin in [
+            "http://127.0.0.1/path",
+            "http://127.0.0.1/path/..",
+            "http://127.0.0.1?query",
+            "http://127.0.0.1#fragment",
+            "http://user:password@127.0.0.1",
+            "http://@127.0.0.1",
+            "file:///",
+            "http://127.0.0.2",
+        ] {
+            assert!(policy.authorization(origin, Some(secret)).await.is_err());
+        }
+        for value in [
+            "",
+            "Bearer x\r\nInjected: y",
+            "Bearer x\t",
+            "Bearer \u{7f}",
+            "Bearer \u{e9}",
+            &"x".repeat(8193),
+        ] {
+            assert!(policy
+                .authorization("http://127.0.0.1", Some(value))
+                .await
+                .is_err());
+        }
+        assert!(policy.authorization.lock().unwrap().is_none());
+    }
+    #[test]
     fn defaults_deny_private_and_explicit_cidrs_are_narrow() {
         let policy = NetworkPolicy {
             allowed: vec![],
             clients: Mutex::default(),
+            authorization: Mutex::default(),
         };
         for url in [
             "http://127.0.0.1",
@@ -262,6 +462,7 @@ mod tests {
         let policy = NetworkPolicy {
             allowed: vec!["127.0.0.1/32".parse().expect("test network")],
             clients: Mutex::default(),
+            authorization: Mutex::default(),
         };
         assert!(policy.parse("http://127.0.0.1/a").is_ok());
         for url in [

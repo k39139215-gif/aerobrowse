@@ -24,6 +24,8 @@ def test_protocol_tools_and_cross_client_isolation():
                 "browser_back",
                 "browser_forward",
                 "browser_find_text",
+                "browser_network_requests",
+                "browser_console_messages",
             } <= tools.keys()
             assert "generation" in tools["browser_click"].inputSchema["required"]
             assert tools["browser_wait"].inputSchema["required"] == ["session_id"]
@@ -38,6 +40,19 @@ def test_protocol_tools_and_cross_client_isolation():
             )
             assert response.data["error"]["code"] == "BLOCKED_DESTINATION"
             sid = response.data["session_id"]
+            for operation in ("browser_network_requests", "browser_console_messages"):
+                limit = tools[operation].inputSchema["properties"]["limit"]
+                assert (limit["minimum"], limit["maximum"]) == (1, 100)
+                denied = await b.call_tool(operation, {"session_id": sid})
+                assert denied.data["error"]["code"] == "SESSION_NOT_FOUND"
+                empty = await a.call_tool(operation, {"session_id": sid})
+                assert empty.data["error"]["code"] == "NO_ACTIVE_PAGE"
+                invalid = await a.call_tool(
+                    operation,
+                    {"session_id": sid, "limit": 0},
+                    raise_on_error=False,
+                )
+                assert invalid.is_error
             denied = await b.call_tool("browser_snapshot", {"session_id": sid})
             assert denied.data["error"]["code"] == "SESSION_NOT_FOUND"
             for operation in ("browser_tabs", "browser_back", "browser_forward"):

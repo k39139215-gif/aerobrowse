@@ -64,13 +64,19 @@ Source: [Fidelity implementation](../aerobrowse/fidelity.py),
 The Python runtime supports controlled form login with ephemeral browser-scoped
 cookies. Explicit tabs in one session share its browser context; different owned
 sessions have separate contexts. Tabs, back/forward navigation and reload are
-implemented. Host profile import/export, persistent login storage and HTTP
-Authorization forwarding are unsupported. A retired or replaced worker loses its
-ephemeral login. These results cover owned fixtures, not every business application.
-Native Rust authentication is not included in this Python capability claim.
+implemented. `browser_authorization` sets or clears one exact-origin Authorization
+value per session. Navigate first, configure it, then reload or navigate to the
+protected page. Explicit `browser_session_state` exports/imports bounded current-origin storage
+and applicable host-only cookies. Save this sensitive state yourself and restore
+it after navigating a fresh session to the same origin. Host Chrome profiles and
+HTTP authentication challenges are unsupported. A retired or replaced worker loses its
+ephemeral login. Native Rust covers the same controlled form/cookie flow on Linux,
+including redirect, path/host scoping and logout. These results cover owned
+fixtures, not every business application.
 
 Source: [owned workflow examples](../AGENT_QUICKSTART.md),
-[authenticated session regressions](../tests/browser/test_authenticated_sessions.py).
+[authenticated session regressions](../tests/browser/test_authenticated_sessions.py),
+[native MCP authentication regression](../tests/test_native_mcp.py).
 
 ## Why does an action return STALE_ACTION_ID?
 
@@ -103,8 +109,11 @@ Source: [benchmark methodology](../BENCHMARKS.md),
 No. This is a remediation candidate with open acceptance gates. It uses public
 destination defaults, DNS-pinned HTTP connections, redirect validation, bounded
 requests and isolated Linux Chromium, but tests do not prove complete protection
-against browser or kernel exploits. WebSockets, service workers, page-created
-popups and downloads remain denied. Scripted fixture results are not evidence of
+against browser or kernel exploits. Native same-origin document ws/wss is supported
+with bounded queues and certificate verification. Native iframe/Worker sockets,
+cross-origin sockets, Python multi-offer subprotocol negotiation, page-created
+popups and disk downloads remain denied. Explicit inline uploads and same-origin
+downloads are capped at 2 MiB; see the README portable-data contract. Scripted fixture results are not evidence of
 general autonomous-agent success or independent security certification.
 
 Source: [acceptance map](../ACCEPTANCE.md), [security model](../SECURITY.md),

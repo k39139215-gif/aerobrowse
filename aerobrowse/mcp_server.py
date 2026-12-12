@@ -142,6 +142,96 @@ async def browser_storage(
 
 
 @mcp.tool()
+async def browser_session_state(
+    session_id: SessionID,
+    ctx: Context,
+    action: str = "export",
+    state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Export/import bounded current-origin storage and host cookies. Returned state contains secrets. Import merges cookies; navigate to the same origin first, then reload."""
+    return await sessions.call(
+        ctx.session_id, session_id, "session_state", action=action, state=state
+    )
+
+
+@mcp.tool()
+async def browser_upload(
+    session_id: SessionID,
+    action_id: str,
+    name: str,
+    data: Annotated[str, Field(max_length=2796204)],
+    ctx: Context,
+    mime_type: str = "application/octet-stream",
+    generation: str | None = None,
+) -> dict[str, Any]:
+    """Assign one inline base64 file (max 2 MiB) to a current file-input action. No host paths."""
+    return await sessions.call(
+        ctx.session_id,
+        session_id,
+        "upload",
+        action_id=action_id,
+        name=name,
+        data=data,
+        mime_type=mime_type,
+        generation=generation,
+    )
+
+
+@mcp.tool()
+async def browser_transfer(
+    session_id: SessionID,
+    ctx: Context,
+    action: str,
+    transfer_id: str | None = None,
+    name: str | None = None,
+    size: int | None = None,
+    mime_type: str = "application/octet-stream",
+    data: Annotated[str | None, Field(max_length=349528)] = None,
+    offset: int = 0,
+    url: str | None = None,
+    action_id: str | None = None,
+    generation: str | None = None,
+) -> dict[str, Any]:
+    """Stage files up to 16 MiB in 256 KiB chunks. download_stream_begin reads same-origin range servers with strong ETags up to 1 GiB without whole-file staging. Begin, upload/read chunks, finish upload, or cancel. Handles expire after 60 idle seconds and belong to the active document."""
+    return await sessions.call(
+        ctx.session_id,
+        session_id,
+        "transfer",
+        action=action,
+        transfer_id=transfer_id,
+        name=name,
+        size=size,
+        mime_type=mime_type,
+        data=data,
+        offset=offset,
+        url=url,
+        action_id=action_id,
+        generation=generation,
+    )
+
+
+@mcp.tool()
+async def browser_download(
+    session_id: SessionID, url: str, ctx: Context
+) -> dict[str, Any]:
+    """Fetch a same-origin URL through the browser broker; return at most 2 MiB as base64. No disk writes."""
+    return await sessions.call(ctx.session_id, session_id, "download", url=url)
+
+
+@mcp.tool()
+async def browser_authorization(
+    session_id: SessionID,
+    origin: str,
+    ctx: Context,
+    value: str | None = None,
+) -> dict[str, Any]:
+    """Set one session credential for an exact HTTP origin, or clear it with null. Reload afterwards. Values are omitted from results."""
+    return await sessions.call(
+        ctx.session_id, session_id, "authorization", origin=origin, value=value
+    )
+
+
+@mcp.tool()
 async def browser_cookies(
     session_id: SessionID,
     ctx: Context,
@@ -391,6 +481,30 @@ async def browser_find_text(
         "matches": matches,
         "truncated": truncated,
     }
+
+
+@mcp.tool()
+async def browser_network_requests(
+    session_id: SessionID,
+    ctx: Context,
+    limit: Annotated[int, Field(ge=1, le=100)] = 50,
+) -> dict[str, Any]:
+    """Inspect recent active-tab requests captured by Fidelity. URLs omit credentials, query and fragment."""
+    return await sessions.call(
+        ctx.session_id, session_id, "network_requests", limit=limit
+    )
+
+
+@mcp.tool()
+async def browser_console_messages(
+    session_id: SessionID,
+    ctx: Context,
+    limit: Annotated[int, Field(ge=1, le=100)] = 50,
+) -> dict[str, Any]:
+    """Inspect bounded active-tab console messages. Page-authored text may contain sensitive data."""
+    return await sessions.call(
+        ctx.session_id, session_id, "console_messages", limit=limit
+    )
 
 
 @mcp.tool()
