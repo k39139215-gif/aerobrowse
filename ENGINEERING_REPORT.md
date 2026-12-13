@@ -1,5 +1,15 @@
 # AeroBrowse engineering report
 
+## 13 December 2026 direct navigation benchmark
+
+The [frozen comparison](evidence/head-to-head/RESULTS.md) uses first responses
+without a readiness selector. Fidelity matched 4,660/4,788 strings and 2,896/3,024
+actions on the original 18 fixtures. It missed all 126 late updates and two
+same-origin frames. Both Obscura modes used less peak PSS than Fidelity on all 21
+fixtures. The linked matrix preserves every paired loss and the alternative table
+interpretation. The earlier readiness-assisted results have a different scope.
+
+
 ## 13 December 2026 static signals and snapshot memory renewal
 
 The [static measurement](evidence/snapshot-renewal/STATIC-RESULTS.md) flagged

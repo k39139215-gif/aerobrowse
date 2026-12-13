@@ -1,0 +1,25 @@
+{
+  "tag_name": "v0.2.9",
+  "html_url": "https://github.com/h4ckf0r0day/obscura/releases/tag/v0.2.9",
+  "published_at": "2026-12-10T13:15:33Z",
+  "id": 476695583,
+  "assets": [
+    {
+      "name": "obscura-x86_64-linux.tar.gz",
+      "id": 860465734,
+      "size": 72493499,
+      "digest": "sha256:c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25",
+      "browser_download_url": "https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz"
+    },
+    {
+      "name": "SHA256SUMS",
+      "id": 860465720,
+      "size": 2172,
+      "digest": "sha256:e3c57542291e878a697ff7a0e27a381067c4474177752d6ec1c9c3c30b02597c",
+      "browser_download_url": "https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/SHA256SUMS"
+    }
+  ],
+  "license": "Apache-2.0",
+  "binary_version": "obscura 0.2.9",
+  "release_api": "https://api.github.com/repos/h4ckf0r0day/obscura/releases/latest"
+}

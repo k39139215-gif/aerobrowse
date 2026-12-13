@@ -1,3 +1,9 @@
+## Unreleased black-box comparison
+
+- Publish the [21-page comparison](evidence/head-to-head/RESULTS.md) with all
+  5,292 responses, timing spread, PSS, exclusions and losses. Direct Fidelity
+  navigation missed 126 delayed updates and two same-origin child documents.
+
 ## Unreleased snapshot memory renewal
 
 - Verify same-origin iframe and open-shadow content and actions on every

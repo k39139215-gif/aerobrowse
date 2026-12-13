@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="0.702" timestamp="2026-12-13T10:56:51.703589+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="" name="head-to-head-20261213.test_report" time="0.000"><error message="collection failure">ImportError while importing test module '/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/head-to-head-20261213/test_report.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../head-to-head-20261213/test_report.py:1: in &lt;module&gt;
+    from report import quality, stats, outcomes
+E   ModuleNotFoundError: No module named 'report'</error></testcase></testsuite></testsuites>

@@ -1,0 +1,157 @@
+{
+  "S": {
+    "attempts": {
+      "original cold": 54,
+      "original warm": 1080,
+      "held cold": 9,
+      "held warm": 180
+    },
+    "counts": {
+      "PSS observations": 2182,
+      "incomplete": 0,
+      "original cold strings": 90,
+      "original cold exclusions": 282,
+      "original cold actions": 42,
+      "original cold actual": 42,
+      "original cold cells": 36,
+      "original warm strings": 1800,
+      "original warm exclusions": 5640,
+      "original warm actions": 840,
+      "original warm actual": 840,
+      "original warm cells": 720,
+      "held cold strings": 30,
+      "held cold exclusions": 9,
+      "held cold actions": 3,
+      "held cold actual": 3,
+      "held cold cells": 0,
+      "held warm strings": 600,
+      "held warm exclusions": 180,
+      "held warm actions": 60,
+      "held warm actual": 60,
+      "held warm cells": 0
+    },
+    "max_processes": {
+      "1": 63
+    },
+    "post_hoc_blank_line_join_cells_per_table_fixture": {}
+  },
+  "B": {
+    "attempts": {
+      "original cold": 54,
+      "original warm": 1080,
+      "held cold": 9,
+      "held warm": 180
+    },
+    "counts": {
+      "PSS observations": 4731,
+      "incomplete": 0,
+      "original cold strings": 222,
+      "original cold exclusions": 282,
+      "original cold actions": 138,
+      "original cold actual": 138,
+      "original cold cells": 72,
+      "original warm strings": 4438,
+      "original warm exclusions": 5640,
+      "original warm actions": 2758,
+      "original warm actual": 2758,
+      "original warm cells": 1440,
+      "held cold strings": 30,
+      "held cold exclusions": 7,
+      "held cold actions": 3,
+      "held cold actual": 3,
+      "held cold cells": 0,
+      "held warm strings": 600,
+      "held warm exclusions": 128,
+      "held warm actions": 60,
+      "held warm actual": 60,
+      "held warm cells": 0
+    },
+    "max_processes": {
+      "15": 63
+    },
+    "post_hoc_blank_line_join_cells_per_table_fixture": {}
+  },
+  "D": {
+    "attempts": {
+      "original cold": 54,
+      "original warm": 1080,
+      "held cold": 9,
+      "held warm": 180
+    },
+    "counts": {
+      "PSS observations": 2186,
+      "incomplete": 0,
+      "original cold strings": 204,
+      "original cold exclusions": 144,
+      "original cold actions": 114,
+      "original cold actual": 120,
+      "original cold cells": 0,
+      "original warm strings": 4075,
+      "original warm exclusions": 2881,
+      "original warm actions": 2280,
+      "original warm actual": 2400,
+      "original warm cells": 0,
+      "held cold strings": 30,
+      "held cold exclusions": 6,
+      "held cold actions": 3,
+      "held cold actual": 3,
+      "held cold cells": 0,
+      "held warm strings": 600,
+      "held warm exclusions": 120,
+      "held warm actions": 60,
+      "held warm actual": 60,
+      "held warm cells": 0
+    },
+    "max_processes": {
+      "1": 63
+    },
+    "post_hoc_blank_line_join_cells_per_table_fixture": {
+      "5": 126
+    }
+  },
+  "J": {
+    "attempts": {
+      "original cold": 54,
+      "original warm": 1080,
+      "held cold": 9,
+      "held warm": 180
+    },
+    "counts": {
+      "PSS observations": 8477,
+      "incomplete": 0,
+      "original cold strings": 210,
+      "original cold exclusions": 144,
+      "original cold actions": 120,
+      "original cold actual": 126,
+      "original cold cells": 0,
+      "original warm strings": 4200,
+      "original warm exclusions": 2880,
+      "original warm actions": 2400,
+      "original warm actual": 2520,
+      "original warm cells": 0,
+      "held cold strings": 30,
+      "held cold exclusions": 6,
+      "held cold actions": 3,
+      "held cold actual": 3,
+      "held cold cells": 0,
+      "held warm strings": 600,
+      "held warm exclusions": 120,
+      "held warm actions": 60,
+      "held warm actual": 60,
+      "held warm cells": 0
+    },
+    "max_processes": {
+      "1": 63
+    },
+    "post_hoc_blank_line_join_cells_per_table_fixture": {
+      "5": 126
+    }
+  },
+  "observed_identities": 1134,
+  "surviving_identities": 0,
+  "fresh_parents": 252,
+  "load_1_min_range": [
+    0.3125,
+    1.8408203125
+  ]
+}

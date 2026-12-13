@@ -1,5 +1,10 @@
 # Benchmark methodology
 
+The [direct navigation comparison](evidence/head-to-head/RESULTS.md) records
+three rounds on 21 owned fixtures, with per-response scoring, process-tree
+PSS and the released Obscura binary. Its [matrix](evidence/head-to-head/MATRIX.md)
+includes every paired loss and the observed timing spread.
+
 Run `python -m benchmarks.controlled` from the repository root for an owned local
 HTTP fixture, five cold/warm samples per engine, two concurrent Turbo sessions,
 10 ms sampled process-tree RSS and eight synthetic extraction categories.

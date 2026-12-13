@@ -1,0 +1,15 @@
+{
+  "verified_at": "2026-12-13T11:14:42.652181+00:00",
+  "git_status": "clean",
+  "commit": "f2274a138dfe42ed69f9893d78fd6d31cc60c101",
+  "source_sha256": "65705ce917f5ae3fd798f88b987be3edd2930196a20b1e49ae7adb9a988f741b",
+  "tracked_files": 976,
+  "freeze_sha256": "11b000c96a066fc158cac1a0bcd7dba0496c68e0d40ce8ee002aef74995d7f19",
+  "jsonl_sha256": "2212d8a4e1fa9b6e6b280db3d57e00127b2f76c1ab90954db3704990edaa4c23",
+  "unchanged_since_e679595": [
+    "aerobrowse",
+    "rust_core",
+    "benchmarks/compatibility",
+    "tests/compatibility"
+  ]
+}
