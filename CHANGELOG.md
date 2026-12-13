@@ -1,3 +1,12 @@
+## Unreleased static completeness signals
+
+- Include five ordered reasons on static snapshots in Python and Rust. Iframe,
+  custom element and declarative shadow hints are advisory. Hidden input
+  mounts and doctypes no longer distort JavaScript shell detection.
+- Check both cores against 38 vectors. On the [registered static run](evidence/snapshot-renewal/STATIC-RESULTS.md),
+  12 of 13 incomplete cases and one of five complete cases were flagged.
+  All three complete held-out pages raised advisory flags.
+
 ## Unreleased measured compatibility
 
 - Register 18 fixture oracles and measure Turbo/Fidelity separately: four existing

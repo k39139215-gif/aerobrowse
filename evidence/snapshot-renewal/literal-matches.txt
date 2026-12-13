@@ -1,0 +1,33 @@
+rust_core/src\native_page_tools.rs:146:        let world = self.call("Page.createIsolatedWorld", json!({"frameId":tree["frameTree"]["frame"]["id"],"worldName":"AeroBrowse storage"}), true).await?;
+rust_core/src\action_runtime.js:23: const tag=el.tagName.toLowerCase(),type=(el.getAttribute('type')||'').toLowerCase();
+rust_core/src\action_runtime.js:51:const setValue=(el,value)=>{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)};
+rust_core/src\action_runtime.js:60: const budget=(node,depth)=>{if(++count>100000||depth>128||(size+=node.nodeType===Node.TEXT_NODE?node.textContent.length:node.nodeName.length)>limit)throw new RangeError('snapshot limit')};
+rust_core/src\action_runtime.js:65:  const tag=node.tagName.toLowerCase();
+rust_core/src\action_runtime.js:108:  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+rust_core/src\action_runtime.js:117:  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+rust_core/src\action_runtime.js:127:  if(!['INPUT','TEXTAREA'].includes(el.tagName)||el.readOnly||['checkbox','radio','file','button','submit','reset','hidden'].includes(el.type))return fail('ACTION_TYPE_MISMATCH');
+rust_core/src\action_runtime.js:132:  if(el.tagName!=='SELECT'||![...el.options].some(o=>o.value===value&&!o.disabled))return fail('ACTION_TYPE_MISMATCH');
+rust_core/src\action_runtime.js:136:  if(el.tagName!=='INPUT'||!['checkbox','radio'].includes(el.type))return fail('ACTION_TYPE_MISMATCH');
+rust_core/src\action_runtime.js:144:  const editable=['INPUT','TEXTAREA'].includes(el.tagName)&&!el.readOnly&&
+rust_core/src\action_runtime.js:145:    (el.tagName==='TEXTAREA'||['text','search','url','tel','password','email'].includes(el.type));
+rust_core/src\action_runtime.js:165:    } else if(literal||value==='Backspace'||value==='Delete'||(value==='Enter'&&el.tagName==='TEXTAREA')){
+rust_core/src\action_runtime.js:177:  if(accepted && value==='Enter' && el.tagName==='INPUT' && el.form && !['button','submit','reset','file','checkbox','radio'].includes(el.type)){
+aerobrowse\actions.py:33:            {"frameId": frame, "worldName": world_name},
+rust_core/src\native_browser.rs:365:            redirect_count: 0,
+rust_core/src\native_browser.rs:853:                    "worldName": "AeroBrowse actions"
+aerobrowse\action_runtime.js:23: const tag=el.tagName.toLowerCase(),type=(el.getAttribute('type')||'').toLowerCase();
+aerobrowse\action_runtime.js:51:const setValue=(el,value)=>{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)};
+aerobrowse\action_runtime.js:60: const budget=(node,depth)=>{if(++count>100000||depth>128||(size+=node.nodeType===Node.TEXT_NODE?node.textContent.length:node.nodeName.length)>limit)throw new RangeError('snapshot limit')};
+aerobrowse\action_runtime.js:65:  const tag=node.tagName.toLowerCase();
+aerobrowse\action_runtime.js:108:  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+aerobrowse\action_runtime.js:117:  if(el.tagName!=='INPUT'||el.type!=='file')return fail('ACTION_TYPE_MISMATCH');
+aerobrowse\action_runtime.js:127:  if(!['INPUT','TEXTAREA'].includes(el.tagName)||el.readOnly||['checkbox','radio','file','button','submit','reset','hidden'].includes(el.type))return fail('ACTION_TYPE_MISMATCH');
+aerobrowse\action_runtime.js:132:  if(el.tagName!=='SELECT'||![...el.options].some(o=>o.value===value&&!o.disabled))return fail('ACTION_TYPE_MISMATCH');
+aerobrowse\action_runtime.js:136:  if(el.tagName!=='INPUT'||!['checkbox','radio'].includes(el.type))return fail('ACTION_TYPE_MISMATCH');
+aerobrowse\action_runtime.js:144:  const editable=['INPUT','TEXTAREA'].includes(el.tagName)&&!el.readOnly&&
+aerobrowse\action_runtime.js:145:    (el.tagName==='TEXTAREA'||['text','search','url','tel','password','email'].includes(el.type));
+aerobrowse\action_runtime.js:165:    } else if(literal||value==='Backspace'||value==='Delete'||(value==='Enter'&&el.tagName==='TEXTAREA')){
+aerobrowse\action_runtime.js:177:  if(accepted && value==='Enter' && el.tagName==='INPUT' && el.form && !['button','submit','reset','file','checkbox','radio'].includes(el.type)){
+aerobrowse\runtime.py:160:    """Nested kill-on-close jobs. Handles are never inherited by workers."""
+aerobrowse\runtime.py:267:        class Accounting(ctypes.Structure):
+aerobrowse\runtime.py:279:        value = Accounting()

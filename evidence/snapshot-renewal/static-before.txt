@@ -1,0 +1,404 @@
+FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF                 [100%]
+=================================== FAILURES ===================================
+_________________ test_shared_pruner_vector[hidden_ancestors] __________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdbc100>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdbc100> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[hidden_input_case] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdb6540>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdb6540> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[descendant_label] __________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdb5240>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdb5240> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+______________ test_shared_pruner_vector[removed_subtree_labels] _______________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdb4840>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdb4840> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_shared_pruner_vector[hidden_image_label] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdcaf80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdcaf80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[relative_urls] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd79300>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd79300> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[no_base_urls] ____________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd7a380>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd7a380> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________ test_shared_pruner_vector[title_matches_python] ________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd9a080>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd9a080> = {'title': 'Document title', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_____________ test_shared_pruner_vector[script_notice_not_content] _____________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdcb800>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdcb800> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+____________ test_shared_pruner_vector[template_notice_not_content] ____________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd81a80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd81a80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[split_notice] ____________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_notice']
+E    +  where None = <built-in method get of dict object at 0x77290fd80480>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd80480> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_shared_pruner_vector[noscript_notice] __________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_notice']
+E    +  where None = <built-in method get of dict object at 0x77290fd83e80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd83e80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_shared_pruner_vector[mount_single_quote] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fda5740>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fda5740> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_shared_pruner_vector[mount_unquoted] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fda4980>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fda4980> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________ test_shared_pruner_vector[attribute_not_markup] ________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd91d80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd91d80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_shared_pruner_vector[noscript_mount] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdc7740>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdc7740> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_shared_pruner_vector[template_mount] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd99f00>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd99f00> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[hidden_mount0] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd7b6c0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd7b6c0> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[twenty_nine_words] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fdca480>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdca480> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[thirty_words] ____________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd7b700>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd7b700> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________ test_shared_pruner_vector[hidden_words_excluded] _______________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd99d80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd99d80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________ test_shared_pruner_vector[hidden_document_title] _______________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdc9a80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdc9a80> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________ test_shared_pruner_vector[angular_custom_mount] ________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_shell', 'custom_element']
+E    +  where None = <built-in method get of dict object at 0x77290fdbe540>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdbe540> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+____________________ test_shared_pruner_vector[iframe_src] _____________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['iframe']
+E    +  where None = <built-in method get of dict object at 0x77290fdbe940>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdbe940> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[iframe_srcdoc] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['iframe']
+E    +  where None = <built-in method get of dict object at 0x77290fd90d00>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd90d00> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_____________ test_shared_pruner_vector[bare_frame_and_attributes] _____________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd92800>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd92800> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_shared_pruner_vector[custom_element] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['custom_element']
+E    +  where None = <built-in method get of dict object at 0x77290fda6b00>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fda6b00> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_shared_pruner_vector[coexisting_signals] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['javascript_notice', 'javascript_shell', 'iframe', 'custom_element', 'declarative_shadow']
+E    +  where None = <built-in method get of dict object at 0x77290fd935c0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd935c0> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[excluded_signals] __________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdac600>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdac600> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[shadow_on_div] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['declarative_shadow']
+E    +  where None = <built-in method get of dict object at 0x77290fdaf840>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdaf840> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[legacy_shadow] ___________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['declarative_shadow']
+E    +  where None = <built-in method get of dict object at 0x77290fda7380>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fda7380> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[hidden_templates] __________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x7729101b1500>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x7729101b1500> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_shared_pruner_vector[ordinary_template] _________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x7729101b2cc0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x7729101b2cc0> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_shared_pruner_vector[reserved_hyphenated] ________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x7729101b2080>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x7729101b2080> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_shared_pruner_vector[reserved_and_custom] ________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == ['custom_element']
+E    +  where None = <built-in method get of dict object at 0x77290fd6dbc0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd6dbc0> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+___________________ test_shared_pruner_vector[hidden_mount1] ___________________
+tests/test_pruner_vectors.py:18: in test_shared_pruner_vector
+    assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E   assert True == False
+E    +  where True = _detect_spa_fallback(<input id="app" type="HIDDEN"/><template shadowrootmode="open"><div id="root">Please enable JS</div></template>)
+E    +    where _detect_spa_fallback = <aerobrowse.turbo.TurboEngine object at 0x77290f4a8e90>._detect_spa_fallback
+E    +      where <aerobrowse.turbo.TurboEngine object at 0x77290f4a8e90> = TurboEngine()
+____________________ test_shared_pruner_vector[late_script] ____________________
+tests/test_pruner_vectors.py:20: in test_shared_pruner_vector
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd72f40>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd72f40> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_____________ test_shared_pruner_vector[doctype_at_word_boundary] ______________
+tests/test_pruner_vectors.py:18: in test_shared_pruner_vector
+    assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+E   assert False == True
+E    +  where False = _detect_spa_fallback(<!DOCTYPE html>\n<div id="__next">one two three four five six seven eight nine ten eleven twelve thirteen fourteen fift...ineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine</div>)
+E    +    where _detect_spa_fallback = <aerobrowse.turbo.TurboEngine object at 0x77290f4a9730>._detect_spa_fallback
+E    +      where <aerobrowse.turbo.TurboEngine object at 0x77290f4a9730> = TurboEngine()
+_______________ test_escalation_matches_delivery[same-frame-ssr] _______________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['iframe']
+E    +  where None = <built-in method get of dict object at 0x7729101811c0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x7729101811c0> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+_______________ test_escalation_matches_delivery[same-frame-csr] _______________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd3bac0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd3bac0> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+______________ test_escalation_matches_delivery[cross-frame-ssr] _______________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['iframe']
+E    +  where None = <built-in method get of dict object at 0x77290fd55200>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd55200> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+______________ test_escalation_matches_delivery[cross-frame-csr] _______________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd4fec0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd4fec0> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[shadow-ssr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['declarative_shadow']
+E    +  where None = <built-in method get of dict object at 0x77290fd5f400>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd5f400> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[shadow-csr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd5f180>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd5f180> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[forms-ssr] __________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd26d80>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd26d80> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[forms-csr] __________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd24440>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd24440> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+__________________ test_escalation_matches_delivery[lazy-ssr] __________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x7729101908c0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x7729101908c0> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+__________________ test_escalation_matches_delivery[lazy-csr] __________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x772910190bc0>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x772910190bc0> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+________________ test_escalation_matches_delivery[routing-ssr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fd12440>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd12440> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+________________ test_escalation_matches_delivery[routing-csr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fd12d00>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fd12d00> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[tables-ssr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290fdb4900>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdb4900> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+_________________ test_escalation_matches_delivery[tables-csr] _________________
+tests/compatibility/test_matrix.py:36: in test_escalation_matches_delivery
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290f906200>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290f906200> = {'title': 'Compatibility fixture', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+_______________________ test_framework_escalation[react] _______________________
+tests/compatibility/test_matrix.py:68: in test_framework_escalation
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290fdf8380>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290fdf8380> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [13/Dec/2026 08:40:59] "GET / HTTP/1.1" 200 -
+________________________ test_framework_escalation[vue] ________________________
+tests/compatibility/test_matrix.py:68: in test_framework_escalation
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell']
+E    +  where None = <built-in method get of dict object at 0x77290e56d680>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290e56d680> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [13/Dec/2026 08:40:59] "GET / HTTP/1.1" 200 -
+______________________ test_framework_escalation[angular] ______________________
+tests/compatibility/test_matrix.py:68: in test_framework_escalation
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == ['javascript_shell', 'custom_element']
+E    +  where None = <built-in method get of dict object at 0x77290e56b480>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290e56b480> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [], 'language_regions': [], ...}.get
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [13/Dec/2026 08:41:00] "GET / HTTP/1.1" 200 -
+______________________ test_framework_escalation[nextjs] _______________________
+tests/compatibility/test_matrix.py:68: in test_framework_escalation
+    assert result.get("static_incomplete_reasons") == expected
+E   AssertionError: assert None == []
+E    +  where None = <built-in method get of dict object at 0x77290e580d00>('static_incomplete_reasons')
+E    +    where <built-in method get of dict object at 0x77290e580d00> = {'title': 'Untitled Page', 'document': {'language': '', 'direction': ''}, 'landmarks': [{'role': 'main', 'label': ''}], 'language_regions': [], ...}.get
+=========================== short test summary info ============================
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_ancestors]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_input_case]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[descendant_label]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[removed_subtree_labels]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_image_label]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[relative_urls]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[no_base_urls]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[title_matches_python]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[script_notice_not_content]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[template_notice_not_content]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[split_notice]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[noscript_notice]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[mount_single_quote]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[mount_unquoted]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[attribute_not_markup]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[noscript_mount]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[template_mount]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_mount0]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[twenty_nine_words]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[thirty_words]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_words_excluded]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_document_title]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[angular_custom_mount]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[iframe_src] - ...
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[iframe_srcdoc]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[bare_frame_and_attributes]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[custom_element]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[coexisting_signals]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[excluded_signals]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[shadow_on_div]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[legacy_shadow]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_templates]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[ordinary_template]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[reserved_hyphenated]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[reserved_and_custom]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[hidden_mount1]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[late_script]
+FAILED tests/test_pruner_vectors.py::test_shared_pruner_vector[doctype_at_word_boundary]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[same-frame-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[same-frame-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[cross-frame-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[cross-frame-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[shadow-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[shadow-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[forms-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[forms-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[lazy-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[lazy-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[routing-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[routing-csr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[tables-ssr]
+FAILED tests/compatibility/test_matrix.py::test_escalation_matches_delivery[tables-csr]
+FAILED tests/compatibility/test_matrix.py::test_framework_escalation[react]
+FAILED tests/compatibility/test_matrix.py::test_framework_escalation[vue] - A...
+FAILED tests/compatibility/test_matrix.py::test_framework_escalation[angular]
+FAILED tests/compatibility/test_matrix.py::test_framework_escalation[nextjs]
+56 failed, 21 deselected in 48.64s
