@@ -95,3 +95,16 @@ MCP overhead limit attribution. Separate original and held-out quality totals.
 - [Archive](https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/obscura-x86_64-linux.tar.gz), 72,493,499 bytes. SHA-256 c96b3997f6a9993b113d3f680d4c0799583dace51bc6329803b34d9ec9c71b25 matches both GitHub release API and [SHA256SUMS](https://github.com/h4ckf0r0day/obscura/releases/download/v0.2.9/SHA256SUMS).
 - SHA-256 of obscura is 60854148589163010259b991b2170c56413bb8f8a97420ac429ab6005fe4a2da and obscura-worker is 295f2aed2c2f1d7930fe541cb4ed1af22b82cf479eadca3fdb2b7de504f46e87.
 - Tagged [user guide](https://github.com/h4ckf0r0day/obscura/blob/v0.2.9/README.md), [MCP tools](https://github.com/h4ckf0r0day/obscura/blob/v0.2.9/docs/Use-the-MCP-server.md) and [licence](https://github.com/h4ckf0r0day/obscura/blob/v0.2.9/LICENSE).
+
+## Wire mapping confirmed on a separate synthetic document, 13 December
+
+The binary reports obscura 0.2.9. Its stdio handshake accepts 2024-11-05.
+Use the quoted accessible name from each ref line. For anchor controls only,
+request browser_links and match its JSON lines by exact text to one distinct
+destination. Retain this extra output for exclusion even when the link is
+absent from the controls. The explicit no-elements response means zero actions.
+Default Markdown and control limits are 4,000 characters and 100 controls.
+The Markdown probe emitted pipe rows without a separator or span fields.
+Record only the cell fields it supplies. The four configurations use the same
+pre-exec launch barrier under the regular account, after cgroup preparation.
+The 60-second deadline covers the entire request, including all MCP reads.
