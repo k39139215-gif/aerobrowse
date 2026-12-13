@@ -23,6 +23,7 @@ def compact_snapshot(result: dict[str, Any]) -> dict[str, Any]:
         "wait",
         "fallback_reason",
         "needs_fidelity",
+        "static_incomplete_reasons",
         "status_code",
         "input_mode",
         "original_tokens",

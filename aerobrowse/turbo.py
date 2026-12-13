@@ -3,11 +3,10 @@
 import time
 from typing import Any
 
-from bs4 import BeautifulSoup, Comment, NavigableString, Tag
-from bs4.element import PageElement
+from bs4 import BeautifulSoup
 
 from aerobrowse.errors import AeroError
-from aerobrowse.pruner import SemanticPruner
+from aerobrowse.pruner import SemanticPruner, _static_signals
 from aerobrowse.security import Limits, NetworkPolicy, SafeTransport
 
 
@@ -25,14 +24,12 @@ class TurboEngine:
             if len(response.body) > self.pruner.limits.response_bytes:
                 raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
             soup = BeautifulSoup(html, "html.parser")
-            needs_fidelity = self._detect_spa_fallback(soup)
             result = self.pruner._prune(soup, html, response.url)
             result.update(
                 success=response.status < 400,
                 status_code=response.status,
                 url=response.url,
                 engine="turbo",
-                needs_fidelity=needs_fidelity,
             )
             for action in result["actions"]:
                 action["executable"] = False
@@ -53,47 +50,7 @@ class TurboEngine:
             if isinstance(html, BeautifulSoup)
             else BeautifulSoup(html, "html.parser")
         )
-        notice_text: list[str] = []
-        visible_words = 0
-        mount = False
-        stack: list[tuple[PageElement, bool]] = [(soup, False)]
-        while stack:
-            node, in_noscript = stack.pop()
-            if isinstance(node, Comment):
-                continue
-            if isinstance(node, NavigableString):
-                notice_text.append(str(node))
-                if not in_noscript:
-                    visible_words += len(str(node).split())
-            elif isinstance(node, Tag):
-                if (
-                    node.name
-                    in {"script", "style", "template", "svg", "path", "meta", "link"}
-                    or node.has_attr("hidden")
-                    or node.has_attr("inert")
-                    or node.get("aria-hidden") == "true"
-                ):
-                    continue
-                in_noscript = in_noscript or node.name == "noscript"
-                if not in_noscript and (
-                    node.get("id") in {"root", "app", "__next"}
-                    or node.name == "app-root"
-                    or node.has_attr("ng-version")
-                    or node.has_attr("data-v-app")
-                ):
-                    mount = True
-                stack.extend(
-                    (child, in_noscript) for child in reversed(list(node.children))
-                )
-        text = " ".join(" ".join(notice_text).split()).lower()
-        return any(
-            notice in text
-            for notice in (
-                "you need to enable javascript",
-                "please enable javascript",
-                "please enable js",
-            )
-        ) or (mount and visible_words < 30)
+        return _static_signals(soup)[0]
 
     def close(self) -> None:
         self.transport.close()

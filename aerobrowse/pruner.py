@@ -13,6 +13,7 @@ from bs4 import (
     ProcessingInstruction,
     Tag,
 )
+from bs4.element import PageElement
 
 from aerobrowse.errors import AeroError
 from aerobrowse.security import Limits
@@ -89,23 +90,89 @@ def _document_title(soup: BeautifulSoup, html: str) -> str:
     return "Untitled Page" if html else ""
 
 
-def _sanitize(soup: BeautifulSoup, unwanted_tags: set[str]) -> None:
-    for node in soup.find_all(
-        string=lambda s: isinstance(
-            s, (Comment, Declaration, Doctype, ProcessingInstruction)
+RESERVED_HYPHENATED = {
+    "font-face",
+    "font-face-src",
+    "font-face-uri",
+    "font-face-format",
+    "font-face-name",
+    "missing-glyph",
+    "color-profile",
+    "annotation-xml",
+}
+NON_CONTENT_STRINGS = (Comment, Declaration, Doctype, ProcessingInstruction)
+
+
+def _hidden(tag: Tag) -> bool:
+    return (
+        tag.has_attr("hidden")
+        or tag.has_attr("inert")
+        or tag.get("aria-hidden") == "true"
+        or (tag.name == "input" and str(tag.get("type", "")).lower() == "hidden")
+    )
+
+
+def _static_signals(soup: BeautifulSoup) -> tuple[bool, list[str]]:
+    """Inspect the bounded DOM before pruning. Noscript supplies notice text only."""
+    notice_text: list[str] = []
+    visible_words = 0
+    mount = iframe = custom = shadow = False
+    stack: list[tuple[PageElement, bool]] = [(soup, False)]
+    while stack:
+        node, noscript = stack.pop()
+        if isinstance(node, NON_CONTENT_STRINGS):
+            continue
+        if isinstance(node, NavigableString):
+            notice_text.append(str(node))
+            if not noscript:
+                visible_words += len(node.split())
+            continue
+        if not isinstance(node, Tag) or _hidden(node):
+            continue
+        tag = node.name
+        noscript = noscript or tag == "noscript"
+        if tag == "template" and not noscript:
+            shadow |= node.has_attr("shadowrootmode") or node.has_attr("shadowroot")
+        if tag != "noscript" and tag in SemanticPruner.UNWANTED_TAGS:
+            continue
+        if not noscript:
+            mount |= (
+                node.get("id") in {"root", "app", "__next"}
+                or tag == "app-root"
+                or node.has_attr("ng-version")
+                or node.has_attr("data-v-app")
+            )
+            iframe |= tag == "iframe" and (
+                node.has_attr("src") or node.has_attr("srcdoc")
+            )
+            custom |= "-" in tag and tag not in RESERVED_HYPHENATED
+        stack.extend((child, noscript) for child in reversed(node.contents))
+    text = " ".join(" ".join(notice_text).split()).lower()
+    notice = any(
+        phrase in text
+        for phrase in (
+            "you need to enable javascript",
+            "please enable javascript",
+            "please enable js",
         )
-    ):
+    )
+    shell = mount and visible_words < 30
+    signals = (
+        ("javascript_notice", notice),
+        ("javascript_shell", shell),
+        ("iframe", iframe),
+        ("custom_element", custom),
+        ("declarative_shadow", shadow),
+    )
+    return notice or shell, [code for code, present in signals if present]
+
+
+def _sanitize(soup: BeautifulSoup, unwanted_tags: set[str]) -> None:
+    for node in soup.find_all(string=lambda s: isinstance(s, NON_CONTENT_STRINGS)):
         node.extract()
     for node in soup.find_all(unwanted_tags):
         node.decompose()
-    for node in soup.find_all(
-        lambda tag: (
-            tag.has_attr("hidden")
-            or tag.has_attr("inert")
-            or tag.get("aria-hidden") == "true"
-            or (tag.name == "input" and str(tag.get("type", "")).lower() == "hidden")
-        )
-    ):
+    for node in soup.find_all(_hidden):
         if node.parent:
             node.decompose()
     # Never expose form values, including text/textarea fields and selected tokens.
@@ -155,7 +222,7 @@ def _action_label(
     text = node.get_text(" ", strip=True)
     if not text:
         text = " ".join(str(image.get("alt", "")) for image in node.find_all("img"))
-    if text.endswith(("...", "…")) and node.get("title"):
+    if text.endswith(("...", "â€¦")) and node.get("title"):
         text = str(node["title"])
     return label or text or str(node.get("placeholder") or node.get("title") or "")
 
@@ -403,7 +470,7 @@ def _render_input(node: Tag) -> str:
 
 
 def _render_link(node: Tag, text: str, base_url: str) -> str:
-    if text.strip().endswith(("...", "…")) and node.get("title"):
+    if text.strip().endswith(("...", "â€¦")) and node.get("title"):
         text = str(node["title"])
     return (
         "[" + text.strip() + "](" + safe_link(str(node.get("href", "")), base_url) + ")"
@@ -570,6 +637,7 @@ class SemanticPruner:
         live_actions: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         count = _validate_tree(soup, self.limits)
+        signals = _static_signals(soup) if live_actions is None else None
         _sanitize(soup, self.UNWANTED_TAGS)
         title = _document_title(soup, html)
         embedded = soup.find_all(list(EMBEDDED_TAGS))
@@ -620,6 +688,8 @@ class SemanticPruner:
                 ),
             },
         }
+        if signals is not None:
+            result["needs_fidelity"], result["static_incomplete_reasons"] = signals
         result.update(measure(html, markdown, self.tokenizer))
         result.update(measure_output(result))
         return result

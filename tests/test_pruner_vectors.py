@@ -17,6 +17,8 @@ def test_shared_pruner_vector(case):
     soup = BeautifulSoup(case["html"], "html.parser")
     assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
     result = SemanticPruner()._prune(soup, case["html"], case["base_url"])
+    assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
+    assert result["needs_fidelity"] is case["needs_fidelity"]
     actions = [
         {
             "label": action["label"],

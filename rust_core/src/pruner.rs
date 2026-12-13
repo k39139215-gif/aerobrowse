@@ -25,6 +25,8 @@ pub struct PrunedResult {
     pub tokenizer: Option<String>,
     pub limitations: Vec<String>,
     pub needs_fidelity: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub static_incomplete_reasons: Option<Vec<String>>,
 }
 
 pub struct SemanticPruner;
@@ -63,7 +65,7 @@ impl SemanticPruner {
             .map(|t| t.text().collect::<String>().trim().to_string())
             .unwrap_or_else(|| "Untitled Page".to_string());
 
-        let needs_fidelity = Self::detect_spa(&document);
+        let (needs_fidelity, reasons) = Self::static_signals(&document);
         let mut raw_markdown = String::new();
         let mut candidates = Vec::new();
         Self::walk_tree(document.tree.root(), &mut raw_markdown, &mut candidates);
@@ -160,6 +162,7 @@ impl SemanticPruner {
             title,
             markdown,
             needs_fidelity,
+            static_incomplete_reasons: static_actions.then_some(reasons),
             actions,
             original_chars,
             pruned_chars,
@@ -169,68 +172,90 @@ impl SemanticPruner {
         })
     }
 
-    fn detect_spa(document: &Html) -> bool {
-        fn visit(
-            node: ego_tree::NodeRef<scraper::node::Node>,
-            in_noscript: bool,
-            text: &mut String,
-            words: &mut usize,
-            mount: &mut bool,
-        ) {
-            let mut noscript = in_noscript;
-            if let Some(element) = scraper::ElementRef::wrap(node) {
-                let value = element.value();
-                if matches!(
-                    value.name(),
-                    "script" | "style" | "template" | "svg" | "path" | "meta" | "link"
-                ) || value.attr("hidden").is_some()
-                    || value.attr("inert").is_some()
-                    || value.attr("aria-hidden") == Some("true")
+    fn hidden(value: &scraper::node::Element) -> bool {
+        value.attr("hidden").is_some()
+            || value.attr("inert").is_some()
+            || value.attr("aria-hidden") == Some("true")
+            || (value.name() == "input"
+                && value
+                    .attr("type")
+                    .is_some_and(|v| v.eq_ignore_ascii_case("hidden")))
+    }
+
+    fn static_signals(document: &Html) -> (bool, Vec<String>) {
+        const RESERVED: &[&str] = &[
+            "font-face",
+            "font-face-src",
+            "font-face-uri",
+            "font-face-format",
+            "font-face-name",
+            "missing-glyph",
+            "color-profile",
+            "annotation-xml",
+        ];
+        let mut text = String::new();
+        let mut words = 0;
+        let (mut mount, mut iframe, mut custom, mut shadow) = (false, false, false, false);
+        let mut stack = vec![(document.tree.root(), false)];
+        while let Some((node, mut noscript)) = stack.pop() {
+            if let scraper::node::Node::Element(value) = node.value() {
+                let name = value.name();
+                if Self::hidden(value)
+                    || matches!(name, "script" | "style" | "svg" | "path" | "meta" | "link")
                 {
-                    return;
+                    continue;
                 }
-                noscript |= value.name() == "noscript";
-                if !noscript
-                    && (matches!(value.attr("id"), Some("root" | "app" | "__next"))
-                        || value.name() == "app-root"
+                if name == "template" {
+                    shadow |= !noscript
+                        && (value.attr("shadowrootmode").is_some()
+                            || value.attr("shadowroot").is_some());
+                    continue;
+                }
+                noscript |= name == "noscript";
+                if !noscript {
+                    mount |= matches!(value.attr("id"), Some("root" | "app" | "__next"))
+                        || name == "app-root"
                         || value.attr("ng-version").is_some()
-                        || value.attr("data-v-app").is_some())
-                {
-                    *mount = true;
+                        || value.attr("data-v-app").is_some();
+                    iframe |= name == "iframe"
+                        && (value.attr("src").is_some() || value.attr("srcdoc").is_some());
+                    custom |= name.contains('-') && !RESERVED.contains(&name);
                 }
             }
             if let scraper::node::Node::Text(value) = node.value() {
                 text.push_str(value);
                 text.push(' ');
                 if !noscript {
-                    *words += value.split_whitespace().count();
+                    words += value.split_whitespace().count();
                 }
             }
-            for child in node.children() {
-                visit(child, noscript, text, words, mount);
-            }
+            stack.extend(node.children().rev().map(|child| (child, noscript)));
         }
-        let (mut text, mut words, mut mount) = (String::new(), 0, false);
-        visit(
-            document.tree.root(),
-            false,
-            &mut text,
-            &mut words,
-            &mut mount,
-        );
         let text = text
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
             .to_lowercase();
-        [
+        let notice = [
             "you need to enable javascript",
             "please enable javascript",
             "please enable js",
         ]
         .iter()
-        .any(|notice| text.contains(notice))
-            || (mount && words < 30)
+        .any(|phrase| text.contains(phrase));
+        let shell = mount && words < 30;
+        let reasons = [
+            ("javascript_notice", notice),
+            ("javascript_shell", shell),
+            ("iframe", iframe),
+            ("custom_element", custom),
+            ("declarative_shadow", shadow),
+        ]
+        .into_iter()
+        .filter(|(_, found)| *found)
+        .map(|(code, _)| code.to_owned())
+        .collect();
+        (notice || shell, reasons)
     }
 
     fn included(element: scraper::ElementRef<'_>) -> bool {
@@ -238,9 +263,7 @@ impl SemanticPruner {
             .chain(element.ancestors().filter_map(scraper::ElementRef::wrap))
         {
             let value = node.value();
-            if value.attr("hidden").is_some()
-                || value.attr("inert").is_some()
-                || value.attr("aria-hidden") == Some("true")
+            if Self::hidden(value)
                 || matches!(
                     value.name(),
                     "script"
@@ -254,10 +277,6 @@ impl SemanticPruner {
                         | "header-nav"
                         | "ad"
                 )
-                || (value.name() == "input"
-                    && value
-                        .attr("type")
-                        .is_some_and(|v| v.eq_ignore_ascii_case("hidden")))
             {
                 return false;
             }
@@ -450,103 +469,5 @@ impl SemanticPruner {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn shared_pruner_vectors() {
-        let cases: Vec<serde_json::Value> =
-            serde_json::from_str(include_str!("../../tests/vectors/pruner_cases.json")).unwrap();
-        let mut failures = Vec::new();
-        for case in cases {
-            let html = case["html"].as_str().unwrap();
-            let value = SemanticPruner::prune(html, case["base_url"].as_str().unwrap()).unwrap();
-            let actions: Vec<_> = value
-                .actions
-                .iter()
-                .map(|a| serde_json::json!({"label":a.label,"href":a.href}))
-                .collect();
-            if serde_json::json!(actions) != case["actions"] {
-                failures.push(format!("{} actions: {:?}", case["name"], actions));
-            }
-            if value.needs_fidelity != case["needs_fidelity"].as_bool().unwrap() {
-                failures.push(format!("{} needs_fidelity", case["name"]));
-            }
-            let output = serde_json::to_string(&value).unwrap();
-            for secret in case["absent"].as_array().unwrap() {
-                if output.contains(secret.as_str().unwrap()) {
-                    failures.push(format!("{} leaked {secret}", case["name"]));
-                }
-            }
-            if let Some(expected) = case["markdown"].as_str() {
-                if value.markdown != expected {
-                    failures.push(format!("{} markdown: {:?}", case["name"], value.markdown));
-                }
-            }
-        }
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
-    }
-    #[test]
-    fn measures_real_tokens_and_rejects_deep_documents() {
-        let html = "<h1>Hello 世界</h1>";
-        let result = SemanticPruner::prune(html, "").expect("fixture should parse");
-        let enc = tiktoken_rs::cl100k_base().expect("tokenizer should initialize");
-        assert_eq!(
-            result.original_tokens,
-            Some(enc.encode_ordinary(html).len())
-        );
-        assert_eq!(result.original_chars, html.chars().count());
-        assert!(result.tokenizer.is_some());
-        assert!(
-            SemanticPruner::prune(&("<div>".repeat(200) + "x" + &"</div>".repeat(200)), "")
-                .is_err()
-        );
-    }
-    #[test]
-    fn does_not_expose_form_values_as_actions() {
-        let result=SemanticPruner::prune("<textarea>SECRET</textarea><input type=hidden value=TOKEN><iframe title=Report></iframe>","").expect("fixture parses");
-        assert!(!result.markdown.contains("SECRET"));
-        assert!(result.markdown.contains("Report"));
-        assert!(result
-            .actions
-            .iter()
-            .all(|a| !a.executable && !a.label.contains("SECRET")));
-    }
-    #[test]
-    fn hidden_ancestors_and_credential_urls_do_not_leak_into_actions() {
-        let result = SemanticPruner::prune(
-            r#"<div hidden><button>HIDDEN_SECRET</button></div><template><button>TEMPLATE_SECRET</button></template><a href="https://user:SECRET@example.com/page?token=SECRET"> </a><a href="/next?q=TOKEN">Next</a><input type=submit value=SECRET>"#,
-            "https://example.com/base",
-        ).expect("fixture parses");
-        let output = serde_json::to_string(&result).expect("serialize");
-        assert!(!output.contains("SECRET"));
-        assert_eq!(result.actions.len(), 3);
-        assert_eq!(
-            result.actions[0].href.as_deref(),
-            Some("https://example.com/page")
-        );
-        assert_eq!(
-            result.actions[1].href.as_deref(),
-            Some("https://example.com/next")
-        );
-    }
-
-    #[test]
-    fn accessible_name_priority_and_image_text_match_static_contract() {
-        let result = SemanticPruner::prune(
-            r#"<label for="n">Full name</label><input id="n"><button aria-label="Accessible">Visual</button><a href="/photo"><img alt="Photo detail"></a>"#,
-            "https://example.com",
-        ).expect("fixture parses");
-        assert_eq!(result.actions[0].label, "Full name");
-        assert_eq!(result.actions[1].label, "Accessible");
-        assert_eq!(result.actions[2].label, "Photo detail");
-    }
-    #[test]
-    fn hidden_descendant_text_does_not_escape_in_action_labels() {
-        let result = SemanticPruner::prune("<button>Safe<span hidden>SECRET</span></button>", "")
-            .expect("fixture parses");
-        assert_eq!(result.actions[0].label, "Safe");
-        assert!(!serde_json::to_string(&result)
-            .expect("serialize")
-            .contains("SECRET"));
-    }
-}
+#[path = "../../tests/rust_pruner.rs"]
+mod tests;

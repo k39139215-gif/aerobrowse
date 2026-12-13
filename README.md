@@ -82,6 +82,13 @@ sparse application roots and explicit JavaScript requirements. A network-policy
 error never triggers fallback. These are heuristics, not framework compatibility
 guarantees. Static action candidates have `executable: false`.
 
+Static snapshots include `static_incomplete_reasons`, also in compact output.
+Only `javascript_notice` and `javascript_shell` set `needs_fidelity`. The other
+codes are advisory. An `iframe` can contain a separate document, a
+`custom_element` can host a shadow tree and a `declarative_shadow` template
+can declare one. A page can contain any of these and still supply the text
+you need. An empty list cannot rule out delayed or script-inserted content.
+
 `fetch(url, force_fidelity=False)`, `snapshot()`, `click(action_id, generation)`,
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
 `perform("check", action_id, bool, generation)`,

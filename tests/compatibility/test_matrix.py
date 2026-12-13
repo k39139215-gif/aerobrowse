@@ -7,6 +7,7 @@ import pytest
 from test_frameworks import server
 
 from aerobrowse.engine import AeroBrowser
+from aerobrowse.output import compact_snapshot
 from aerobrowse.security import NetworkPolicy
 from benchmarks.compatibility.fixtures import cases, fixture_servers
 
@@ -27,6 +28,13 @@ def test_escalation_matches_delivery(case, owned):
         result = browser.fetch(owned + "/" + case["id"])
         assert result["success"], result
         assert result["needs_fidelity"] is case["needs_fidelity"]
+        expected = ["javascript_shell"] if case["rendering"] == "csr" else []
+        if case["feature"] in {"same-frame", "cross-frame"} and not expected:
+            expected = ["iframe"]
+        if case["feature"] == "shadow" and not expected:
+            expected = ["declarative_shadow"]
+        assert result.get("static_incomplete_reasons") == expected
+        assert compact_snapshot(result)["static_incomplete_reasons"] == expected
 
 
 def test_lazy_ssr_fixture_defers_late_content_until_hydration(owned):
@@ -54,6 +62,10 @@ def test_framework_escalation(case):
         result = browser.fetch(base)
         assert result["success"], result
         assert result["needs_fidelity"] is case["needs_fidelity"]
+        expected = ["javascript_shell"] if case["rendering"] == "csr" else []
+        if case["framework"] == "angular":
+            expected.append("custom_element")
+        assert result.get("static_incomplete_reasons") == expected
 
 
 @pytest.mark.browser
@@ -74,6 +86,7 @@ def test_browser_matches_registered_truth(case, owned):
         )
         result = browser.snapshot()
         assert result["success"], result
+        assert "static_incomplete_reasons" not in result
         missing = [
             text for text in case["must_appear"] if text not in result["markdown"]
         ]
