@@ -21,6 +21,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -615,7 +616,12 @@ class ProcessWorker:
                     )
 
     def call(
-        self, operation: str, args: tuple[Any, ...], kwargs: dict[str, Any]
+        self,
+        operation: str,
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any],
+        *,
+        envelope: tuple[str, str] | None = None,
     ) -> dict[str, Any]:
         with self._lock:
             self.start()
@@ -633,6 +639,9 @@ class ProcessWorker:
                         "operation": operation,
                         "args": args,
                         "kwargs": kwargs,
+                        "envelope": envelope
+                        if kwargs.get("max_tokens") is not None
+                        else None,
                     },
                 )
                 response = _frame_read(self.process.stdout)
@@ -829,8 +838,10 @@ def _worker_main() -> None:
     quotas = command.get("quotas") is True
     from aerobrowse.engine import AeroBrowser
     from aerobrowse.security import Limits, NetworkPolicy
+    from aerobrowse.views import SnapshotViews
 
     requested_mode = command.get("default_mode") or ("auto" if quotas else "turbo")
+    views = SnapshotViews()
     browser = AeroBrowser(
         default_mode=requested_mode if quotas else "turbo",
         policy=NetworkPolicy(
@@ -845,12 +856,18 @@ def _worker_main() -> None:
         while True:
             request = _frame_read(sys.stdin.buffer)
             try:
-                value = _execute(
-                    browser,
+                value = views.run(
                     request["operation"],
-                    request["args"],
                     request["kwargs"],
-                    quotas,
+                    request.get("envelope"),
+                    partial(
+                        _execute,
+                        browser,
+                        request["operation"],
+                        request["args"],
+                        request["kwargs"],
+                        quotas,
+                    ),
                 )
             except AeroError as exc:
                 value = exc.result()

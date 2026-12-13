@@ -12,7 +12,7 @@ from typing import Any
 from aerobrowse.errors import AeroError
 from aerobrowse.observability import Metrics, request_log
 from aerobrowse.runtime import ProcessWorker, ResourceLimits, ResourcePool
-from aerobrowse.tokens import measure_output
+from aerobrowse.tokens import finish_response
 
 log = logging.getLogger("aerobrowse.requests")
 
@@ -151,7 +151,11 @@ class SessionManager:
                 )
                 async with asyncio.timeout(remaining_lifetime):
                     result = await asyncio.to_thread(
-                        session.worker.call, operation, args, kwargs
+                        session.worker.call,
+                        operation,
+                        args,
+                        kwargs,
+                        envelope=(request_id, sid),
                     )
                 session.last_used = time.monotonic()
         except AeroError as exc:
@@ -190,8 +194,7 @@ class SessionManager:
         finally:
             if admitted is not None:
                 admitted.pending -= 1
-        result.update(request_id=request_id, session_id=sid)
-        result.update(measure_output(result))
+        result = finish_response(result, request_id, sid)
         self.metrics["requests"] += 1
         if not result.get("success"):
             self.metrics["failures"] += 1

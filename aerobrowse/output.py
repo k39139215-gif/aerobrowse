@@ -4,6 +4,27 @@ from typing import Any
 
 from aerobrowse.tokens import measure_output
 
+_ACTION_FIELDS = frozenset(
+    {
+        "id",
+        "role",
+        "tag",
+        "label",
+        "executable",
+        "disabled",
+        "checked",
+        "input_type",
+        "name",
+        "attributes",
+        "options",
+        "href",
+    }
+)
+
+
+def compact_action(action: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in action.items() if key in _ACTION_FIELDS}
+
 
 def compact_snapshot(result: dict[str, Any]) -> dict[str, Any]:
     if not result.get("success") or "markdown" not in result:
@@ -31,25 +52,8 @@ def compact_snapshot(result: dict[str, Any]) -> dict[str, Any]:
         "tokenizer",
         "elapsed_ms",
     }
-    action_fields = {
-        "id",
-        "role",
-        "tag",
-        "label",
-        "executable",
-        "disabled",
-        "checked",
-        "input_type",
-        "name",
-        "attributes",
-        "options",
-        "href",
-    }
     projected = {key: value for key, value in result.items() if key in fields}
-    projected["actions"] = [
-        {key: value for key, value in action.items() if key in action_fields}
-        for action in result.get("actions", [])
-    ]
+    projected["actions"] = [compact_action(a) for a in result.get("actions", [])]
     projected["output_format"] = "compact"
     projected["omitted_fields"] = [
         "tables",

@@ -12,6 +12,22 @@ def test_protocol_tools_and_cross_client_isolation():
             tools = {t.name: t for t in await a.list_tools()}
             assert sessions._prepared_worker is None
             assert sessions.active_sessions == 0
+            for name in ("browser_navigate", "browser_snapshot"):
+                budgets = tools[name].inputSchema["properties"]["max_tokens"]["anyOf"]
+                assert {"type": "integer", "minimum": 512, "maximum": 32768} in budgets
+                invalid = await a.call_tool(
+                    name,
+                    {
+                        "max_tokens": True,
+                        **(
+                            {"url": "http://127.0.0.1/"}
+                            if name == "browser_navigate"
+                            else {"session_id": "a" * 32}
+                        ),
+                    },
+                    raise_on_error=False,
+                )
+                assert invalid.is_error and not sessions.active_sessions
             assert {
                 "browser_select",
                 "browser_scroll",

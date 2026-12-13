@@ -29,3 +29,14 @@ view at the supervised worker boundary. Native MCP stays independent.
   tokens, reconstruct multilingual content, check omissions and duplicate actions,
   exercise live and static SDK and stdio MCP, owner isolation, errors and recovery.
   Report any failures. No performance, general compatibility or soak claim.
+
+## Follow-up checks · December 13, 2026
+
+Reject invalid budgeted navigation before resetting the public SDK's page
+state. Preserve the previous cursor on validation errors. To bound the work
+for repeated large labels, probe one complete action before expanding the
+candidate batch. An oversized first action must fail without serializing
+the rest. Keep the last page eligible to fit without a continuation token.
+Compare full, compact, paged and changed content on an owned page. Independently
+encode each result and report both the first page and the cost of reading all
+pages.

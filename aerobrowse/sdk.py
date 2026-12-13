@@ -10,7 +10,7 @@ from aerobrowse.errors import AeroError
 from aerobrowse.observability import Metrics, request_log
 from aerobrowse.runtime import ProcessWorker, ResourceLimits, ResourcePool
 from aerobrowse.security import NetworkPolicy
-from aerobrowse.tokens import measure_output
+from aerobrowse.tokens import finish_response
 
 
 class AeroBrowser:
@@ -91,7 +91,9 @@ class AeroBrowser:
             timer.daemon = True
             timer.start()
             try:
-                result = self._worker.call(operation, args, kwargs)
+                result = self._worker.call(
+                    operation, args, kwargs, envelope=(request_id, self.session_id)
+                )
             except AeroError as exc:
                 result = exc.result()
                 if exc.code.startswith("WORKER_"):
@@ -115,8 +117,7 @@ class AeroBrowser:
     def _finish(
         self, operation: str, result: dict[str, Any], request_id: str, start: float
     ) -> dict[str, Any]:
-        result["session_id"] = self.session_id
-        result["request_id"] = request_id
+        result = finish_response(result, request_id, self.session_id)
         duration_ms = (time.monotonic() - start) * 1000
         self._telemetry.observe(operation, result, duration_ms)
         self._telemetry.sample_memory([self._worker.pid])
@@ -125,19 +126,44 @@ class AeroBrowser:
             self.current_url = result.get("url", self.current_url)
             self.active_engine = result.get("engine", self.active_engine)
             self.tab_id = result.get("tab_id", self.tab_id)
-        result.update(measure_output(result))
+        elif operation == "navigate" and result["error"]["code"] != "INVALID_ARGUMENT":
+            # Validation runs before navigation, so rejected options keep the page.
+            self.current_url, self.active_engine = None, None
         return result
 
     def fetch(
-        self, url: str, force_fidelity: bool = False, *, compact: bool = False
+        self,
+        url: str,
+        force_fidelity: bool = False,
+        *,
+        compact: bool = False,
+        max_tokens: int | None = None,
     ) -> dict[str, Any]:
-        self.current_url, self.active_engine = None, None
+        """Navigate, optionally returning a token-bounded first page of text and actions."""
         return self._call(
-            "navigate", url, force_fidelity=force_fidelity, compact=compact
+            "navigate",
+            url,
+            force_fidelity=force_fidelity,
+            compact=compact,
+            max_tokens=max_tokens,
         )
 
-    def snapshot(self, *, compact: bool = False) -> dict[str, Any]:
-        return self._call("snapshot", compact=compact)
+    def snapshot(
+        self,
+        *,
+        compact: bool = False,
+        max_tokens: int | None = None,
+        cursor: str | None = None,
+        since: str | None = None,
+    ) -> dict[str, Any]:
+        """With max_tokens, continue a capture by cursor or compare against its snapshot_id."""
+        return self._call(
+            "snapshot",
+            compact=compact,
+            max_tokens=max_tokens,
+            cursor=cursor,
+            since=since,
+        )
 
     def perform(
         self,

@@ -381,6 +381,8 @@ class AeroBrowser:
 
     @staticmethod
     def capabilities() -> dict[str, Any]:
+        from aerobrowse.views import MAX_ACTIONS, MAX_CHARS, MAX_TOKENS, MIN_TOKENS
+
         return {
             "success": True,
             "operations": [
@@ -415,6 +417,13 @@ class AeroBrowser:
                 "close",
             ],
             "max_tabs": 8,
+            "snapshot_views": {
+                "max_tokens": [MIN_TOKENS, MAX_TOKENS],
+                "max_actions": MAX_ACTIONS,
+                "max_chars": MAX_CHARS,
+                "cursor": "Continue the same capture with next_cursor and max_tokens",
+                "since": "Compare against the last budgeted snapshot_id. Use only newly returned action IDs.",
+            },
             "input_mode": "synthetic_dom",
             "wait_semantics": "Existing ID validates identity immediately; name/role waits for an enabled control and returns fresh IDs without execution",
             "keyboard_semantics": "Synthetic keydown/beforeinput/input/keyup; text editing and caret selection; Enter submits input form or inserts textarea newline; no trusted physical events",
@@ -448,6 +457,8 @@ class AeroBrowser:
                 "HTTP authentication challenge negotiation",
             ],
             "recovery": {
+                "STALE_SNAPSHOT": "Request a fresh budgeted snapshot without cursor or since",
+                "TOKEN_BUDGET_TOO_SMALL": "Increase max_tokens or request a full snapshot",
                 "STALE_ACTION_ID": "Request browser_snapshot and choose a new action; IDs are never remapped",
                 "TAB_NOT_FOUND": "List owned tabs and select a returned tab ID",
                 "TIMEOUT": "Worker and session are retired; create a new session and log in again",

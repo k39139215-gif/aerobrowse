@@ -94,6 +94,19 @@ def measure(
         raise AeroError("TOKENIZER_ERROR", "Token measurement failed") from exc
 
 
+def finish_response(
+    result: dict[str, Any], request_id: str, session_id: str
+) -> dict[str, Any]:
+    """Fail closed even when the final measurement fails in the parent."""
+    result.update(request_id=request_id, session_id=session_id)
+    try:
+        result.update(measure_output(result))
+    except AeroError as exc:
+        # Do not retry the failing tokenizer to measure the error itself.
+        return {**exc.result(), "request_id": request_id, "session_id": session_id}
+    return result
+
+
 def measure_output(output: Mapping[str, Any]) -> dict[str, Any]:
     """Measure canonical JSON, excluding only this measurement to avoid recursion.
 

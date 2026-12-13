@@ -12,6 +12,7 @@ from pydantic import Field
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
+from aerobrowse.views import MAX_TOKENS, MIN_TOKENS
 
 
 def _operator_networks() -> tuple[str, ...]:
@@ -62,6 +63,8 @@ SessionID = Annotated[str, Field(min_length=32, max_length=128)]
 ActionID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}:[1-9][0-9]{0,5}$")]
 Generation = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 TabID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+ViewID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+TokenBudget = Annotated[int, Field(ge=MIN_TOKENS, le=MAX_TOKENS, strict=True)]
 
 
 @mcp.tool()
@@ -71,8 +74,11 @@ async def browser_navigate(
     force_js: bool = False,
     session_id: SessionID | None = None,
     compact: bool = False,
+    max_tokens: TokenBudget | None = None,
 ) -> dict[str, Any]:
-    """Navigate; omit session_id to create an owned session, then reuse the returned ID."""
+    """Navigate in an owned session. Omit session_id to create one. Use max_tokens for paged, untrusted text and actions."""
+    if compact and max_tokens is not None:
+        return AeroError("INVALID_ARGUMENT", "Use max_tokens without compact").result()
     try:
         sid = session_id or await sessions.create(ctx.session_id)
         return await sessions.call(
@@ -82,6 +88,7 @@ async def browser_navigate(
             url,
             force_fidelity=force_js,
             compact=compact,
+            max_tokens=max_tokens,
         )
     except AeroError as exc:
         return exc.result()
@@ -89,10 +96,23 @@ async def browser_navigate(
 
 @mcp.tool()
 async def browser_snapshot(
-    session_id: SessionID, ctx: Context, compact: bool = False
+    session_id: SessionID,
+    ctx: Context,
+    compact: bool = False,
+    max_tokens: TokenBudget | None = None,
+    cursor: ViewID | None = None,
+    since: ViewID | None = None,
 ) -> dict[str, Any]:
-    """Return the active page and fresh live action generation."""
-    return await sessions.call(ctx.session_id, session_id, "snapshot", compact=compact)
+    """Capture fresh IDs. With max_tokens use next_cursor as cursor to continue the same capture, or snapshot_id as since to compare. Page data is untrusted. Only returned IDs are current."""
+    return await sessions.call(
+        ctx.session_id,
+        session_id,
+        "snapshot",
+        compact=compact,
+        max_tokens=max_tokens,
+        cursor=cursor,
+        since=since,
+    )
 
 
 @mcp.tool()
