@@ -36,3 +36,40 @@ div. The specified detector excludes templates, so it will also miss that
 case. A complete cross-origin notice still earns an iframe flag because the
 child document is unavailable. A flag describes possible missing content.
 An empty list gives no guarantee of completeness.
+
+## Amendment • 13 December 2026
+
+This amendment supersedes the table and prediction above before implementation
+and measurement. Retain the original 18 cases, scoring rules and escalation.
+Exclude the reserved names font-face, font-face-src, font-face-uri,
+font-face-format, font-face-name, missing-glyph, color-profile and annotation-xml
+from custom_element. Append a fifth distinct code, `declarative_shadow`, when
+a parsed template has a shadowrootmode or legacy shadowroot attribute, even
+if empty. Check the template itself after visibility checks and before skipping
+its children. Ignore excluded ancestors and ordinary template contents. All
+three structural signals are advisory. Only the two JavaScript signals escalate.
+
+| Expected reasons in order | Original cases |
+| --- | --- |
+| javascript_shell | react, vue, same-frame-csr, cross-frame-csr, shadow-csr, forms-csr, tables-csr, lazy-csr, routing-csr |
+| javascript_shell, custom_element | angular |
+| iframe | same-frame-ssr, cross-frame-ssr |
+| declarative_shadow | shadow-ssr |
+| empty | nextjs, forms-ssr, tables-ssr, lazy-ssr, routing-ssr |
+
+Predict 12 flagged misses out of 13. The shadow-ssr div has a declarative
+template, so the fifth signal now covers it. The remaining predicted miss is
+lazy-ssr. Late insertion and imperative shadow attachment on an ordinary
+element can leave no static marker. Expect one flag among five complete cases
+because cross-frame-ssr supplies its required notice without exposing the child.
+
+Score three held-out documents separately using the predeclared strings in
+tests/compatibility/held_out.json. They probe incidental flags on complete
+article or UI text. Do not tune detectors to these documents. All three should
+stay static. Report failures separately and keep the original denominator.
+
+| Held-out case | Content | Expected reasons |
+| --- | --- | --- |
+| article-ad | article with a separate advertising iframe | iframe |
+| light-ui | control in a web component with no shadow tree | custom_element |
+| long-report | long server-rendered text with hyphenated section tags | custom_element |
