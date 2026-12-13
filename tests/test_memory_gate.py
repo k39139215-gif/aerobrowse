@@ -10,6 +10,68 @@ import pytest
 from benchmarks.phase2 import memory_gate as gate
 
 
+def test_pss_coverage_rejects_partial_or_inconsistent_cycles():
+    from benchmarks.phase2.snapshot_observer import assess_pss
+
+    members = [
+        {"pid": 1, "pss_bytes": 8, "rss_bytes": 20},
+        {"pid": 2, "pss_bytes": 9, "rss_bytes": 13},
+    ]
+    peak = {
+        "complete": True,
+        "pss_bytes": 17,
+        "rss_bytes": 33,
+        "processes": 2,
+        "members": members,
+    }
+    row = {
+        "iteration": 1,
+        "pid": 1,
+        "peak": peak,
+        "live_samples": 1,
+        "errors": {"NoSuchProcess": 1},
+    }
+    assert assess_pss([row], 1)["pss_coverage"]
+    assert not assess_pss([row], 2)["pss_coverage"]
+    for change in (
+        {"peak": None},
+        {"live_samples": 0},
+        {"errors": {"PermissionError": 1}},
+        {"peak": {**peak, "pss_bytes": 18}},
+        {"peak": {**peak, "members": members[:1]}},
+        {"peak": {**peak, "complete": False}},
+        {"pid": 3},
+    ):
+        assert not assess_pss([{**row, **change}], 1)["pss_coverage"]
+
+
+@pytest.mark.browser
+@pytest.mark.skipif(sys.platform != "linux", reason="delegated isolated Chromium")
+def test_untraced_composed_cycle(tmp_path, capsys):
+    import asyncio
+
+    manifest = {"files": {}, "commit": "test", "source_sha256": "test"}
+    summary = asyncio.run(
+        gate.run("workload", manifest, tmp_path, 0, 1, allocations=False, composed=True)
+    )
+    assert summary["error"] is None and summary["workload_cycles"] == 1
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [e["phase"] for e in events] == [
+        "start",
+        "navigate",
+        "fill",
+        "click",
+        "closed",
+    ]
+    assert all(e["iteration"] == 1 and e["pid"] == os.getpid() for e in events)
+    (tmp_path / "run.json").write_text(json.dumps(summary))
+    assert not gate.analyze(tmp_path)
+    assert (
+        "pss_coverage"
+        in json.loads((tmp_path / "analysis.json").read_text())["violations"]
+    )
+
+
 def test_tree_memory_includes_live_child_and_marks_complete():
     child = subprocess.Popen(
         [

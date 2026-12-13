@@ -18,7 +18,7 @@ import psutil
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
-from benchmarks.phase2.run import Fixture
+from benchmarks.phase2.run import HTML, Fixture
 from benchmarks.phase2.soak import resource_counts
 from benchmarks.provenance import source_metadata
 
@@ -187,10 +187,47 @@ def tree_memory(parent):
     }
 
 
-async def cycle(manager, url, observe=None):
+COMPOSED_PAGES = {
+    "/": HTML.replace(
+        "</body>",
+        """<iframe src="/child"></iframe>
+        <div><template shadowrootmode="open"><p>Inside shadow tree</p>
+        <button>Shadow control</button><span hidden>SHADOW_PRIVATE</span>
+        </template></div></body>""",
+    ),
+    "/child": """<p>Inside child document</p><button>Frame control</button>
+        <button hidden>FRAME_PRIVATE</button>""",
+}
+
+
+def check_composed(page):
+    labels = {a["label"] for a in page["actions"] if a["executable"]}
+    if not {"Frame control", "Shadow control"} <= labels or not all(
+        text in page["markdown"]
+        for text in ("Inside shadow tree", "Inside child document")
+    ):
+        raise RuntimeError("Missing nested snapshot content or controls")
+    if any(
+        secret in json.dumps(page) for secret in ("SHADOW_PRIVATE", "FRAME_PRIVATE")
+    ):
+        raise RuntimeError("Hidden content in nested snapshot")
+
+
+async def cycle(manager, url, observe=None, composed=False):
     sid = await manager.create("memory-soak")
     page = await manager.call("memory-soak", sid, "navigate", url, force_fidelity=True)
     assert page.get("success"), page
+    if composed:
+        # Navigation returns at DOMContentLoaded, before subframes necessarily load.
+        deadline = time.monotonic() + 10
+        while (
+            "Inside child document" not in page["markdown"]
+            and time.monotonic() < deadline
+        ):
+            await asyncio.sleep(0.05)
+            page = await manager.call("memory-soak", sid, "snapshot")
+            assert page.get("success"), page
+        check_composed(page)
     if observe:
         observe("navigate")
     aid = next(a["id"] for a in page["actions"] if a["label"] == "Name")
@@ -203,18 +240,36 @@ async def cycle(manager, url, observe=None):
     aid = next(a["id"] for a in page["actions"] if a["label"] == "Update")
     page = await manager.call("memory-soak", sid, "click", aid, page["generation"])
     assert page.get("success") and "Updated" in page["markdown"], page
+    if composed:
+        check_composed(page)
     if observe:
         observe("click")
     closed = await manager.close("memory-soak", sid)
     assert closed.get("success"), closed
 
 
-async def measured_cycle(manager, url, parent, start):
+async def measured_cycle(manager, url, parent, start, iteration=None):
     peak = None
     samples = incomplete = denied = live = 0
 
+    def signal(phase):
+        if iteration is not None:
+            print(
+                json.dumps(
+                    {
+                        "pid": parent.pid,
+                        "phase": phase,
+                        "iteration": iteration,
+                        "start": start,
+                    }
+                ),
+                flush=True,
+            )
+
     def observe(phase):
         nonlocal peak, samples, incomplete, denied, live
+        if phase != "active":
+            signal(phase)
         row = tree_memory(parent)
         samples += 1
         incomplete += row["incomplete_reads"]
@@ -236,9 +291,11 @@ async def measured_cycle(manager, url, parent, start):
             observe("active")
             await asyncio.sleep(0.1)
 
+    signal("start")
     sampling = asyncio.create_task(sample_tree())
     try:
-        await cycle(manager, url, observe)
+        await cycle(manager, url, observe, composed=iteration is not None)
+        signal("closed")
     finally:
         sampling.cancel()
         results = await asyncio.gather(sampling, return_exceptions=True)
@@ -257,7 +314,11 @@ async def measured_cycle(manager, url, parent, start):
     }
 
 
-async def run(mode, manifest, output, warmup, seconds, allocations=True):
+async def run(
+    mode, manifest, output, warmup, seconds, allocations=True, composed=False
+):
+    if composed and allocations:
+        raise ValueError("Composed workload requires --no-allocations")
     if tracemalloc.is_tracing():
         raise RuntimeError("Memory experiment requires tracing disabled at entry")
     verify_freeze(ROOT, manifest)
@@ -276,7 +337,7 @@ async def run(mode, manifest, output, warmup, seconds, allocations=True):
         tracemalloc.start(1)
     with (
         (output / "samples.jsonl").open("x", encoding="utf-8") as stream,
-        Fixture() as url,
+        Fixture(COMPOSED_PAGES if composed else None) as url,
     ):
         start = time.monotonic()
 
@@ -311,7 +372,13 @@ async def run(mode, manifest, output, warmup, seconds, allocations=True):
                     if allocations:
                         await cycle(manager, url)
                     else:
-                        busy = await measured_cycle(manager, url, parent, start)
+                        busy = await measured_cycle(
+                            manager,
+                            url,
+                            parent,
+                            start,
+                            iteration + 1 if composed else None,
+                        )
                         write_row(stream, {**busy, "iteration": iteration + 1})
                 else:
                     await asyncio.sleep(
@@ -377,6 +444,7 @@ async def run(mode, manifest, output, warmup, seconds, allocations=True):
         "python": platform.python_version(),
         "completed_at": datetime.now(UTC).isoformat(),
         "allocation_tracing": allocations,
+        "composed": composed,
         "diagnostics_scope": (
             "parent allocations; no forced GC or allocator trimming"
             if allocations
@@ -456,6 +524,27 @@ def analyze(output):
     ]
     if summary.get("allocation_tracing") is False:
         assessment = assess_untraced(summary, rows)
+        if summary.get("composed") and summary["mode"] == "workload":
+            from benchmarks.phase2.snapshot_observer import assess_pss
+
+            pss = output / "pss.jsonl"
+            peaks = (
+                [json.loads(line) for line in pss.read_text().splitlines()]
+                if pss.exists()
+                else []
+            )
+            assessment.update(assess_pss(peaks, summary["iterations"]))
+            if not assessment["pss_coverage"]:
+                assessment["violations"].append("pss_coverage")
+            cleanup = [r for r in rows if r["kind"] == "cleanup"]
+            if (
+                not cleanup
+                or cleanup[-1]["elapsed_seconds"]
+                < summary["warmup_seconds"] + summary["requested_measured_seconds"]
+                or [r["iteration"] for r in cleanup]
+                != list(range(1, summary["iterations"] + 1))
+            ):
+                assessment["violations"].append("cleanup_coverage")
         if list(output.glob("*.snapshot")):
             assessment["violations"].append("allocation_snapshot_files")
         result = {
@@ -546,6 +635,7 @@ def main():
     running.add_argument("--seconds", type=int, default=1800)
     running.add_argument("--shortened", action="store_true")
     running.add_argument("--no-allocations", action="store_true")
+    running.add_argument("--composed", action="store_true")
     args = parser.parse_args()
     if args.command == "freeze":
         freeze(args.output)
@@ -568,6 +658,7 @@ def main():
                 args.warmup,
                 args.seconds,
                 allocations=not args.no_allocations,
+                composed=args.composed,
             )
         )
         result["freeze_sha256"] = sha256(args.manifest)

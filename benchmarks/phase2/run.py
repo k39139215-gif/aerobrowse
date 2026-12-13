@@ -25,10 +25,15 @@ HTML = """<html><head><title>Phase2 fixture</title></head><body><h1>Controlled a
 
 
 class Fixture:
+    def __init__(self, pages=None):
+        self.pages = pages or {}
+
     def __enter__(self):
+        pages = self.pages
+
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
-                raw = HTML.encode()
+                raw = pages.get(self.path, HTML).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(raw)))
@@ -186,7 +191,7 @@ def concurrent_samples(url, repeats):
     results = []
 
     def run_one(_):
-        row = []
+        row: list[dict] = []
         with AeroBrowser(
             default_mode="turbo", policy=NetworkPolicy(allow_networks=(LOCAL_CIDR,))
         ) as browser:
@@ -239,7 +244,7 @@ def main():
 
     sampler = threading.Thread(target=sample, daemon=True)
     sampler.start()
-    rows = []
+    rows: list[dict] = []
     try:
         for _ in range(min(args.samples, 30)):
             measure(
