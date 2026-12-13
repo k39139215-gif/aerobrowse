@@ -8,6 +8,22 @@ import pytest
 def site():
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path in {"/pending-frame", "/delayed-child"}:
+                import time
+
+                if self.path == "/pending-frame":
+                    body = b"<iframe src='/delayed-child'></iframe>"
+                else:
+                    time.sleep(0.2)
+                    body = (
+                        b"<button onclick=\"this.textContent='Saved'\">Save</button>"
+                        b"<button hidden>Offscreen draft</button>"
+                    )
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path == "/loop":
                 self.send_response(302)
                 self.send_header("Location", "/loop")

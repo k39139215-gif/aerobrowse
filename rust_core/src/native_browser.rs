@@ -831,7 +831,7 @@ impl FidelitySession {
         let result = self
             .call(
                 "Runtime.evaluate",
-                json!({"expression":expression,"contextId":context,"returnByValue":true}),
+                json!({"expression":expression,"contextId":context,"returnByValue":true,"awaitPromise":true}),
                 true,
             )
             .await?;
@@ -863,6 +863,9 @@ impl FidelitySession {
         Ok(())
     }
     async fn live_snapshot(&mut self) -> Result<Value, String> {
+        self.capture_snapshot(0).await
+    }
+    async fn capture_snapshot(&mut self, wait_ms: u32) -> Result<Value, String> {
         if let Some(code) = &self.network_error {
             return Err(code.clone());
         }
@@ -886,7 +889,7 @@ impl FidelitySession {
         );
         let live = self
             .evaluate(format!(
-                "globalThis.__aeroState.snapshot({},{MAX_BYTES})",
+                "globalThis.__aeroState.snapshot({},{MAX_BYTES},{wait_ms})",
                 json!(self.generation)
             ))
             .await?;
@@ -922,7 +925,7 @@ impl FidelitySession {
                 .unwrap_or_else(|| "NAVIGATION_FAILED".into()));
         }
         self.wait_loaded().await?;
-        self.live_snapshot().await
+        self.capture_snapshot(400).await
     }
     pub(crate) async fn bounded(&mut self, operation: &Value) -> Result<Value, String> {
         if self.poisoned {

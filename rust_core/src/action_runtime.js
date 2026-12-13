@@ -49,7 +49,36 @@ const nativeFocus=HTMLElement.prototype.focus;
 const dispatch=EventTarget.prototype.dispatchEvent;
 const send=(el,type)=>dispatch.call(el,new Event(type,{bubbles:true,composed:true}));
 const setValue=(el,value)=>{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value)};
-state.snapshot = (generation,limit) => {
+// Probe only nodes encountered in the bounded, filtered snapshot walk. The
+// first pass never leaves the renderer if a pending target needs more time.
+const pendingFrame = frame => {
+ try {
+  if(!frame.getAttribute('src') || frame.hasAttribute('srcdoc'))return false;
+  const target=new URL(frame.src,frame.baseURI);
+  if(target.origin!==location.origin || !['http:','https:'].includes(target.protocol))return false;
+  const child=frame.contentDocument;
+  return child!==null && (child.URL==='about:blank' || child.readyState==='loading');
+ } catch {return false}
+};
+const pendingRegion = node => {
+ if(node.matches('[aria-busy="true" i]'))return true;
+ if(!node.matches('main,section,article,[role="main"],[role="region"]') ||
+    node.shadowRoot || !node.ownerDocument.scripts.length)return false;
+ return !node.firstChild || (node.firstChild===node.lastChild &&
+    node.firstChild.nodeType===Node.TEXT_NODE && !node.firstChild.data.trim());
+};
+const pendingContent = node => node.localName==='iframe' ? pendingFrame(node) : pendingRegion(node);
+const finishNavigation = async (pending,deadline,generation,limit) => {
+ while(pending.some(node=>node.isConnected && pendingContent(node))){
+  const left=deadline-performance.now();
+  if(left<=0)break;
+  await new Promise(resolve=>setTimeout(resolve,Math.min(20,left)));
+ }
+ return state.snapshot(generation,limit);
+};
+state.snapshot = (generation,limit,waitMs=0) => {
+ const deadline=performance.now()+Math.min(waitMs,400);
+ const pending=[];
  state.generation=generation;state.nodes.clear();state.documents.clear();state.url=location.href;
  observer.disconnect();
  const actions=[];
@@ -66,6 +95,7 @@ state.snapshot = (generation,limit) => {
   // Head metadata has no layout box, but hidden/non-content descendants remain excluded.
   if(!['html','head','title'].includes(tag)&&excluded(node))return null;
   if(node.matches('[hidden],[inert],[aria-hidden="true"]'))return null;
+  if(waitMs>0 && pending.length<32 && pendingContent(node))pending.push(node);
   if(node.matches(selector)&&visible(node)){
    const data=metadata(node),id=generation+':'+(actions.length+1);
    state.nodes.set(id,{node,document:node.ownerDocument,fingerprint:JSON.stringify(data)});
@@ -97,6 +127,10 @@ state.snapshot = (generation,limit) => {
  try{
   const html=copy(document.documentElement).outerHTML;
   if(new TextEncoder().encode(html).length>limit)throw new RangeError('snapshot limit');
+  if(pending.length){
+   state.nodes.clear();state.documents.clear();observer.disconnect();
+   return finishNavigation(pending,deadline,generation,limit);
+  }
   state.captured=epoch();return {actions,url:state.url,html};
  }catch(error){state.nodes.clear();if(error instanceof RangeError)return {error:'HTML_TOO_LARGE'};throw error}
 };

@@ -478,10 +478,16 @@ class FidelityEngine:
             self._invalidate()
             page = self._ensure_page()
             self._network_errors.pop(page, None)
+            deadline = time.monotonic() + timeout_ms / 1000
             page.goto(url, wait_until=wait_until, timeout=timeout_ms)
             if error := self._network_errors.get(page):
                 raise error
-            return self.snapshot(elapsed_ms=(time.monotonic() - start) * 1000)
+            return self.snapshot(
+                elapsed_ms=(time.monotonic() - start) * 1000,
+                navigation_deadline=deadline
+                if wait_until == "domcontentloaded"
+                else None,
+            )
         except AeroError as exc:
             return {**exc.result(), "engine": "fidelity"}
         except PlaywrightError:
@@ -516,19 +522,29 @@ class FidelityEngine:
                 log.debug("action_context_close_after_navigation")
             self._action_context = None
 
-    def snapshot(self, elapsed_ms: float = 0.0) -> dict[str, Any]:
+    def snapshot(
+        self, elapsed_ms: float = 0.0, *, navigation_deadline: float | None = None
+    ) -> dict[str, Any]:
         try:
             if not self.current_page or self.current_page.is_closed():
                 raise AeroError(
                     "NO_ACTIVE_PAGE", "Navigate before requesting a snapshot"
                 )
+            capture_start = time.monotonic()
             page = self._ensure_page()
             self._invalidate()
             self._action_context = ActionContext(page)
             self.generation = uuid.uuid4().hex
-            live = self._action_context.snapshot(
-                self.generation, self.policy.limits.response_bytes
+            wait_ms = (
+                max(0, int((navigation_deadline - time.monotonic()) * 1000))
+                if navigation_deadline is not None
+                else 0
             )
+            live = self._action_context.snapshot(
+                self.generation, self.policy.limits.response_bytes, wait_ms=wait_ms
+            )
+            if navigation_deadline is not None:
+                elapsed_ms += (time.monotonic() - capture_start) * 1000
             if live.get("error"):
                 self._invalidate()
                 raise AeroError("HTML_TOO_LARGE", "Rendered document exceeds limit")

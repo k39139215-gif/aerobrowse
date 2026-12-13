@@ -131,6 +131,25 @@ def test_native_worker_termination_preserves_browser_session(native, site):
     assert native.call("evaluate", expression="6*7")["value"] == 42
 
 
+def test_native_first_response_waits_for_child(native, site):
+    first = native.call("navigate", url=site + "/pending-frame")
+    assert first["success"] and "Save" in first["markdown"], first
+    assert "Offscreen draft" not in str(first)
+    clicked = native.action(first, "Save", "click")
+    assert clicked["success"] and "Saved" in clicked["markdown"]
+
+
+def test_native_first_response_waits_for_content(native):
+    from benchmarks.compatibility.fixtures import fixture_servers
+
+    with fixture_servers() as base:
+        for variant in ("ssr", "csr"):
+            first = native.call("navigate", url=base + "/lazy-" + variant)
+            assert first["success"] and "Late balance 84" in first["markdown"], first
+            assert [a["href"] for a in first["actions"]] == [base + "/late-report"]
+            assert "HIDDEN_SECRET" not in str(first)
+
+
 def test_native_nested_snapshot_and_action_identity(native):
     from benchmarks.compatibility.fixtures import fixture_servers
 

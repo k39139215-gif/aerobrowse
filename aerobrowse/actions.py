@@ -35,13 +35,14 @@ class ActionContext:
         if install_actions:
             self._evaluate("globalThis.__aeroState = " + INSTALL + "; true")
 
-    def _evaluate(self, expression: str) -> Any:
+    def _evaluate(self, expression: str, *, await_promise: bool = False) -> Any:
         result = self.session.send(
             "Runtime.evaluate",
             {
                 "expression": expression,
                 "contextId": self.context_id,
                 "returnByValue": True,
+                "awaitPromise": await_promise,
             },
         )
         if result.get("exceptionDetails"):
@@ -50,13 +51,14 @@ class ActionContext:
             )
         return result.get("result", {}).get("value")
 
-    def snapshot(self, generation: str, html_limit: int = 5_000_000) -> dict[str, Any]:
+    def snapshot(
+        self, generation: str, html_limit: int = 5_000_000, *, wait_ms: int = 0
+    ) -> dict[str, Any]:
         return self._evaluate(
-            "globalThis.__aeroState.snapshot("
-            + json.dumps(generation)
-            + ","
-            + str(html_limit)
-            + ")"
+            "globalThis.__aeroState.snapshot(..."
+            + json.dumps([generation, html_limit, wait_ms])
+            + ")",
+            await_promise=wait_ms > 0,
         )
 
     def perform(

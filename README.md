@@ -89,6 +89,14 @@ codes are advisory. An `iframe` can contain a separate document, a
 can declare one. A page can contain any of these and still supply the text
 you need. An empty list cannot rule out delayed or script-inserted content.
 
+On initial Fidelity navigation, Python and native Rust allow up to 400 ms from
+the start of the first DOM scan for pending same-origin HTTP(S) frames, `aria-busy` regions,
+or empty main, section, article and landmark regions on scripted pages. Up to 32
+targets share one deadline. Pages without those signals return immediately.
+The browser takes a fresh snapshot when the targets settle or time runs out.
+For content that arrives later, use `wait(name=..., role=...)` or `snapshot()`.
+Static extraction and explicit snapshots do not perform this wait.
+
 `fetch(url, force_fidelity=False)`, `snapshot()`, `click(action_id, generation)`,
 `fill(action_id, text, generation)`, `select(action_id, value, generation)`,
 `perform("check", action_id, bool, generation)`,
