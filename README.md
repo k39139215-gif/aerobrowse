@@ -141,8 +141,8 @@ session's operations and preserves Playwright thread affinity.
 
 | Tool | Required arguments beyond session_id |
 |---|---|
-| browser_navigate | url; optional force_js, compact |
-| browser_snapshot | optional compact |
+| browser_navigate | url; optional force_js, compact, max_tokens |
+| browser_snapshot | optional compact, max_tokens, cursor, since |
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |
@@ -176,6 +176,15 @@ its ephemeral browser login. See AGENT_QUICKSTART.md for recovery.
 
 Navigation and snapshots accept `compact=true` for complete Markdown and a compact
 action map using the top-level generation. Full responses remain the default.
+
+The supervised Python SDK and Python MCP also support `max_tokens` (512–32,768)
+instead of compact mode. Continue with `snapshot(max_tokens=1024, cursor=page["next_cursor"])`
+while the cursor is nonempty. To read changes after an action, pass the most
+recent budgeted `snapshot_id` as `since` with a budget. Each chunk contains
+untrusted page data. See [reading and comparing snapshots](AGENT_QUICKSTART.md#reading-and-comparing-snapshots)
+for how to reconstruct text and actions, what counts toward the budget and
+when to refresh live IDs. Native Rust MCP does not support this option.
+
 PDF export returns base64 data. Evaluation accepts synchronous expressions returning
 JSON, with a maximum five-second execution timeout and a 1 MB result limit.
 Storage supports get/set/remove/clear for current-origin local/session storage.

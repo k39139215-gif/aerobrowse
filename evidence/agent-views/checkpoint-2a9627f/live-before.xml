@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="9.964" timestamp="2026-12-13T13:32:28.117243+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.browser.test_live_views" name="test_live_diff_ignores_id_churn_but_keeps_changed_controls_executable" time="0.033"><failure message="TypeError: AeroBrowser.fetch() got an unexpected keyword argument 'max_tokens'">tests/browser/test_live_views.py:25: in test_live_diff_ignores_id_churn_but_keeps_changed_controls_executable
+    first = browser.fetch(site + "/form", max_tokens=1500)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: AeroBrowser.fetch() got an unexpected keyword argument 'max_tokens'</failure></testcase><testcase classname="tests.browser.test_live_views" name="test_stdio_mcp_paging_and_long_text_replacement" time="4.510"><failure message="TypeError: Tool response is not structured">tests/browser/test_live_views.py:58: in test_stdio_mcp_paging_and_long_text_replacement
+    page = browser.call("browser_navigate", url=base + "/reader", force_js=True, max_tokens=600)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+benchmarks/agent/workflows.py:26: in call
+    raise TypeError("Tool response is not structured")
+E   TypeError: Tool response is not structured</failure></testcase></testsuite></testsuites>

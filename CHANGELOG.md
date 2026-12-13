@@ -1,3 +1,12 @@
+## Unreleased Python agent views
+
+- Page through Markdown and complete compact actions with an explicit token
+  budget on supervised SDK and Python MCP navigation and snapshots. Compare
+  against the last budgeted capture with `since`. Native Rust MCP has no
+  corresponding view API.
+- Return safe tokenizer errors even during final response measurement. Reject
+  invalid view options without discarding the current SDK page.
+
 ## Unreleased first-response readiness and token accounting
 
 - Allow a shared 400 ms grace period for pending same-origin frames and

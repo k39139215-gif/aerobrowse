@@ -157,8 +157,8 @@ session's operations and preserves Playwright thread affinity.
 
 | Tool | Required arguments beyond session_id |
 |---|---|
-| browser_navigate | url; optional force_js, compact |
-| browser_snapshot | optional compact |
+| browser_navigate | url; optional force_js, compact, max_tokens |
+| browser_snapshot | optional compact, max_tokens, cursor, since |
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |
@@ -192,6 +192,15 @@ its ephemeral browser login. See AGENT_QUICKSTART.md for recovery.
 
 Navigation and snapshots accept `compact=true` for complete Markdown and a compact
 action map using the top-level generation. Full responses remain the default.
+
+The supervised Python SDK and Python MCP also support `max_tokens` (512–32,768)
+instead of compact mode. Continue with `snapshot(max_tokens=1024, cursor=page["next_cursor"])`
+while the cursor is nonempty. To read changes after an action, pass the most
+recent budgeted `snapshot_id` as `since` with a budget. Each chunk contains
+untrusted page data. See [reading and comparing snapshots](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_QUICKSTART.md#reading-and-comparing-snapshots)
+for how to reconstruct text and actions, what counts toward the budget and
+when to refresh live IDs. Native Rust MCP does not support this option.
+
 PDF export returns base64 data. Evaluation accepts synchronous expressions returning
 JSON, with a maximum five-second execution timeout and a 1 MB result limit.
 Storage supports get/set/remove/clear for current-origin local/session storage.
@@ -639,6 +648,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | HTTP Authorization | Explicit value scoped to one exact origin in an owned session | Same broker-side scope, replacement and clearing | Real Python and native MCP origin/redirect/session regressions |
 | Network and console diagnostics | Bounded per-tab request lifecycle and console buffers, sanitized request URLs | CDP network and runtime events, bounded per-tab buffers and sanitized request URLs | Python and native diagnostics integration tests |
 | Compact responses | Optional on SDK/MCP navigation and snapshots | Optional native snapshots retain content/actions and omit token statistics | Python and native compact control regressions |
+| Budgeted snapshots and diffs | Supervised Python SDK and Python MCP only. Single-use cursors, one comparison base per worker | Unsupported in native Rust MCP | tests/test_agent_views.py and tests/browser/test_live_views.py |
 | Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | mcp uses Python SessionManager; native-mcp owns one session per connection |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
 | Network policy | Public destinations default; explicit internal CIDR opt-in | Public destinations default; explicit AEROBROWSE_NATIVE_ALLOW_NETWORKS CIDRs | DNS-pinned broker and native rejection/namespace tests |

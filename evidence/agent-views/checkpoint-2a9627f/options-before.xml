@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="8" time="11.845" timestamp="2026-12-13T13:43:38.433717+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_agent_views" name="test_budgeted_fetch_reassembles_unicode_and_duplicate_actions" time="2.009" /><testcase classname="tests.test_agent_views" name="test_invalid_view_options_and_navigation_invalidation" time="0.857"><failure message="AssertionError: assert 'NO_ACTIVE_PAGE' == 'INVALID_ARGUMENT'&#10;  &#10;  - INVALID_ARGUMENT&#10;  + NO_ACTIVE_PAGE">tests/test_agent_views.py:77: in test_invalid_view_options_and_navigation_invalidation
+    assert browser.snapshot(**options)["error"]["code"] == "INVALID_ARGUMENT"
+E   AssertionError: assert 'NO_ACTIVE_PAGE' == 'INVALID_ARGUMENT'
+E     
+E     - INVALID_ARGUMENT
+E     + NO_ACTIVE_PAGE</failure></testcase><testcase classname="tests.test_agent_views" name="test_budget_errors_do_not_return_unbounded_page_content" time="1.504" /><testcase classname="tests.test_agent_views" name="test_owned_views_reject_foreign_and_concurrent_cursor_reuse" time="1.504" /><testcase classname="tests.test_agent_views" name="test_retry_oversized_action_keeps_cursor_and_offsets" time="1.004" /><testcase classname="tests.test_agent_views" name="test_budgeted_capabilities_and_limits" time="1.448"><failure message="KeyError: 'snapshot_views'">tests/test_agent_views.py:148: in test_budgeted_capabilities_and_limits
+    limits = browser.capabilities()["snapshot_views"]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'snapshot_views'</failure></testcase><testcase classname="tests.test_agent_views" name="test_diff_replacements_preserve_order_without_exposing_old_text" time="0.029" /><testcase classname="tests.test_agent_views" name="test_envelope_tokenizer_failure_is_a_safe_error" time="1.789" /></testsuite></testsuites>

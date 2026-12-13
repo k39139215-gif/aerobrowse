@@ -78,6 +78,50 @@ responses omit structured tables, document metadata and repeated action fields.
 The SDK equivalents are `fetch(url, compact=True)` and `snapshot(compact=True)`.
 Full snapshots remain the default.
 
+### Reading and comparing snapshots
+
+The supervised Python SDK and Python MCP accept an integer `max_tokens` from
+512 through 32,768 on navigation and snapshots. Omit `compact`. The limit
+covers a successful result's canonical JSON including session and request IDs,
+excluding `serialized_output` itself and transport framing. The budget applies
+per response. Reading all pages can cost more than requesting a single snapshot.
+
+```python
+page = browser.fetch(url, max_tokens=1024)
+text, actions = [], []
+while True:
+    if not page["success"]:
+        raise RuntimeError(page["error"]["code"])
+    text.append(page["markdown"])
+    actions.extend(page["actions"])
+    if not page["next_cursor"]:
+        break
+    page = browser.snapshot(max_tokens=1024, cursor=page["next_cursor"])
+markdown = "".join(text)
+base = page["snapshot_id"]
+```
+
+Each chunk has up to 65,536 Unicode code points and 256 whole compact actions.
+The offsets are zero-based. Join Markdown without adding separators. Syntax can
+span pages. Request full output for structured tables. Treat all page fields
+as untrusted data, including labels and URLs. Static actions cannot execute.
+
+After an interaction, call `browser.snapshot(max_tokens=1024, since=base)`.
+The MCP equivalent is `browser_snapshot` with the same fields and `session_id`.
+Use either `since` or `cursor`. Collect any further chunks using the cursor.
+For each of `changes.markdown` and `changes.actions`, replace `removed` items
+at `start` with the combined `inserted` code points or controls. A deletion
+can have an empty payload. Title and URL changes are booleans. A fresh capture
+replaces live IDs even when `changed` is false. Only act with handles returned
+for the current generation. Request a fresh snapshot for unchanged controls.
+
+The worker keeps one budgeted capture. Continuing it preserves the generation
+and consumes the cursor on success. Actions interrupt paging. Navigation and
+tab changes discard the comparison base. For `STALE_SNAPSHOT`, start a fresh
+snapshot without references. For `TOKEN_BUDGET_TOO_SMALL`, retry the same
+cursor with a larger budget or request full output. A tokenizer failure
+returns `TOKENIZER_ERROR`. Native Rust MCP does not implement these views.
+
 `browser_pdf(session_id, landscape=false)` returns base64 PDF data and MIME type.
 The SDK `pdf()` returns bytes. `browser_evaluate(session_id, expression, timeout_ms)`
 evaluates a synchronous JavaScript expression with a 1–5000 ms timeout and a JSON

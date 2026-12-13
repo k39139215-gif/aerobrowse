@@ -51,6 +51,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | HTTP Authorization | Explicit value scoped to one exact origin in an owned session | Same broker-side scope, replacement and clearing | Real Python and native MCP origin/redirect/session regressions |
 | Network and console diagnostics | Bounded per-tab request lifecycle and console buffers, sanitized request URLs | CDP network and runtime events, bounded per-tab buffers and sanitized request URLs | Python and native diagnostics integration tests |
 | Compact responses | Optional on SDK/MCP navigation and snapshots | Optional native snapshots retain content/actions and omit token statistics | Python and native compact control regressions |
+| Budgeted snapshots and diffs | Supervised Python SDK and Python MCP only. Single-use cursors, one comparison base per worker | Unsupported in native Rust MCP | tests/test_agent_views.py and tests/browser/test_live_views.py |
 | Session lifecycle | Owned isolated sessions with concurrency/admission policy | Owned native CDP session with cgroup guardian | mcp uses Python SessionManager; native-mcp owns one session per connection |
 | Isolation | Required Linux browser boundary, explicit unavailable errors | Bubblewrap network/mount/PID boundary and cgroup guardian | Python isolation tests and Rust refusal test |
 | Network policy | Public destinations default; explicit internal CIDR opt-in | Public destinations default; explicit AEROBROWSE_NATIVE_ALLOW_NETWORKS CIDRs | DNS-pinned broker and native rejection/namespace tests |
