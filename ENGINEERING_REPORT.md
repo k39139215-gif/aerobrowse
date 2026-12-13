@@ -1,5 +1,23 @@
 # AeroBrowse engineering report
 
+## 13 December 2026 static signals and snapshot memory renewal
+
+The [static measurement](evidence/snapshot-renewal/STATIC-RESULTS.md) flagged
+12 of 13 incomplete cases, one of five complete cases and three of three
+complete held-out pages. The delayed server-rendered case had no static signal.
+All 21 fetches succeeded with the expected escalation decisions. The advisory
+codes do not request a browser. Python and Rust passed 38 shared vectors.
+
+The [renewal](evidence/snapshot-renewal/RESULTS.md) on frozen commit `4c6a23c`
+passed the registered 30-minute untraced parent RSS and lifecycle gate. All
+557 cycles checked iframe and shadow snapshots. Maximum minute-minimum growth
+was 4,096 bytes (0.004792%). All 480 post-warmup cleanups returned to three
+threads, ten fds, zero descendants and zero sessions. The measured median of
+cycle peak tree PSS was 635,852,288 bytes. Earlier runs used a different fixture
+and only collected tree RSS. The current suite passed 640 Python tests with
+seven skips and 22 Rust tests. Hosted CI, macOS, native Rust soak, long-lived
+sessions and wider release gates remain open. Status is NOT_PRODUCTION_READY.
+
 ## 13 December 2026 compatibility evidence
 
 The [18-fixture static/browser matrix](evidence/compatibility/RESULTS.md) preserves

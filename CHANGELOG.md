@@ -1,3 +1,11 @@
+## Unreleased snapshot memory renewal
+
+- Verify same-origin iframe and open-shadow content and actions on every
+  browser cycle. Record complete process-tree PSS separately from summed RSS.
+- The [full untraced run](evidence/snapshot-renewal/RESULTS.md) passed the
+  existing parent RSS and cleanup criteria across 557 cycles. All 211 scheduled
+  samples were present. Maximum minute-minimum growth was 0.004792%.
+
 ## Unreleased static completeness signals
 
 - Include five ordered reasons on static snapshots in Python and Rust. Iframe,

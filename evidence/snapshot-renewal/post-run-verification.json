@@ -1,0 +1,79 @@
+{
+  "verified_at": "2026-12-13T10:05:05.772299+00:00",
+  "source": {
+    "revision": "4c6a23c2f4cf6672072f33edc3343bdc2f622a89",
+    "revision_status": "available",
+    "source_sha256": "12b06d7b2106affe429b7f9595ed84819e115a07004eac85aa5579644c579c06",
+    "source_files": 68
+  },
+  "freeze_sha256": "c22089f48d22115cabc6267ff964a068e9fe38143c56297dfa8606387ae913ba",
+  "tracked_files": 951,
+  "git_status": "clean",
+  "control": {
+    "cleanup_rows": 75,
+    "post_warmup_including_final": 75,
+    "final_cleanup": {
+      "kind": "cleanup",
+      "elapsed_seconds": 300.006590637,
+      "iteration": 75,
+      "parent_rss_bytes": 43499520,
+      "threads": 2,
+      "processes": 0,
+      "fds": 10,
+      "active_sessions": 0
+    },
+    "scheduled_samples": 31,
+    "max_lateness_seconds": 0.007702144999996108
+  },
+  "workload": {
+    "cleanup_rows": 557,
+    "post_warmup_including_final": 480,
+    "final_cleanup": {
+      "kind": "cleanup",
+      "elapsed_seconds": 2100.068594644,
+      "iteration": 557,
+      "parent_rss_bytes": 85475328,
+      "threads": 3,
+      "processes": 0,
+      "fds": 10,
+      "active_sessions": 0
+    },
+    "scheduled_samples": 211,
+    "max_lateness_seconds": 0.007179475000043567,
+    "rss": {
+      "measured_peaks": 480,
+      "median_bytes": 1296240640.0,
+      "p95_bytes": 1299943424,
+      "min_bytes": 1290539008,
+      "max_bytes": 1326686208,
+      "early_median_bytes": 1295462400.0,
+      "late_median_bytes_including_final": 1295695872
+    },
+    "pss": {
+      "measured_peaks": 480,
+      "median_bytes": 635852288.0,
+      "p95_bytes": 637612032,
+      "min_bytes": 632702976,
+      "max_bytes": 644419584,
+      "early_median_bytes": 635902464.0,
+      "late_median_bytes_including_final": 636073984
+    },
+    "pss_samples": 18786,
+    "pss_incomplete": 639,
+    "pss_errors": {
+      "FileNotFoundError": 2081,
+      "ProcessLookupError": 4525,
+      "NoSuchProcess": 355
+    },
+    "rss_samples": 21686,
+    "pss_process_counts": {
+      "17": 557
+    },
+    "pss_phases": {
+      "fill": 554,
+      "active": 2,
+      "navigate": 1
+    }
+  },
+  "gate_passed": true
+}
