@@ -127,7 +127,11 @@ class Capture:
         while count < available:
             probe = min(available, max(1, 2 * count))
             if not fits(0, probe):
-                count += _fit(probe - count - 1, lambda n: fits(0, count + n))
+
+                def fits_more(extra: int, base: int = count) -> bool:
+                    return fits(0, base + extra)
+
+                count += _fit(probe - count - 1, fits_more)
                 break
             count = probe
 

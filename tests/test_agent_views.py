@@ -164,6 +164,33 @@ def test_rejected_navigation_keeps_the_current_page_and_cursor(long_site):
         assert part["snapshot_id"] == page["snapshot_id"]
 
 
+def test_partial_batch_probe_keeps_its_original_action_offset(monkeypatch):
+    from aerobrowse import views
+
+    # A batch of four fits, eight does not. Rechecking the successful
+    # refinement must price the same prefix after the count has advanced.
+    actions = [{"id": str(i), "label": "shelf " * 60} for i in range(10)]
+    capture = views.Capture({"markdown": "", "actions": actions}, None)
+    probes = []
+    search = views._fit
+
+    def observe(maximum, fits):
+        extra = search(maximum, fits)
+        if extra:
+            probes.append((fits, extra))
+        return extra
+
+    monkeypatch.setattr(views, "_fit", observe)
+    first = capture.read(512, ("request", "session"))
+    split = len(first["actions"])
+    assert 4 < split < 8 and first["actions"] == actions[:split]
+    second = capture.read(512, ("next", "session"))
+    assert second["action_offset"] == split
+    assert second["actions"] == actions[split:] and second["next_cursor"] is None
+    fits, extra = probes[0]
+    assert fits(extra)
+
+
 def test_oversized_first_control_does_not_encode_a_batch(monkeypatch):
     from aerobrowse import views
     from aerobrowse.errors import AeroError
