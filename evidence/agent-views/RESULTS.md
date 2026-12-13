@@ -1,5 +1,62 @@
 # Agent views · December 13, 2026
 
+**DONE at 659dd0f.** The Python paging callback now binds its starting count
+as a typed default. The [same test](../../tests/test_agent_views.py) retained
+a successful refinement and replayed it after the batch advanced. On d0aa355
+it [failed at fits(2)](checkpoint-phase1-resume/regression-before.txt).
+With the binding it [passed](checkpoint-phase1-resume/regression-after.txt).
+This demonstrates a late binding error on replay. The synchronous search had
+no demonstrated user-facing loss. Native Rust MCP still lacks agent views.
+
+## Verification on the corrected source
+
+| Check | Result |
+| --- | --- |
+| [Project validation scope](../head-to-head/validate.sh) and [static output](checkpoint-phase1-resume/static.txt) | Ruff clean, 123 formatted, mypy passed on 24 product and 11 benchmark files. The experiment also passed Ruff, formatting and mypy separately. |
+| [Full delegated Linux suite](checkpoint-phase1-resume/python-suite.xml) | 679 collected, 672 passed, 7 skipped, 0 failures, 0 errors in 1,202.46 s. Five Windows tests, one optional comparison and one host-specific case skipped. |
+| [Cargo](checkpoint-phase1-resume/rust.txt) | Format passed, locked Clippy for all targets and features with warnings denied passed, locked tests 22/22. |
+| [Worker samples](checkpoint-phase1-resume/leak-200.json) | 200/200 at 2 threads, 16 file descriptors and 0 descendants. Regenerated namespace and tmpfs records are saved beside these samples. Original files restored. |
+
+## Independent token experiment
+
+[Script](experiment.py) · [Counts and hashes](token-experiment-resume-20261213/tokens.json) · [Raw responses](token-experiment-resume-20261213/pages.jsonl.gz)
+
+| Python mode | Full | Compact | First chunk | Chunks | Maximum | All chunks | Diff |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Turbo | 20,212 | 18,409 | 1,024 | 23 | 1,024 | 22,978 | 253 |
+| Fidelity | 24,085 | 20,763 | 1,023 | 26 | 1,024 | 26,461 | 282 |
+
+Both modes reassembled exactly 22,285 characters and 80 unique controls in
+order, including 79 repeated labels with distinct names. The hidden sentinel
+was absent. All 56 responses were recounted using tiktoken 0.14.0 with an
+independently reconstructed cl100k_base encoder and verified vocabulary hash.
+The 1,024-token metric includes the request and session IDs and excludes the
+measurement itself and transport framing. Paging limits one response. Reading
+all chunks cost more than one full response in both modes. The unchanged
+Turbo diff was empty. After a live click, replacing five characters at offset
+16 with two reconstructed the edited Markdown.
+
+From the repository root in the prepared WSL environment, use a fresh path.
+
+
+```sh
+bash scripts/run-portable-linux.sh -- env PYTHONPATH="$PWD" \
+  /home/kartik/aerobrowse-linux/venv/bin/python evidence/agent-views/experiment.py /tmp/aero-view-check
+```
+
+## Other diagnostics and limits
+
+The system Windows pytest failed collection against a different package.
+The first direct script invocation needed the checkout on PYTHONPATH. A
+wrong-directory mypy invocation and one without explicit package bases failed
+module resolution. Broader checks outside the saved validation script found
+22 repository-wide Ruff findings, 8 unformatted top-level benchmark files and
+17 mypy errors across 5 other benchmark files. These paths were unchanged.
+The experiment initially needed an explicit list annotation, now fixed.
+Hosted CI and macOS were unavailable. No dependency added or soak renewed.
+
+## Earlier stopped checkpoint
+
 **STOPPED at 2a9627f.** Ruff 0.17.6 reported [one B023 finding](checkpoint-2a9627f/static.txt)
 at aerobrowse/views.py line 130 in both the checkout and Linux export. The
 callback used to fit a partial batch reads the loop variable count. The

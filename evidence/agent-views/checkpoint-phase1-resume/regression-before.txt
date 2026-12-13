@@ -1,0 +1,11 @@
+exit_code=1
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_partial_batch_probe_keeps_its_original_action_offset ___________
+tests/test_agent_views.py:191: in test_partial_batch_probe_keeps_its_original_action_offset
+    assert fits(extra)
+E   assert False
+E    +  where False = <function Capture.read.<locals>.<lambda> at 0x754c5f2e7d70>(2)
+=========================== short test summary info ============================
+FAILED tests/test_agent_views.py::test_partial_batch_probe_keeps_its_original_action_offset
+1 failed in 2.03s

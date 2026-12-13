@@ -3,9 +3,6 @@
 | Phase | Commit | Status | Evidence and reason |
 | --- | --- | --- | --- |
 | 0 · Preflight | f73100a | DONE | [Commands and inventory](preflight/RESULTS.md) verified. Eleven pending agent-view paths preserved. |
-| 1 · Agent views | 2a9627f | STOPPED | [Ruff B023](agent-views/RESULTS.md) on the paging callback. Python 671 passed, 7 skipped. Rust 22 passed. |
+| 1 · Agent views | 659dd0f | DONE | [Regression, gate and tokenizer](agent-views/RESULTS.md) passed. 672 Python passes, 7 skips, 22 Rust passes. All 49 chunks fit. |
 
-Resume in Phase 1 with the loop binding in aerobrowse/views.py, then verify
-the corrected revision and finish the token comparison. Phases 2 through 5
-have not begun. The original advertisement oracle and archived results remain
-unchanged.
+Next is Phase 2. Preserve the original article-ad oracle and its failures.
