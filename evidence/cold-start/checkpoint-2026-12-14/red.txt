@@ -1,0 +1,99 @@
+FFFFFFF.                                                                 [100%]
+=================================== FAILURES ===================================
+_____ test_static_defers_parser_until_response_and_dns_pool_until_hostname _____
+tests/test_cold_start.py:27: in test_static_defers_parser_until_response_and_dns_pool_until_hostname
+    isolated(
+tests/test_cold_start.py:23: in isolated
+    assert result.returncode == 0, result.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "<string>", line 6, in <module>
+E         assert 'bs4' not in sys.modules
+E                ^^^^^^^^^^^^^^^^^^^^^^^^
+E     AssertionError
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/kartik/aerobrowse-linux/venv/bin/python', '-c', "\nimport sys\nfrom aerobrowse.engine im...>", line 6, in <module>\n    assert \'bs4\' not in sys.modules\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n').returncode
+______ test_prepared_static_worker_with_quotas_leaves_playwright_unloaded ______
+tests/test_cold_start.py:46: in test_prepared_static_worker_with_quotas_leaves_playwright_unloaded
+    isolated(
+tests/test_cold_start.py:23: in isolated
+    assert result.returncode == 0, result.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "<string>", line 7, in <module>
+E         assert 'playwright' not in sys.modules
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AssertionError
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/kartik/aerobrowse-linux/venv/bin/python', '-c', "\nimport sys\nfrom aerobrowse.engine im... <module>\n    assert \'playwright\' not in sys.modules\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n').returncode
+______ test_fetch_starts_one_load_before_network_and_shares_with_real_use ______
+tests/test_cold_start.py:104: in test_fetch_starts_one_load_before_network_and_shares_with_real_use
+    result = browser.fetch(site + "/form")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/engine.py:71: in fetch
+    result = self.turbo.fetch(url)
+             ^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/turbo.py:22: in fetch
+    response = self.transport.request(url, headers=headers)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_cold_start.py:97: in fetch
+    assert started.wait(2), "no tokenizer work during request"
+E   AssertionError: no tokenizer work during request
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x7f4c6d1c0cb0: unset>.wait
+_______________ test_concurrent_first_use_constructs_one_encoder _______________
+tests/test_cold_start.py:121: in test_concurrent_first_use_constructs_one_encoder
+    assert len({id(f.result()) for f in futures}) == 1
+E   assert 4 == 1
+E    +  where 4 = len({139966224648576, 139966224943696, 139966224944016, 139966229248640})
+_________ test_mcp_lifespan_warms_on_daemon_without_reserving_session __________
+tests/test_cold_start.py:143: in test_mcp_lifespan_warms_on_daemon_without_reserving_session
+    asyncio.run(run())
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_cold_start.py:135: in run
+    assert await asyncio.to_thread(started.wait, 3)
+E   assert False
+_____ test_failed_prewarm_is_quiet_and_real_fetch_returns_tokenizer_error ______
+tests/test_cold_start.py:154: in unavailable
+    raise OSError("private failure detail")
+E   OSError: private failure detail
+
+The above exception was the direct cause of the following exception:
+tests/test_cold_start.py:161: in test_failed_prewarm_is_quiet_and_real_fetch_returns_tokenizer_error
+    result = browser.fetch(site + "/form")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/engine.py:79: in fetch
+    return self._remember(result)
+           ^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/engine.py:53: in _remember
+    result.update(measure_output(result))
+                  ^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/tokens.py:133: in measure_output
+    count = len(encoding(tokenizer).encode(serialized, disallowed_special=()))
+                ^^^^^^^^^^^^^^^^^^^
+aerobrowse/tokens.py:62: in encoding
+    raise AeroError(
+E   aerobrowse.errors.AeroError: Tokenizer could not be initialized
+______________ test_default_tls_context_shared_across_transports _______________
+tests/test_cold_start.py:181: in test_default_tls_context_shared_across_transports
+    assert all(c is contexts[0] for c in contexts)
+E   assert False
+E    +  where False = all(<generator object test_default_tls_context_shared_across_transports.<locals>.<genexpr> at 0x7f4c650aa0a0>)
+=========================== short test summary info ============================
+FAILED tests/test_cold_start.py::test_static_defers_parser_until_response_and_dns_pool_until_hostname
+FAILED tests/test_cold_start.py::test_prepared_static_worker_with_quotas_leaves_playwright_unloaded
+FAILED tests/test_cold_start.py::test_fetch_starts_one_load_before_network_and_shares_with_real_use
+FAILED tests/test_cold_start.py::test_concurrent_first_use_constructs_one_encoder
+FAILED tests/test_cold_start.py::test_mcp_lifespan_warms_on_daemon_without_reserving_session
+FAILED tests/test_cold_start.py::test_failed_prewarm_is_quiet_and_real_fetch_returns_tokenizer_error
+FAILED tests/test_cold_start.py::test_default_tls_context_shared_across_transports
+7 failed, 1 passed in 12.97s

@@ -1,0 +1,19 @@
+F....................................................................... [ 64%]
+................................s.......                                 [100%]
+=================================== FAILURES ===================================
+_____ test_static_defers_parser_until_response_and_dns_pool_until_hostname _____
+tests/test_cold_start.py:27: in test_static_defers_parser_until_response_and_dns_pool_until_hostname
+    isolated(
+tests/test_cold_start.py:23: in isolated
+    assert result.returncode == 0, result.stderr
+E   AssertionError: Traceback (most recent call last):
+E       File "<string>", line 11, in <module>
+E         assert 'concurrent.futures.thread' not in sys.modules
+E                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E     AssertionError
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['/home/kartik/aerobrowse-linux/venv/bin/python', '-c', "\nimport sys\nfrom aerobrowse.engine im...rent.futures.thread\' not in sys.modules\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n').returncode
+=========================== short test summary info ============================
+FAILED tests/test_cold_start.py::test_static_defers_parser_until_response_and_dns_pool_until_hostname
+1 failed, 110 passed, 1 skipped in 20.47s

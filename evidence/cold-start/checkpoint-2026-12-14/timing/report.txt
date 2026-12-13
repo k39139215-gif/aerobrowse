@@ -1,0 +1,101 @@
+1 http 0 before 1284.233039
+1 http 0 after 1547.860735
+1 http 0 control 1053.08608
+1 http 50 before 1136.543179
+1 http 50 after 1059.60561
+1 http 50 control 918.529365
+1 https 0 before 1315.744154
+1 https 0 after 743.280082
+1 https 0 control 664.316589
+1 https 50 before 925.107832
+1 https 50 after 809.921409
+1 https 50 control 712.957682
+1 profile 0 before 661.927008
+1 profile 0 after 664.96839
+1 mcp 0 before 277.308369
+1 mcp 0 after 0.839608
+2 http 0 control 541.490723
+2 http 0 after 618.192923
+2 http 0 before 510.980088
+2 http 50 control 573.774185
+2 http 50 after 609.312642
+2 http 50 before 606.92391
+2 https 0 control 550.124637
+2 https 0 after 582.387501
+2 https 0 before 592.980247
+2 https 50 control 670.148739
+2 https 50 after 540.108926
+2 https 50 before 570.243845
+2 profile 0 after 525.463644
+2 profile 0 before 573.777784
+2 mcp 0 after 0.720359
+2 mcp 0 before 360.264314
+3 http 0 before 579.163099
+3 http 0 control 577.69044
+3 http 0 after 687.77857
+3 http 50 before 662.265319
+3 http 50 control 548.009435
+3 http 50 after 495.368745
+3 https 0 before 541.776431
+3 https 0 control 620.345529
+3 https 0 after 513.760641
+3 https 50 before 583.589786
+3 https 50 control 1142.841376
+3 https 50 after 826.91143
+3 profile 0 before 655.180141
+3 profile 0 after 1001.800702
+3 mcp 0 before 300.0752
+3 mcp 0 after 1.328433
+http 0 total before 579.16 510.98 1284.23 
+http 0 total after 687.78 618.19 1547.86 
+http 0 total control 577.69 541.49 1053.09 noise
+vs before noise
+http 0 imports before 240.99 230.09 507.37 
+http 0 imports after 140.31 132.01 316.71 
+http 0 imports control 110.87 99.86 192.41 noise
+vs before noise
+http 50 total before 662.27 606.92 1136.54 
+http 50 total after 609.31 495.37 1059.61 
+http 50 total control 573.77 548.01 918.53 noise
+vs before noise
+http 50 imports before 300.23 256.41 458.56 
+http 50 imports after 137.85 102.82 198.39 
+http 50 imports control 108.71 103.17 200.79 noise
+vs before noise
+https 0 total before 592.98 541.78 1315.74 
+https 0 total after 582.39 513.76 743.28 
+https 0 total control 620.35 550.12 664.32 noise
+vs before noise
+https 0 imports before 253.53 222.96 435.62 
+https 0 imports after 108.33 104.05 152.82 
+https 0 imports control 114.89 105.31 128.81 noise
+vs before noise
+https 50 total before 583.59 570.24 925.11 
+https 50 total after 809.92 540.11 826.91 
+https 50 total control 712.96 670.15 1142.84 noise
+vs before noise
+https 50 imports before 234.75 222.49 385.65 
+https 50 imports after 144.42 105.53 170.91 
+https 50 imports control 124.92 121.17 296.85 noise
+vs before noise
+profile 0 tokenizer before 307.89 270.95 327.05 
+profile 0 tokenizer after 327.30 249.66 433.72 
+vs before noise
+profile 0 context before 8.89 8.03 11.55 
+profile 0 context after 10.37 9.03 13.28 
+vs before noise
+profile 0 connect before 5.16 3.59 6.03 
+profile 0 connect after 7.42 3.32 11.04 
+vs before noise
+profile 0 prune before 13.80 12.27 15.86 
+profile 0 prune after 21.16 13.20 26.71 
+vs before noise
+profile 0 second_context before 7.75 6.40 7.80 
+profile 0 second_context after 0.00 0.00 0.00 
+vs before win
+mcp 0 first_envelope before 300.08 277.31 360.26 
+mcp 0 first_envelope after 0.84 0.72 1.33 
+vs before win
+mcp 0 lifespan_entry before 0.11 0.06 0.18 
+mcp 0 lifespan_entry after 1.03 0.81 7.81 
+vs before noise

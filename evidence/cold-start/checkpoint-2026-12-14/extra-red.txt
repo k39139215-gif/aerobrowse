@@ -1,0 +1,49 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________ test_fetch_overlaps_live_or_supervised_startup[live] _____________
+tests/test_cold_start.py:208: in test_fetch_overlaps_live_or_supervised_startup
+    browser.fetch("https://example.org/")
+aerobrowse/engine.py:69: in fetch
+    result = self._get_fidelity().navigate(url)
+             ^^^^^^^^^^^^^^^^^^^^
+tests/test_cold_start.py:198: in inspect_startup
+    assert started.wait(2), "tokenizer did not overlap startup"
+E   AssertionError: tokenizer did not overlap startup
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x7955cce62d50: unset>.wait
+__________ test_fetch_overlaps_live_or_supervised_startup[supervised] __________
+tests/test_cold_start.py:212: in test_fetch_overlaps_live_or_supervised_startup
+    assert browser.fetch("https://example.org/")["error"]["code"] == "STOP"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/sdk.py:143: in fetch
+    return self._call(
+aerobrowse/sdk.py:94: in _call
+    result = self._worker.call(
+tests/test_cold_start.py:198: in inspect_startup
+    assert started.wait(2), "tokenizer did not overlap startup"
+E   AssertionError: tokenizer did not overlap startup
+E   assert False
+E    +  where False = wait(2)
+E    +    where wait = <threading.Event at 0x7955cc9d90f0: unset>.wait
+__________________ test_mcp_thread_start_failure_is_nonfatal ___________________
+tests/test_cold_start.py:236: in test_mcp_thread_start_failure_is_nonfatal
+    asyncio.run(run())
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_cold_start.py:233: in run
+    assert len(starts) == 1 and starts[0].daemon
+E   assert (0 == 1)
+E    +  where 0 = len([])
+=========================== short test summary info ============================
+FAILED tests/test_cold_start.py::test_fetch_overlaps_live_or_supervised_startup[live]
+FAILED tests/test_cold_start.py::test_fetch_overlaps_live_or_supervised_startup[supervised]
+FAILED tests/test_cold_start.py::test_mcp_thread_start_failure_is_nonfatal - ...
+3 failed, 7 deselected in 6.58s
