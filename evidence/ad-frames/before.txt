@@ -1,0 +1,19 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_frame_oracle_distinguishes_a_missing_notice_and_leaked_text _______
+tests/compatibility/test_ad_frames.py:34: in test_frame_oracle_distinguishes_a_missing_notice_and_leaked_text
+    case = expected(origin)
+           ^^^^^^^^^^^^^^^^
+tests/compatibility/test_ad_frames.py:22: in expected
+    rule = json.loads(AMENDMENT.read_bytes())[origin]
+                      ^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:772: in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   FileNotFoundError: [Errno 2] No such file or directory: '/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/ad_frames_2026-12-13.json'
+=========================== short test summary info ============================
+FAILED tests/compatibility/test_ad_frames.py::test_frame_oracle_distinguishes_a_missing_notice_and_leaked_text
+1 failed, 2 deselected in 2.03s
