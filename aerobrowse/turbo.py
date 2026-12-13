@@ -1,25 +1,39 @@
 """Bounded static retrieval through a DNS-pinned network transport."""
 
-import time
-from typing import Any
+from __future__ import annotations
 
-from bs4 import BeautifulSoup
+import time
+from functools import cached_property
+from typing import TYPE_CHECKING, Any
 
 from aerobrowse.errors import AeroError
-from aerobrowse.pruner import SemanticPruner, _static_signals
 from aerobrowse.security import Limits, NetworkPolicy, SafeTransport
+from aerobrowse.tokens import prewarm
+
+if TYPE_CHECKING:
+    from bs4 import BeautifulSoup
+
+    from aerobrowse.pruner import SemanticPruner
 
 
 class TurboEngine:
     def __init__(self, timeout: int = 12, *, policy: NetworkPolicy | None = None):
         self.policy = policy or NetworkPolicy(limits=Limits(timeout=timeout))
         self.transport = SafeTransport(self.policy, keep_alive=True)
-        self.pruner = SemanticPruner()
+
+    @cached_property
+    def pruner(self) -> SemanticPruner:
+        from aerobrowse.pruner import SemanticPruner
+
+        return SemanticPruner()
 
     def fetch(self, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
         start = time.monotonic()
+        prewarm()
         try:
             response = self.transport.request(url, headers=headers)
+            from bs4 import BeautifulSoup
+
             html = response.body.decode("utf-8", errors="replace")
             if len(response.body) > self.pruner.limits.response_bytes:
                 raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
@@ -45,6 +59,10 @@ class TurboEngine:
         return result
 
     def _detect_spa_fallback(self, html: str | BeautifulSoup) -> bool:
+        from bs4 import BeautifulSoup
+
+        from aerobrowse.pruner import _static_signals
+
         soup = (
             html
             if isinstance(html, BeautifulSoup)

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from aerobrowse.errors import AeroError
 from aerobrowse.security import NetworkPolicy
-from aerobrowse.tokens import defer_output_measurement, measure_output
+from aerobrowse.tokens import defer_output_measurement, measure_output, prewarm
 from aerobrowse.turbo import TurboEngine
 
 if TYPE_CHECKING:
@@ -46,11 +46,18 @@ class AeroBrowser:
                 result.get("error", {}).get("code"),
                 "Inspect capabilities or navigate to an owned page",
             )
+        if result.get("error", {}).get("code") == "TOKENIZER_ERROR":
+            return result
+        try:
+            result.update(measure_output(result))
+        except AeroError as exc:
+            if exc.code != "TOKENIZER_ERROR":
+                raise
+            return {**exc.result(), "session_id": self.session_id}
         if result.get("success"):
             self.current_url = result["url"]
             self.active_engine = result["engine"]
             self._snapshot = result
-        result.update(measure_output(result))
         return result
 
     def fetch(self, url: str, force_fidelity: bool = False) -> dict[str, Any]:
@@ -65,6 +72,7 @@ class AeroBrowser:
             # Only the final envelope contains the session and fallback fields.
             with defer_output_measurement():
                 if live:
+                    prewarm()
                     # Keep cookies and history in the active tab after escalation.
                     result = self._get_fidelity().navigate(url)
                 else:

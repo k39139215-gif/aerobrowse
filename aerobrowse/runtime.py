@@ -752,9 +752,6 @@ def _execute_browser(
             "<html><title>Ready</title><h1>Ready &amp; waiting</h1></html>"
         )
         browser.turbo.transport._https_context()
-        if quotas:
-            engine = browser._get_fidelity()
-            engine.transport._https_context()
         return {"success": True}
     methods = {
         "navigate": "fetch",

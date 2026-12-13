@@ -9,9 +9,8 @@ import ssl
 import threading
 import time
 import zlib
-from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from urllib.parse import SplitResult, urljoin, urlsplit, urlunsplit
 
 import idna
@@ -20,8 +19,34 @@ from aerobrowse.errors import AeroError
 
 DEADLINE_MESSAGE = "Request deadline exceeded"
 
-_dns_workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="aero-dns")
+if TYPE_CHECKING:
+    from concurrent.futures import ThreadPoolExecutor
+
 _dns_slots = threading.BoundedSemaphore(4)
+_dns_lock = threading.Lock()
+_dns_workers: "ThreadPoolExecutor | None" = None
+_tls_lock = threading.Lock()
+_tls_context: ssl.SSLContext | None = None
+
+
+def _resolver() -> "ThreadPoolExecutor":
+    global _dns_workers
+    with _dns_lock:
+        if _dns_workers is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            _dns_workers = ThreadPoolExecutor(
+                max_workers=4, thread_name_prefix="aero-dns"
+            )
+        return _dns_workers
+
+
+def _default_tls_context() -> ssl.SSLContext:
+    global _tls_context
+    with _tls_lock:
+        if _tls_context is None:
+            _tls_context = ssl.create_default_context()
+        return _tls_context
 
 
 @dataclass(frozen=True)
@@ -179,15 +204,14 @@ class NetworkPolicy:
 
     @staticmethod
     def _resolve(host: str, port: int, timeout: float) -> tuple[str, ...]:
+        workers = _resolver()
         if not _dns_slots.acquire(blocking=False):
             raise AeroError("DNS_BUSY", "DNS capacity exhausted")
-        future = _dns_workers.submit(
-            socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM
-        )
+        future = workers.submit(socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM)
         future.add_done_callback(lambda _: _dns_slots.release())
         try:
             return tuple(str(item[4][0]) for item in future.result(timeout=timeout))
-        except FutureTimeout as exc:
+        except TimeoutError as exc:
             raise AeroError("TIMEOUT", "DNS resolution timed out") from exc
         except OSError as exc:
             raise AeroError("DNS_ERROR", "DNS resolution failed") from exc
@@ -227,7 +251,7 @@ class _PinnedConnection(http.client.HTTPConnection):
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             sock.connect((address, self.target.port))
             if self.target.scheme == "https":
-                context = self.tls_context or ssl.create_default_context()
+                context = self.tls_context or _default_tls_context()
                 sock = context.wrap_socket(
                     sock,
                     server_hostname=self.target.host,
@@ -258,7 +282,6 @@ class SafeTransport:
     ):
         self.policy = policy or NetworkPolicy()
         self._tls_context: ssl.SSLContext | None = None
-        self._tls_lock = threading.Lock()
         self._connections: dict[
             tuple[str, str, int, tuple[str, ...]], list[_PinnedConnection]
         ] = {}
@@ -345,10 +368,7 @@ class SafeTransport:
         connection.close()
 
     def _https_context(self) -> ssl.SSLContext:
-        with self._tls_lock:
-            if self._tls_context is None:
-                self._tls_context = ssl.create_default_context()
-            return self._tls_context
+        return self._tls_context or _default_tls_context()
 
     def request(
         self,

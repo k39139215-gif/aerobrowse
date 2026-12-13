@@ -10,7 +10,7 @@ from aerobrowse.errors import AeroError
 from aerobrowse.observability import Metrics, request_log
 from aerobrowse.runtime import ProcessWorker, ResourceLimits, ResourcePool
 from aerobrowse.security import NetworkPolicy
-from aerobrowse.tokens import finish_response
+from aerobrowse.tokens import finish_response, prewarm
 
 
 class AeroBrowser:
@@ -140,6 +140,7 @@ class AeroBrowser:
         max_tokens: int | None = None,
     ) -> dict[str, Any]:
         """Navigate, optionally returning a token-bounded first page of text and actions."""
+        prewarm()
         return self._call(
             "navigate",
             url,

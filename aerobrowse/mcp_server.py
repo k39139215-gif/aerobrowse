@@ -12,6 +12,7 @@ from pydantic import Field
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import ResourceLimits
 from aerobrowse.sessions import SessionManager
+from aerobrowse.tokens import prewarm
 from aerobrowse.views import MAX_TOKENS, MIN_TOKENS
 
 
@@ -43,6 +44,7 @@ async def lifespan(server: FastMCP):
             await asyncio.sleep(10)
             await sessions.expire()
 
+    prewarm()
     task = asyncio.create_task(sweep())
     try:
         yield {}

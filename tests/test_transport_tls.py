@@ -2,6 +2,7 @@ import socket
 import ssl
 from concurrent.futures import ThreadPoolExecutor
 
+from aerobrowse import security
 from aerobrowse.security import NetworkPolicy, SafeTransport
 
 
@@ -36,6 +37,7 @@ def test_https_requests_reuse_verified_context_and_keep_destination_pinning(
         contexts.append(context)
         return context
 
+    monkeypatch.setattr(security, "_tls_context", None)
     monkeypatch.setattr(ssl, "create_default_context", context_factory)
     monkeypatch.setattr(
         socket,
@@ -70,6 +72,7 @@ def test_plain_http_does_not_initialize_tls_context(site, monkeypatch):
     def unexpected_context():
         raise AssertionError("HTTP request initialized a TLS context")
 
+    monkeypatch.setattr(security, "_tls_context", None)
     monkeypatch.setattr(ssl, "create_default_context", unexpected_context)
     transport = SafeTransport(NetworkPolicy(allow_networks=("127.0.0.1/32",)))
     assert transport.request(site).status == 200

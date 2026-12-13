@@ -4,15 +4,13 @@ import base64
 import gzip
 import hashlib
 import json
+import threading
 from collections.abc import Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from functools import lru_cache
-from importlib.metadata import version
 from importlib.resources import files
 from typing import Any
-
-import tiktoken
 
 from aerobrowse.errors import AeroError
 
@@ -29,11 +27,12 @@ def defer_output_measurement():
         _defer_output.reset(token)
 
 
-@lru_cache(maxsize=4)
-def encoding(name: str) -> Any:
+def _load_encoding(name: str) -> Any:
     if name not in {"cl100k_base", "o200k_base", "p50k_base"}:
         raise AeroError("TOKENIZER_ERROR", "Unsupported tokenizer")
     try:
+        import tiktoken
+
         root = files("aerobrowse").joinpath("token_data")
         manifest = json.loads(
             root.joinpath("manifest.json").read_text(encoding="utf-8")
@@ -62,6 +61,57 @@ def encoding(name: str) -> Any:
         raise AeroError(
             "TOKENIZER_ERROR", "Tokenizer could not be initialized"
         ) from exc
+
+
+class _Encodings:
+    """Serialize cache misses, including a race between warmup and real use."""
+
+    def __init__(self) -> None:
+        self._load = lru_cache(maxsize=4)(_load_encoding)
+        self.cache_info = self._load.cache_info
+        self._lock = threading.Lock()
+        self._started = False
+
+    def __call__(self, name: str) -> Any:
+        with self._lock:
+            encoder = self._load(name)
+            if name == "cl100k_base":
+                self._started = True
+            return encoder
+
+    def cache_clear(self) -> None:
+        with self._lock:
+            self._load.cache_clear()
+            self._started = False
+
+    def _warm(self) -> None:
+        # Only successful loads are cached. Real use retries and reports errors.
+        with suppress(Exception):
+            self("cl100k_base")
+
+    def prewarm(self) -> None:
+        # Never wait for vocabulary I/O on the request or event-loop thread.
+        if not self._lock.acquire(blocking=False):
+            return
+        try:
+            if not self._started:
+                with suppress(Exception):
+                    threading.Thread(
+                        target=self._warm, name="aero-tokenizer", daemon=True
+                    ).start()
+                    self._started = True
+        finally:
+            self._lock.release()
+
+
+encoding = _Encodings()
+prewarm = encoding.prewarm
+
+
+def version(package: str) -> str:
+    from importlib.metadata import version as installed_version
+
+    return installed_version(package)
 
 
 @lru_cache(maxsize=1)
