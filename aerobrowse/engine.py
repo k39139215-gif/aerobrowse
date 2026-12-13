@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 from aerobrowse.errors import AeroError
 from aerobrowse.security import NetworkPolicy
-from aerobrowse.tokens import measure_output
+from aerobrowse.tokens import defer_output_measurement, measure_output
 from aerobrowse.turbo import TurboEngine
 
 if TYPE_CHECKING:
@@ -57,24 +57,25 @@ class AeroBrowser:
         with self._lock:
             # Failed navigation invalidates previous state rather than exposing it as current.
             self.current_url, self.active_engine, self._snapshot = None, None, None
-            if (
+            live = (
                 force_fidelity
                 or self.default_mode == "fidelity"
                 or (self._fidelity is not None and self._fidelity.tabs()["tabs"])
-            ):
-                # After escalation, navigation stays in the active live tab.
-                # Returning to stateless HTTP would discard its cookies/history
-                # and advertise a different page from the visible tab map.
-                return self._remember(self._get_fidelity().navigate(url))
-            result = self.turbo.fetch(url)
-            if (
-                result.get("success")
-                and result.get("needs_fidelity")
-                and self.default_mode == "auto"
-            ):
-                fallback = self._get_fidelity().navigate(result["url"])
-                fallback["fallback_reason"] = "dynamic_content"
-                return self._remember(fallback)
+            )
+            # Only the final envelope contains the session and fallback fields.
+            with defer_output_measurement():
+                if live:
+                    # Keep cookies and history in the active tab after escalation.
+                    result = self._get_fidelity().navigate(url)
+                else:
+                    result = self.turbo.fetch(url)
+                    if (
+                        self.default_mode == "auto"
+                        and result.get("success")
+                        and result.get("needs_fidelity")
+                    ):
+                        result = self._get_fidelity().navigate(result["url"])
+                        result["fallback_reason"] = "dynamic_content"
             return self._remember(result)
 
     def _interactive(self) -> dict[str, Any] | None:

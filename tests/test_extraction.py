@@ -56,6 +56,57 @@ def test_live_actions_preserve_exact_output_measurement():
     assert result["serialized_output"] == measure_output(result)["serialized_output"]
 
 
+def test_engine_tokenizes_only_final_envelope(site, monkeypatch):
+    from aerobrowse import tokens
+    from aerobrowse.engine import AeroBrowser
+    from aerobrowse.security import NetworkPolicy
+
+    encoded = []
+    original = tokens.encoding("cl100k_base")
+
+    class CountingEncoder:
+        def encode(self, text, **kwargs):
+            encoded.append(text)
+            return original.encode(text, **kwargs)
+
+    monkeypatch.setattr(tokens, "encoding", lambda name: CountingEncoder())
+    with AeroBrowser(
+        default_mode="turbo", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
+    ) as browser:
+        page = browser.fetch(site + "/form")
+        assert page["success"]
+        assert len(encoded) == 3  # HTML, Markdown and the final JSON response.
+        assert browser.session_id in encoded[-1]
+        assert (
+            page["serialized_output"]
+            == tokens.measure_output(page)["serialized_output"]
+        )
+
+
+def test_tokenizer_version_retries_failure_then_reuses_metadata(monkeypatch):
+    from aerobrowse import tokens
+
+    calls = []
+
+    def version(package):
+        calls.append(package)
+        if len(calls) == 1:
+            raise OSError("metadata unavailable")
+        return "test-version"
+
+    monkeypatch.setattr(tokens, "version", version)
+    tokens._tokenizer_version.cache_clear()
+    try:
+        with pytest.raises(AeroError) as caught:
+            tokens.measure("original", "text")
+        assert caught.value.code == "TOKENIZER_ERROR"
+        for text in ("first", "second"):
+            assert tokens.measure(text, text)["tokenizer"]["version"] == "test-version"
+        assert calls == ["tiktoken", "tiktoken"]
+    finally:
+        tokens._tokenizer_version.cache_clear()
+
+
 def test_worker_defers_output_count_until_final_envelope(site):
     from aerobrowse.engine import AeroBrowser
     from aerobrowse.runtime import _execute

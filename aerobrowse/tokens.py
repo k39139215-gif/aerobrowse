@@ -64,6 +64,11 @@ def encoding(name: str) -> Any:
         ) from exc
 
 
+@lru_cache(maxsize=1)
+def _tokenizer_version() -> str:
+    return version("tiktoken")
+
+
 def measure(
     original: str, extracted: str, tokenizer: str = "cl100k_base"
 ) -> dict[str, Any]:
@@ -79,7 +84,7 @@ def measure(
             "reduction_pct": reduction,
             "tokenizer": {
                 "library": "tiktoken",
-                "version": version("tiktoken"),
+                "version": _tokenizer_version(),
                 "name": tokenizer,
             },
         }
