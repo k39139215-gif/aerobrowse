@@ -1,0 +1,18 @@
+1 linux cold {'interpreter': 24.543165, 'imports': 278.525425, 'total': 607.590105, 'shared': False, 'second_context': 6.943168, 'marks': {}}
+1 linux profile {'interpreter': 23.869535, 'imports': 203.004255, 'total': 556.750862, 'shared': False, 'second_context': 6.982318, 'marks': {'tokenizer': 301.096861, 'context': 6.974092, 'connect': 4.022893, 'prune': 8.857053, 'envelope': 0.809013}}
+1 linux mcp {'ready': 0, 'lifespan_entry': 0.027661, 'first_envelope': 282.398188, 'tokens': 30}
+1 mounted cold {'interpreter': 58.67311, 'imports': 916.021719, 'total': 1277.658974, 'shared': False, 'second_context': 9.853762, 'marks': {}}
+1 mounted profile {'interpreter': 63.746732, 'imports': 998.354737, 'total': 1350.771272, 'shared': False, 'second_context': 8.458042, 'marks': {'tokenizer': 233.696894, 'context': 8.448784, 'connect': 13.919222, 'prune': 25.651674, 'envelope': 0.64213}}
+1 mounted mcp {'ready': 0, 'lifespan_entry': 0.039925, 'first_envelope': 268.971845, 'tokens': 30}
+2 mounted cold {'interpreter': 59.517768, 'imports': 895.432728, 'total': 1251.951917, 'shared': False, 'second_context': 8.314449, 'marks': {}}
+2 mounted profile {'interpreter': 60.593025, 'imports': 896.247708, 'total': 1225.707493, 'shared': False, 'second_context': 5.795568, 'marks': {'tokenizer': 228.163616, 'context': 5.784407, 'connect': 10.171625, 'prune': 16.827695, 'envelope': 0.721058}}
+2 mounted mcp {'ready': 0, 'lifespan_entry': 0.044236, 'first_envelope': 282.265061, 'tokens': 30}
+2 linux cold {'interpreter': 21.473428, 'imports': 207.270234, 'total': 469.94098, 'shared': False, 'second_context': 6.725673, 'marks': {}}
+2 linux profile {'interpreter': 24.181292, 'imports': 199.460051, 'total': 445.701393, 'shared': False, 'second_context': 6.724619, 'marks': {'tokenizer': 196.642404, 'context': 6.716734, 'connect': 3.722204, 'prune': 6.68159, 'envelope': 0.546389}}
+2 linux mcp {'ready': 0, 'lifespan_entry': 0.026911, 'first_envelope': 270.822042, 'tokens': 30}
+3 linux cold {'interpreter': 21.930968, 'imports': 207.751814, 'total': 467.077682, 'shared': False, 'second_context': 5.894322, 'marks': {}}
+3 linux profile {'interpreter': 19.828625, 'imports': 201.582144, 'total': 458.199131, 'shared': False, 'second_context': 6.059994, 'marks': {'tokenizer': 209.260342, 'context': 6.054282, 'connect': 5.220195, 'prune': 9.539894, 'envelope': 0.565275}}
+3 linux mcp {'ready': 0, 'lifespan_entry': 0.04239, 'first_envelope': 228.027207, 'tokens': 30}
+3 mounted cold {'interpreter': 60.398627, 'imports': 902.784072, 'total': 1242.728899, 'shared': False, 'second_context': 5.719042, 'marks': {}}
+3 mounted profile {'interpreter': 65.885605, 'imports': 893.244371, 'total': 1226.245591, 'shared': False, 'second_context': 7.641694, 'marks': {'tokenizer': 223.138658, 'context': 7.633929, 'connect': 8.760345, 'prune': 21.169963, 'envelope': 0.618616}}
+3 mounted mcp {'ready': 0, 'lifespan_entry': 0.02654, 'first_envelope': 275.123556, 'tokens': 30}
