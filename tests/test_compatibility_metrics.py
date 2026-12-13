@@ -82,3 +82,30 @@ def test_pss_covers_live_child_and_rejects_partial_sum(monkeypatch):
         child.terminate()
         child.wait(timeout=5)
         child.stdout.close()
+
+
+def test_signal_counts_keep_failed_fetches_out_of_recall():
+    from benchmarks.compatibility.static import summarize
+
+    rows = [{"id": "failed", "snapshot": {"success": False}}]
+    for name, hints, recall in [
+        ("partial", ["iframe", "custom_element"], 0.5),
+        ("late", [], 0),
+        ("complete", ["iframe"], 1),
+        ("plain", [], 1),
+    ]:
+        rows.append(
+            {
+                "id": name,
+                "snapshot": {"success": True, "static_incomplete_reasons": hints},
+                "metrics": {"string_recall": recall, "leaked_strings": []},
+                "escalation_correct": True,
+            }
+        )
+    result = summarize(rows)
+    assert result["fetch_failures"] == ["failed"]
+    assert result["flagged_misses"] == ["partial"]
+    assert result["unflagged_misses"] == ["late"]
+    assert result["flagged_complete"] == ["complete"]
+    assert result["unflagged_complete"] == ["plain"]
+    assert not result["passed"]

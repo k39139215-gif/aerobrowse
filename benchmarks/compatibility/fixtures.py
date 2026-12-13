@@ -8,6 +8,7 @@ from threading import Thread
 
 ROOT = Path(__file__).resolve().parents[2]
 TRUTH = ROOT / "tests/compatibility/ground_truth.json"
+HELD_OUT = ROOT / "tests/compatibility/held_out.json"
 CONTEXT = """This owned compatibility document describes an account with explicit
 labels and public sample values. Its content is intentionally long enough to
 distinguish a completed server response from an empty application mount point.
@@ -81,10 +82,14 @@ def document(feature, rendering, cross):
 
 
 @contextmanager
-def fixture_servers():
+def fixture_servers(extra_pages=None):
+    pages = extra_pages or {}
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path == "/frame":
+            if self.path in pages:
+                html = pages[self.path]
+            elif self.path == "/frame":
                 html = (
                     "<html><body><p>Frame balance 42</p><a href='/report'>Frame report</a>"
                     + SECRETS
