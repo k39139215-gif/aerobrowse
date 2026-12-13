@@ -1,3 +1,11 @@
+## Unreleased first-response readiness and token accounting
+
+- Allow a shared 400 ms grace period for pending same-origin frames and
+  scripted empty or busy regions on initial browser navigation in both runtimes.
+- Count the final direct fetch envelope once and cache successful tokenizer
+  version lookups. [Measurements and losses](evidence/navigation/RESULTS.md)
+  include the delayed pages and the held-out sponsor exclusion.
+
 ## Unreleased black-box comparison
 
 - Publish the [21-page comparison](evidence/head-to-head/RESULTS.md) with all

@@ -1,5 +1,13 @@
 # AeroBrowse engineering report
 
+## 13 December 2026 first-response follow-up
+
+The [repeat at a430af6](evidence/navigation/RESULTS.md) recovered 128 strings
+and 128 actions. The two delayed pages cost more time. The visible sponsor
+failed all 63 exclusions and two PSS comparisons worsened. The paired 400-button
+direct Turbo test measured 59.467 → 37.498 ms. The shortened soak does not
+renew the earlier full memory gate. Release status remains NOT_PRODUCTION_READY.
+
 ## 13 December 2026 direct navigation benchmark
 
 The [frozen comparison](evidence/head-to-head/RESULTS.md) uses first responses

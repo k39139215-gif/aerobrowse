@@ -1,0 +1,22 @@
+{
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "bb85845605598f28bca1d0db48e5152326d0f34083144bb8e0ec816437012260",
+    "source_files": 72
+  },
+  "commit": "a430af6259484ae7dd790c13a5183aa88860ebef",
+  "inputs": {
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/ground_truth.json": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/held_out.json": "0e59fc393877604b378b114ea86d740ad96b78dfa43a59cacf250300ed2418c3",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility/nextjs/.next/BUILD_ID": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be"
+  },
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "executable": "/home/kartik/aerobrowse-linux/venv/bin/python",
+  "cpus": 12,
+  "tracing": false
+}

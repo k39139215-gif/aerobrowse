@@ -1,0 +1,67 @@
+{
+  "mode": "workload",
+  "duration_seconds": 151.55522560400001,
+  "warmup_seconds": 30,
+  "requested_measured_seconds": 120,
+  "measured_seconds": 121.55522560400001,
+  "iterations": 32,
+  "workload_cycles": 32,
+  "error": null,
+  "source_unchanged": true,
+  "commit": "a430af6259484ae7dd790c13a5183aa88860ebef",
+  "source_sha256": "bb85845605598f28bca1d0db48e5152326d0f34083144bb8e0ec816437012260",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "completed_at": "2026-12-13T12:54:19.902425+00:00",
+  "allocation_tracing": false,
+  "composed": true,
+  "diagnostics_scope": "parent resources and sampled busy process-tree RSS; no allocation tracing",
+  "freeze_sha256": "88348df48dbd070ea2205b74abde714e525961d324c905afbdadaf60207f7959",
+  "violations": [
+    "shortened",
+    "missing_minutes",
+    "duration",
+    "sample_coverage"
+  ],
+  "warmed_rss_bytes": 85671936,
+  "minute_minima_bytes": [
+    85659648,
+    85676032
+  ],
+  "max_growth_percent": 0.004781028877414419,
+  "last_growth_bytes": 4096,
+  "last_growth_percent": 0.004781028877414419,
+  "slope_bytes_per_minute": 16384.0,
+  "concordance": 1.0,
+  "projected_30_minute_growth_percent": 0.5737234652897304,
+  "cleanup_counts": {
+    "threads": [
+      3
+    ],
+    "processes": [
+      0
+    ],
+    "fds": [
+      10
+    ],
+    "active_sessions": [
+      0
+    ]
+  },
+  "cleanup_samples": 25,
+  "historical_monotonic_windows": [],
+  "sample_count": 16,
+  "busy_cycles": 32,
+  "tree_racing_reads": 0,
+  "tree_rss_min_bytes": 1293594624,
+  "tree_rss_median_bytes": 1297367040.0,
+  "tree_rss_max_bytes": 1303265280,
+  "tree_rss_early_median_bytes": 1297485824,
+  "tree_rss_late_median_bytes": 1296699392,
+  "pss_coverage": true,
+  "pss_valid_cycles": 32,
+  "pss_median_bytes": 636134400.0,
+  "pss_max_bytes": 642989056,
+  "success": false,
+  "thirty_minute_gate_eligible": false
+}
