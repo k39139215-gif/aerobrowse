@@ -1,0 +1,134 @@
+[
+  {
+    "id": "react",
+    "mode": "turbo",
+    "equal": true,
+    "stages": [
+      "initial"
+    ],
+    "sha256": "80a93e22cb7c3310d0b3f0a578d3bb5342f305af0fcedaaf5a2ca4973f3be161"
+  },
+  {
+    "id": "react",
+    "mode": "fidelity",
+    "equal": true,
+    "stages": [
+      "initial",
+      "ready"
+    ],
+    "sha256": "91766c4bbdf9f608bd57c5d60e5dd40b0e16ec7ea4cfc005d29181494c484cad",
+    "metrics": {
+      "success": true,
+      "expected_strings": 5,
+      "found_strings": 5,
+      "string_recall": 1.0,
+      "missing_strings": [],
+      "prohibited_strings": 1,
+      "leaked_strings": [],
+      "exclusion_precision": 1.0,
+      "expected_actions": 6,
+      "actual_actions": 6,
+      "correct_actions": 6,
+      "action_precision": 1.0,
+      "missing_actions": [],
+      "extra_actions": [],
+      "table_cells": [],
+      "table_cell_fidelity": null,
+      "action_states": [
+        {
+          "label": "Disabled action",
+          "property": "disabled",
+          "matched": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "vue",
+    "mode": "turbo",
+    "equal": true,
+    "stages": [
+      "initial"
+    ],
+    "sha256": "fb1a28248391bd749cf42b8cfffa6a1498cc2e6de3094dc48df77429bc88b2d0"
+  },
+  {
+    "id": "vue",
+    "mode": "fidelity",
+    "equal": true,
+    "stages": [
+      "initial",
+      "ready"
+    ],
+    "sha256": "057fc6b4dcaaa18e8ed9b02844a4c20c2def7022e4c770088c4bb2979ee72953",
+    "metrics": {
+      "success": true,
+      "expected_strings": 5,
+      "found_strings": 5,
+      "string_recall": 1.0,
+      "missing_strings": [],
+      "prohibited_strings": 1,
+      "leaked_strings": [],
+      "exclusion_precision": 1.0,
+      "expected_actions": 6,
+      "actual_actions": 6,
+      "correct_actions": 6,
+      "action_precision": 1.0,
+      "missing_actions": [],
+      "extra_actions": [],
+      "table_cells": [],
+      "table_cell_fidelity": null,
+      "action_states": [
+        {
+          "label": "Disabled action",
+          "property": "disabled",
+          "matched": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "angular",
+    "mode": "turbo",
+    "equal": true,
+    "stages": [
+      "initial"
+    ],
+    "sha256": "bb0cb9c7e3a1f9a3d88245747f3a0caa349361cb922c0d2296faa73e8cbaeddc"
+  },
+  {
+    "id": "angular",
+    "mode": "fidelity",
+    "equal": true,
+    "stages": [
+      "initial",
+      "ready"
+    ],
+    "sha256": "d1c6b16dbc102d7cca073c08a651d3508e08f0197ba0d892892860befe507f44",
+    "metrics": {
+      "success": true,
+      "expected_strings": 5,
+      "found_strings": 5,
+      "string_recall": 1.0,
+      "missing_strings": [],
+      "prohibited_strings": 1,
+      "leaked_strings": [],
+      "exclusion_precision": 1.0,
+      "expected_actions": 6,
+      "actual_actions": 6,
+      "correct_actions": 6,
+      "action_precision": 1.0,
+      "missing_actions": [],
+      "extra_actions": [],
+      "table_cells": [],
+      "table_cell_fidelity": null,
+      "action_states": [
+        {
+          "label": "Disabled action",
+          "property": "disabled",
+          "matched": true
+        }
+      ]
+    }
+  }
+]

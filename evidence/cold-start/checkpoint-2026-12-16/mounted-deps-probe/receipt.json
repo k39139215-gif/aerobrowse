@@ -1,0 +1,122 @@
+{
+  "elapsed": 30.154727707000003,
+  "ready": false,
+  "poll": null,
+  "samples": [
+    {
+      "at": 0.0044520480000009854,
+      "status": "running",
+      "cpu": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        5,
+        0,
+        16384,
+        0,
+        1692,
+        0
+      ],
+      "children": [],
+      "wait": "0"
+    },
+    {
+      "at": 1.0216588640000008,
+      "status": "disk-sleep",
+      "cpu": [
+        0.05,
+        0.19,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        42,
+        1,
+        95491230,
+        0,
+        67600,
+        1
+      ],
+      "children": [],
+      "wait": "p9_client_rpc"
+    },
+    {
+      "at": 5.0427682879999995,
+      "status": "disk-sleep",
+      "cpu": [
+        0.12,
+        0.43,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        116,
+        2,
+        95786136,
+        0,
+        358411,
+        9
+      ],
+      "children": [],
+      "wait": "p9_client_rpc"
+    },
+    {
+      "at": 15.085297021999999,
+      "status": "disk-sleep",
+      "cpu": [
+        0.4,
+        0.99,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        312,
+        2,
+        96392943,
+        0,
+        984446,
+        9
+      ],
+      "children": [],
+      "wait": "p9_client_rpc"
+    },
+    {
+      "at": 30.05304284,
+      "status": "disk-sleep",
+      "cpu": [
+        0.59,
+        1.65,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        516,
+        2,
+        96937277,
+        0,
+        1528780,
+        9
+      ],
+      "children": [],
+      "wait": "0"
+    }
+  ],
+  "command": [
+    "node",
+    "/var/tmp/aero-p3-w3OoWi1x/after/tests/compatibility/node_modules/next/dist/bin/next",
+    "start",
+    "/var/tmp/aero-p3-w3OoWi1x/after/tests/compatibility/nextjs",
+    "-p",
+    "44217",
+    "-H",
+    "127.0.0.1"
+  ]
+}

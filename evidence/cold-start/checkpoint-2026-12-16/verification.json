@@ -1,0 +1,121 @@
+{
+  "verified_commit": "2d24b851e994716a4f0e9f9d5a287c9b50f180b1",
+  "baseline_commit": "ebf35b757c43afd9debb46bd428ce7a58cf4d4c0",
+  "gate_exit": 0,
+  "python": {
+    "tests": 701,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 7,
+    "passed": 694,
+    "seconds": 1110.217
+  },
+  "independent_equivalence": {
+    "static": 21,
+    "browser": 18,
+    "process_results": 78,
+    "snapshots": 118
+  },
+  "pruner_vector_cases": 38,
+  "skips": [
+    {
+      "name": "tests.runtime.test_resource_limits.test_windows_kernel_rejects_excess_memory",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Windows Job Object hard memory denial"
+      }
+    },
+    {
+      "name": "tests.runtime.test_resource_limits.test_windows_kernel_denies_excess_child_process",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Windows Job Object active-process hard cap"
+      }
+    },
+    {
+      "name": "tests.runtime.test_windows_platform.test_job_close_terminates_worker_and_descendants[False]",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Windows platform"
+      }
+    },
+    {
+      "name": "tests.runtime.test_windows_platform.test_job_close_terminates_worker_and_descendants[True]",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Windows platform"
+      }
+    },
+    {
+      "name": "tests.runtime.test_windows_platform.test_windows_fidelity_rejects_before_starting_playwright",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Windows platform"
+      }
+    },
+    {
+      "name": "tests.test_mcp_runtime_comparison.test_mcp_runtime_comparison",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "set AEROBROWSE_COMPARISON_OUTPUT for the opt-in comparison"
+      }
+    },
+    {
+      "name": "tests.test_security.test_browser_refuses_unisolated_host_network",
+      "reason": {
+        "type": "pytest.skip",
+        "message": "Linux namespace launch is covered by integration job"
+      }
+    }
+  ],
+  "sources": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "b0520498d1dfa1eaaf09d70ff9d9f1880d572ff589779e5dbbf2ca6f94078e7a",
+    "source_files": 73
+  },
+  "receipt_sha256": {
+    "equivalence/comparisons.json": "9e638475cbb3ea34f6ca70752f179c204d8a088cef5ac3fa18df1cd6f00431a4",
+    "equivalence/raw.jsonl.gz": "f6852717427821ef04bc38efa6d18ed667e4902929cec28e198ccec02f9a9a0a",
+    "equivalence/source.json": "ceab7c83bc72843034ba5cb9d0dbd948149106e9da195a3b0136ae582cebea38",
+    "equivalence/stderr.json.gz": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368",
+    "equivalence-final/comparisons.json": "92445fd65790c11a9d6b620b5fbdb76e0d61c00fbf1576c5e0da0fe293f80c31",
+    "equivalence-final/raw.jsonl.gz": "e538e11773f5da8589430cabc92e339061a6e9d263b1aa204d65e1be383d78a1",
+    "equivalence-final/source.json": "ceab7c83bc72843034ba5cb9d0dbd948149106e9da195a3b0136ae582cebea38",
+    "equivalence-final/stderr.json.gz": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368",
+    "equivalence-final/summary.json": "e08c2425ea55996b2ce4e254ef34ee122ffc80a2c2224856518ec9c158b0fec4",
+    "equivalence-final.log": "9a86daaaa8e5f625ae53f33cdc919e1f66e179d37637d0624cc0fada88b4ff9d",
+    "equivalence-green.txt": "79c6fcdea4341890f7bea4d591ad8c23b64d7c1960aaba80c1d1efc3bd75002d",
+    "equivalence-red.txt": "8ff96fb516bcbe50a83eb21319f12d891c3f728910abfcfcd48f14a014471260",
+    "equivalence-static-action-red.txt": "f6f0328378910f787b69a960ece9b8a538766e1f2a622241e095980ac0d432b6",
+    "equivalence.log": "7934d1d6f6d652aa121c0074919b5f9cd5c245a636bce3cdfbfae65aacff2977",
+    "extract.log": "8f43c1b6942448cc44e8128a30bb0230e2c97980849da8f2ea02704df58d72f6",
+    "focused.log": "8615aa949dd37c259f664598185d9b8e7133c8daf4feab9a590082d25ce003c4",
+    "focused.xml": "3ed4d0bfb34e592fd1dd537ed7b50c96346cb0f4736d82195277185b28abf73c",
+    "gate/python/python.txt": "7761e2410cca766ce814aed939e50c9d7bcf1233fb6bc88c91441cc5bebc8d7e",
+    "gate/python/python.xml": "8655ce5d4b1b43aff19e92ad33b733ebeb5c99d15d628dc205b2b21b5691dc32",
+    "gate/rust/rust.txt": "1bf2c7f6597fe345f9814d7c1aad9b062cd10c3c7845101dd33f693b3b2a6aef",
+    "gate/source-after.json": "0219e9bbd9976d4c6435e7b6075dc1ff123fbbdc47795bf6e34deebbaddc62cc",
+    "gate/source-before.json": "0219e9bbd9976d4c6435e7b6075dc1ff123fbbdc47795bf6e34deebbaddc62cc",
+    "gate/static/static.txt": "a93e0fabbde47aac904d22607fae81f37f486df1dfa07cfbb68cfe86ec0ec557",
+    "gate-driver.log": "3a56d30373c0e6752f0a6a63575e3fb23ea9885185efdb1e534b516e5a6d3599",
+    "gate-driver.sh": "a066cdcbcb502a305a0930e4771cdcdf2f5dac475f94bf8cf5564144b3505c08",
+    "input-verification-final.log": "760bf70677dbad4c5edc0b4cade34e3d43cab89c10920a115e07ba303024a6a5",
+    "input-verification.json": "2c19bf53d43c02aee12b5103a8b93a41859ed4a91612f446739f54325dc1cef9",
+    "input-verification.log": "ec5ab7b6f06eb25dfd59469217e2ec8345790c8e4bf22f485f8743d2d3f0764f",
+    "linux-deps-probe/receipt.json": "a74cf444b524e10f6809e8c1cd7e2ea5fcc5ad1868f317347bf42e3c3162a672",
+    "linux-deps-probe/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "linux-deps-probe/stdout.txt": "4eef1732f5a016adc13186366fe0e49f31277023ad538965626df44ce10bc447",
+    "linux-probe.log": "4812d134c8e85849b03e2e39d8cbbd09a80f4a40355d4b008c0e7fb74ed9183e",
+    "mounted-deps-probe/receipt.json": "cca9f6e39ebf98e8cce36c1fe6021bc0b5616a902c467db965cfbcaa94481428",
+    "mounted-deps-probe/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mounted-deps-probe/stdout.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mounted-probe.log": "de1be9da75448531a30c86235bb785da4adc3bf34940cb85e88d48d364b76137",
+    "next-startup-probe.py": "41973a074f848ec510112dd64cd495ab969122908a1787a6338c876450780b42",
+    "nextjs.log": "bad3f0ff14eff10805995e4d2b5db0e9bc3eef69d94158113e82b3b85369060b",
+    "nextjs.xml": "4916322a25765dd7ddb6aa96509895fe4508eb1ee1b539644bf79db51e8f7052",
+    "regenerated/leak-200.json": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de",
+    "regenerated/namespace-processes.json": "8c10e367e48484499095fc8eb23d2a12f165187532397d3995341f6d9d2a002e",
+    "regenerated/private-tmpfs.json": "5d156b7714ee38afaf23688cec97edcf62c53c0a69804299dc1a5f816e7efbe9"
+  }
+}

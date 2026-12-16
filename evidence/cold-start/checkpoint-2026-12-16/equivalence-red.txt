@@ -1,0 +1,95 @@
+FFFFF.                                                                   [100%]
+=================================== FAILURES ===================================
+__________________ test_raw_token_audit_accepts_exact_counts ___________________
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+
+    def test_raw_token_audit_accepts_exact_counts(harness, encoder, page):
+>       harness.audit_page(page, encoder)
+        ^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'cold_equivalence' has no attribute 'audit_page'
+
+tests/test_cold_equivalence.py:61: AttributeError
+________ test_raw_token_audit_rejects_forged_serialized_metrics[tokens] ________
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+field = 'tokens'
+
+    @pytest.mark.parametrize("field", ["tokens", "bytes", "reduction_pct"])
+    def test_raw_token_audit_rejects_forged_serialized_metrics(
+        harness, encoder, page, field
+    ):
+        page["serialized_output"][field] += 1
+        with pytest.raises(AssertionError):
+>           harness.audit_page(page, encoder)
+            ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'cold_equivalence' has no attribute 'audit_page'
+
+tests/test_cold_equivalence.py:70: AttributeError
+________ test_raw_token_audit_rejects_forged_serialized_metrics[bytes] _________
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+field = 'bytes'
+
+    @pytest.mark.parametrize("field", ["tokens", "bytes", "reduction_pct"])
+    def test_raw_token_audit_rejects_forged_serialized_metrics(
+        harness, encoder, page, field
+    ):
+        page["serialized_output"][field] += 1
+        with pytest.raises(AssertionError):
+>           harness.audit_page(page, encoder)
+            ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'cold_equivalence' has no attribute 'audit_page'
+
+tests/test_cold_equivalence.py:70: AttributeError
+____ test_raw_token_audit_rejects_forged_serialized_metrics[reduction_pct] _____
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+field = 'reduction_pct'
+
+    @pytest.mark.parametrize("field", ["tokens", "bytes", "reduction_pct"])
+    def test_raw_token_audit_rejects_forged_serialized_metrics(
+        harness, encoder, page, field
+    ):
+        page["serialized_output"][field] += 1
+        with pytest.raises(AssertionError):
+>           harness.audit_page(page, encoder)
+            ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'cold_equivalence' has no attribute 'audit_page'
+
+tests/test_cold_equivalence.py:70: AttributeError
+____________ test_raw_token_audit_rejects_estimated_markdown_count _____________
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+
+    def test_raw_token_audit_rejects_estimated_markdown_count(harness, encoder, page):
+        page["extracted_tokens"] += 1
+        tokens, size = harness.count(encoder, page)
+        page["serialized_output"].update(
+            tokens=tokens,
+            bytes=size,
+            reduction_pct=round((1 - tokens / 500) * 100, 2),
+        )
+        with pytest.raises(AssertionError):
+>           harness.audit_page(page, encoder)
+            ^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'cold_equivalence' has no attribute 'audit_page'
+
+tests/test_cold_equivalence.py:82: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_cold_equivalence.py::test_raw_token_audit_accepts_exact_counts
+FAILED tests/test_cold_equivalence.py::test_raw_token_audit_rejects_forged_serialized_metrics[tokens]
+FAILED tests/test_cold_equivalence.py::test_raw_token_audit_rejects_forged_serialized_metrics[bytes]
+FAILED tests/test_cold_equivalence.py::test_raw_token_audit_rejects_forged_serialized_metrics[reduction_pct]
+FAILED tests/test_cold_equivalence.py::test_raw_token_audit_rejects_estimated_markdown_count
+5 failed, 1 passed in 0.48s

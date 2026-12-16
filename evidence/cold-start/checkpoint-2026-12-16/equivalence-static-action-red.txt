@@ -1,0 +1,39 @@
+......F                                                                  [100%]
+=================================== FAILURES ===================================
+________ test_static_action_ordinals_and_null_generation_are_preserved _________
+
+harness = <module 'cold_equivalence' from '/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/evidence/cold-start/equivalence.py'>
+encoder = <Encoding 'independent-cl100k'>
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+
+    def test_static_action_ordinals_and_null_generation_are_preserved(
+        harness, encoder, page
+    ):
+        page["actions"][0].update(id="1", generation=None)
+>       normalized = harness.normalized(page, encoder)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_cold_equivalence.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = {'success': True, 'markdown': '# Inventory\nBalance 42', 'session_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'tab_id': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', ...}
+enc = <Encoding 'independent-cl100k'>
+
+    def normalized(page, enc):
+        # Retain all content, order, statuses, hints and original/extracted metrics.
+        data = json.loads(json.dumps(page))
+        data.pop("elapsed_ms", None)
+        for key in ("session_id", "request_id", "tab_id", "generation"):
+            if key in data:
+                data[key] = "0" * 32
+        for action in data.get("actions", []):
+            if "generation" in action:
+                action["generation"] = "0" * 32
+>               action["id"] = "0" * 32 + ":" + action["id"].rsplit(":", 1)[1]
+                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               IndexError: list index out of range
+
+evidence/cold-start/equivalence.py:103: IndexError
+=========================== short test summary info ============================
+FAILED tests/test_cold_equivalence.py::test_static_action_ordinals_and_null_generation_are_preserved
+1 failed, 6 passed in 0.34s

@@ -1,4 +1,74 @@
-# Cold-start checkpoint · December 14, 2026
+# Cold-start results · December 16, 2026
+
+**Phase 3 passed on resumption.** The same Next.js fixture became ready
+with its existing dependencies on Linux storage. The full gate and the
+explicit before/after equivalence checks passed. The earlier measurements
+still establish no end-to-end cold-fetch improvement outside the observed
+spread. No additional product change was needed during this resumption.
+
+| Resumption check | Observed result |
+| --- | --- |
+| [Full Python suite](checkpoint-2026-12-16/gate/python/python.txt) and [JUnit](checkpoint-2026-12-16/gate/python/python.xml) | 694 passed, 7 skipped, 0 failures or errors in 1,110.21 seconds. |
+| [Static gate](checkpoint-2026-12-16/gate/static/static.txt) | Ruff passed. 127 files formatted. 24 product and 11 benchmark files passed mypy. |
+| [Rust gate](checkpoint-2026-12-16/gate/rust/rust.txt) | Cargo fmt, locked all-target all-feature Clippy with warnings denied, and all 22 locked tests passed. |
+| [Equivalence](checkpoint-2026-12-16/equivalence-final/comparisons.json) | All 21 static cases and 18 browser fixtures matched the baseline at ebf35b7. 78 process results contained 118 audited snapshots. |
+| [Focused rerun](checkpoint-2026-12-16/focused.xml) | Both previously failing Next.js tests and all 7 harness regression checks passed, 9 total. |
+| Shared vectors and hidden elements | 38 Python vector cases and the Rust corpus passed. All 1,500 hidden-walk cases passed again in the full suite. |
+| [Lifecycle](checkpoint-2026-12-16/regenerated/leak-200.json) | 200/200 observations with 2 threads, 16 descriptors and zero descendants. |
+
+The seven skips remain the five Windows checks, the opt-in runtime comparison
+and the host-specific network refusal check. Hosted CI and macOS were not run.
+Earlier unrelated repository issues remain in [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).
+
+## Fixture startup investigation
+
+The [mounted-dependency probe](checkpoint-2026-12-16/mounted-deps-probe/receipt.json)
+failed to listen within 30.155 seconds and observed Node waiting in
+`p9_client_rpc`. The [Linux-dependency probe](checkpoint-2026-12-16/linux-deps-probe/receipt.json)
+listened in 1.212 seconds with the same Next.js 16.4.6 package and existing
+build. The test deadline, oracles and product remained unchanged. This supports
+mounted dependency I/O as the blocker. The two probes alone do not isolate
+every possible effect of cache state or host load.
+
+The dependency archive SHA-256 is
+`1ee2f1f67efc0f0a54ef6e248dbfd2fed51f6ee646be080d905a33b0c21fa9d7`.
+All 18,698 regular files and six symlinks verified after extraction, totaling
+381,219,198 regular-file bytes. No package was installed or upgraded. Both
+source exports used the Linux dependency directory. The earlier incomplete
+recursive copy was left separate and unused.
+
+The [input audit](checkpoint-2026-12-16/input-verification.json) checked 1,116
+tracked and added files. 1,069 matched byte for byte and 47 differed only in
+CRLF versus LF endings in the Git source export. There were no other content
+differences. The 73-file product and benchmark source digest stayed
+`b0520498d1dfa1eaaf09d70ff9d9f1880d572ff589779e5dbbf2ca6f94078e7a`
+through the full gate. Regenerated runtime receipts are archived separately.
+
+## Equality and independent token audit
+
+The [harness](equivalence.py) uses common owned origins for the baseline and
+changed exports, alternates their order by case, and preserves all content,
+actions, tables, completeness hints and original/extracted token counts. It
+normalizes elapsed time and random session, tab and generation IDs, retaining
+static action ordinals and null generations. It recomputes only the serialized
+metric after normalization. Before normalization, a separately constructed real
+tokenizer checks every raw snapshot's canonical JSON tokens, byte size, Markdown
+tokens and reduction percentages. Initial browser results, ready snapshots and
+both routing transitions matched. Ready snapshots also met the unchanged truth.
+
+The first attempt stopped on a harness normalization bug for a static action
+with a null generation. A failing regression reproduced it before correction.
+The original attempt and the final complete run are preserved in separate
+directories. The five initial missing-audit failures and the later action-ID
+regression are archived with the seven passing harness checks. These are
+harness development receipts. No product observation was discarded or replaced
+in a performance comparison.
+
+[Verification and receipt hashes](checkpoint-2026-12-16/verification.json)
+identify the completed run. Phase 3b follows with fresh cold-only measurements.
+The original head-to-head remains unchanged.
+
+## Historical stopped checkpoint from December 14, 2026
 
 **STOPPED at 00e9953.** The full Python suite failed twice during startup
 of the Next.js fixture. Neither failing test reached AeroBrowser construction.
