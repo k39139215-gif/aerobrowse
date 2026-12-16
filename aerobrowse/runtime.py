@@ -473,6 +473,7 @@ class ProcessWorker:
             if self._stopped or ready.get("state") != "READY":
                 raise AeroError("WORKER_START_FAILED", "Browser worker did not start")
             self.worker_pid = ready["pid"]
+            self._check_resource_limits()
             self.started = time.monotonic()
             self.state = WorkerState.READY
         except BaseException:
@@ -578,25 +579,38 @@ class ProcessWorker:
             return
         while not self._quota_stop.wait(0.1):
             try:
-                if group.cpu_seconds() < self.pool.limits.cpu_seconds:
-                    continue
-                self._quota_error = AeroError(
-                    "WORKER_RESOURCE_LIMIT", "Session CPU time budget exhausted"
-                )
-            except (AeroError, OSError, KeyError, ValueError):
-                self._quota_error = AeroError(
-                    "WORKER_RESOURCE_ACCOUNTING_FAILED",
-                    "Session CPU accounting unavailable",
-                )
-            try:
-                group.kill()
-            except (AeroError, OSError):
-                log.error("worker_quota_termination_failed")
-            return
+                self._check_cpu_budget()
+            except AeroError:
+                try:
+                    group.kill()
+                except (AeroError, OSError):
+                    log.error("worker_quota_termination_failed")
+                return
 
-    def _check_resource_limits(self) -> None:
+    def _check_cpu_budget(self) -> None:
         if self._quota_error is not None:
             raise self._quota_error
+        group = self.group
+        if group is None:
+            return
+        error = None
+        try:
+            if group.cpu_seconds() >= self.pool.limits.cpu_seconds:
+                error = AeroError(
+                    "WORKER_RESOURCE_LIMIT", "Session CPU time budget exhausted"
+                )
+        except (AeroError, OSError, KeyError, ValueError):
+            error = AeroError(
+                "WORKER_RESOURCE_ACCOUNTING_FAILED",
+                "Session CPU accounting unavailable",
+            )
+        if error is not None:
+            self._quota_error = self._quota_error or error
+        if self._quota_error is not None:
+            raise self._quota_error
+
+    def _check_resource_limits(self) -> None:
+        self._check_cpu_budget()
         for group in (self.group, self.pool.group):
             if isinstance(group, Cgroup):
                 try:

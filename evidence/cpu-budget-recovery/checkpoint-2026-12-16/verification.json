@@ -1,0 +1,53 @@
+{
+  "baseline_commit": "8b61d1a",
+  "gate_exit": 0,
+  "python": {
+    "tests": 706,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 7,
+    "passed": 699,
+    "seconds": 1095.661
+  },
+  "recovered_test": [
+    {
+      "classname": "tests.runtime.test_reliability_gates",
+      "name": "test_cpu_exhaustion_during_startup_returns_resource_limit",
+      "time": "0.169"
+    }
+  ],
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "210937171d89ec893a7803fed73fbaf159ee1d5d9f3cea7bcd6545448bd1e91f",
+    "source_files": 73
+  },
+  "baseline_archive_files_checked": 1189,
+  "modified_from_baseline": [
+    "aerobrowse/runtime.py",
+    "evidence/phase2/runtime/namespace-processes.json",
+    "evidence/phase2/runtime/private-tmpfs.json",
+    "evidence/pruner-reliability/leak-200.json"
+  ],
+  "newline_only": [
+    "tests/compatibility/ground_truth.json",
+    "tests/compatibility/held_out.json"
+  ],
+  "new_test": "tests/runtime/test_cpu_budget_boundaries.py",
+  "receipt_sha256": {
+    "focused.txt": "a4d2c346c462a95b7ad198fc20ba7a2b2f2b5b05818dac988ecfad56ef2ed22a",
+    "focused.xml": "ededfc7e00d3a5d7f115447b7d474fed54f7d66c1537bc8c3decfb9c837fcd03",
+    "gate/python/python.txt": "c24577757348f9c0c2a265d190dde781ba5b854dcf5306f826828a262db55278",
+    "gate/python/python.xml": "f3f7c3d9b150ec1b0f186abcac10ddbd4a398cfdeb00ee292981115d18c981e8",
+    "gate/rust/rust.txt": "4f5b2077a05f7581e9f6d672155704cf5ed15d4b1d96e265f3026d762a69b03d",
+    "gate/source-after.json": "9987dad9e7e76b57529a646938705b2c7a38cd07c798f4edbc307e5de34cacd4",
+    "gate/source-before.json": "9987dad9e7e76b57529a646938705b2c7a38cd07c798f4edbc307e5de34cacd4",
+    "gate/static/static.txt": "cc1b8675be7dab448b45f826fd368b3c8a8849b82b0fd9ff51c42a833582f81a",
+    "gate-driver.log": "12536548bef8140dd9bb258729d5466b0b4c08379a5d58f489307e1ebbf15a0e",
+    "gate-driver.sh": "26dfa5b9d3f1802a97ac3b899f1bcdb1a3229a7ff823fb2f9ff0e95c853af8d8",
+    "red.txt": "7ffb9da905c087516fe6d472470a00ad973923b5b5381f3b0f832c2131392426",
+    "regenerated/leak-200.json": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de",
+    "regenerated/namespace-processes.json": "08b488a567a2caa0871200c3746f72c4bbb8dbbdb44612382332f066c1e51b59",
+    "regenerated/private-tmpfs.json": "107f4b5756c36fb16634fcb2d2be8162fcef9955c70be2a2357ea9535b5af26b"
+  }
+}
