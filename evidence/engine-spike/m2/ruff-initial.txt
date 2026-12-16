@@ -1,0 +1,23 @@
+BLE001 Do not catch blind exception: `Exception`
+  --> experiments/engine_spike/matrix.py:54:16
+   |
+52 |                     and transition["url"].endswith(case["transition"]["url_path"])
+53 |                 )
+54 |         except Exception as exc:
+   |                ^^^^^^^^^
+55 |             result["error"] = {"type": type(exc).__name__, "message": str(exc)}
+56 |             if browser.runtime:
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> experiments/engine_spike/runtime.py:91:16
+   |
+89 |             else:
+90 |                 raise ValueError("Unsupported host operation")
+91 |         except Exception as exc:
+   |                ^^^^^^^^^
+92 |             result = {
+93 |                 "host_error": getattr(exc, "code", type(exc).__name__) + " " + str(exc)
+   |
+
+Found 2 errors.

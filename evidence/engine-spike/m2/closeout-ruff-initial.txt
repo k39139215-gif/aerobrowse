@@ -1,0 +1,27 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> evidence/engine-spike/m2/verify.py:24:5
+   |
+22 |       sys.path.insert(0, str(source))
+23 |       sys.path.insert(0, str(source / "evidence/cold-start"))
+24 | /     from benchmarks.compatibility.fixtures import cases
+25 | |     from benchmarks.compatibility.metrics import score
+26 | |     from benchmarks.provenance import source_metadata
+27 | |     from equivalence import audit_page, count, encoder
+   | |______________________________________________________^
+28 |
+29 |       folder = evidence / "m2"
+   |
+help: Organize imports
+   |
+23 |     sys.path.insert(0, str(source / "evidence/cold-start"))
+24 +     from equivalence import audit_page, count, encoder
+25 +
+26 |     from benchmarks.compatibility.fixtures import cases
+27 |     from benchmarks.compatibility.metrics import score
+28 |     from benchmarks.provenance import source_metadata
+   -     from equivalence import audit_page, count, encoder
+29 |
+   |
+
+Found 1 error.
+[*] 1 fixable with `--fix`.

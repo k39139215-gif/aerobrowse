@@ -1,0 +1,743 @@
+{
+  "cpu_count": 12,
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "node_versions": {
+    "node": "24.22.2",
+    "acorn": "8.18.0",
+    "ada": "4.0.0",
+    "amaro": "1.1.11",
+    "ares": "1.34.9",
+    "brotli": "1.2.0",
+    "cldr": "48.0",
+    "icu": "78.3",
+    "llhttp": "9.4.3",
+    "merve": "1.2.2",
+    "modules": "137",
+    "napi": "10",
+    "nbytes": "0.1.4",
+    "ncrypto": "0.0.1",
+    "nghttp2": "1.70.0",
+    "nghttp3": "",
+    "ngtcp2": "",
+    "openssl": "3.5.9",
+    "simdjson": "4.6.11",
+    "simdutf": "6.4.0",
+    "sqlite": "3.53.4",
+    "tz": "2026e",
+    "undici": "7.30.1",
+    "unicode": "17.0",
+    "uv": "1.52.1",
+    "uvwasi": "0.0.23",
+    "v8": "13.6.233.17-node.63",
+    "zlib": "1.3.2.1-motley-285e94b",
+    "zstd": "1.5.7"
+  },
+  "quickjs": "2026-06-04",
+  "runs": [
+    {
+      "round": 1,
+      "engine": "quickjs",
+      "startup_ms_including_wrapper": 89.747661,
+      "idle_tree_pss": [
+        2185216,
+        2185216,
+        2185216
+      ],
+      "samples": [
+        [
+          {
+            "pid": 988,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 884736
+          },
+          {
+            "pid": 994,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1300480
+          }
+        ],
+        [
+          {
+            "pid": 988,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 884736
+          },
+          {
+            "pid": 994,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1300480
+          }
+        ],
+        [
+          {
+            "pid": 988,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 884736
+          },
+          {
+            "pid": 994,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1300480
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.0166015625,
+        0.12744140625,
+        0.13037109375
+      ]
+    },
+    {
+      "round": 1,
+      "engine": "v8-node",
+      "startup_ms_including_wrapper": 326.89561,
+      "idle_tree_pss": [
+        44917760,
+        44917760,
+        44917760
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1002,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 891904
+          },
+          {
+            "pid": 1008,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44025856
+          }
+        ],
+        [
+          {
+            "pid": 1002,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 891904
+          },
+          {
+            "pid": 1008,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44025856
+          }
+        ],
+        [
+          {
+            "pid": 1002,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 891904
+          },
+          {
+            "pid": 1008,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44025856
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.0166015625,
+        0.12744140625,
+        0.13037109375
+      ]
+    },
+    {
+      "round": 2,
+      "engine": "v8-node",
+      "startup_ms_including_wrapper": 373.643873,
+      "idle_tree_pss": [
+        44952576,
+        44952576,
+        44952576
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1022,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 866304
+          },
+          {
+            "pid": 1028,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44086272
+          }
+        ],
+        [
+          {
+            "pid": 1022,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 866304
+          },
+          {
+            "pid": 1028,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44086272
+          }
+        ],
+        [
+          {
+            "pid": 1022,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 866304
+          },
+          {
+            "pid": 1028,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44086272
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.0166015625,
+        0.12744140625,
+        0.13037109375
+      ]
+    },
+    {
+      "round": 2,
+      "engine": "quickjs",
+      "startup_ms_including_wrapper": 87.919318,
+      "idle_tree_pss": [
+        2177024,
+        2177024,
+        2177024
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1042,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 887808
+          },
+          {
+            "pid": 1048,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1289216
+          }
+        ],
+        [
+          {
+            "pid": 1042,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 887808
+          },
+          {
+            "pid": 1048,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1289216
+          }
+        ],
+        [
+          {
+            "pid": 1042,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 887808
+          },
+          {
+            "pid": 1048,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1289216
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.0166015625,
+        0.12744140625,
+        0.13037109375
+      ]
+    },
+    {
+      "round": 3,
+      "engine": "quickjs",
+      "startup_ms_including_wrapper": 69.566468,
+      "idle_tree_pss": [
+        2169856,
+        2169856,
+        2169856
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1056,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 871424
+          },
+          {
+            "pid": 1062,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1298432
+          }
+        ],
+        [
+          {
+            "pid": 1056,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 871424
+          },
+          {
+            "pid": 1062,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1298432
+          }
+        ],
+        [
+          {
+            "pid": 1056,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 871424
+          },
+          {
+            "pid": 1062,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1298432
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    },
+    {
+      "round": 3,
+      "engine": "v8-node",
+      "startup_ms_including_wrapper": 106.195143,
+      "idle_tree_pss": [
+        44956672,
+        44979200,
+        44979200
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1070,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 885760
+          },
+          {
+            "pid": 1076,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44070912
+          }
+        ],
+        [
+          {
+            "pid": 1070,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 897024
+          },
+          {
+            "pid": 1076,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44082176
+          }
+        ],
+        [
+          {
+            "pid": 1070,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 897024
+          },
+          {
+            "pid": 1076,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44082176
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    },
+    {
+      "round": 4,
+      "engine": "v8-node",
+      "startup_ms_including_wrapper": 118.370927,
+      "idle_tree_pss": [
+        44984320,
+        44984320,
+        44984320
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1090,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 914432
+          },
+          {
+            "pid": 1096,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44069888
+          }
+        ],
+        [
+          {
+            "pid": 1090,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 914432
+          },
+          {
+            "pid": 1096,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44069888
+          }
+        ],
+        [
+          {
+            "pid": 1090,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 914432
+          },
+          {
+            "pid": 1096,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44069888
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    },
+    {
+      "round": 4,
+      "engine": "quickjs",
+      "startup_ms_including_wrapper": 75.111984,
+      "idle_tree_pss": [
+        2212864,
+        2212864,
+        2212864
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1110,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 883712
+          },
+          {
+            "pid": 1116,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1329152
+          }
+        ],
+        [
+          {
+            "pid": 1110,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 883712
+          },
+          {
+            "pid": 1116,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1329152
+          }
+        ],
+        [
+          {
+            "pid": 1110,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 883712
+          },
+          {
+            "pid": 1116,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1329152
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    },
+    {
+      "round": 5,
+      "engine": "quickjs",
+      "startup_ms_including_wrapper": 64.567614,
+      "idle_tree_pss": [
+        2163712,
+        2163712,
+        2163712
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1124,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 889856
+          },
+          {
+            "pid": 1130,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1273856
+          }
+        ],
+        [
+          {
+            "pid": 1124,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 889856
+          },
+          {
+            "pid": 1130,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1273856
+          }
+        ],
+        [
+          {
+            "pid": 1124,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 889856
+          },
+          {
+            "pid": 1130,
+            "name": "quickjs-probe",
+            "exe": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+            "pss": 1273856
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    },
+    {
+      "round": 5,
+      "engine": "v8-node",
+      "startup_ms_including_wrapper": 118.601265,
+      "idle_tree_pss": [
+        44990464,
+        44990464,
+        44990464
+      ],
+      "samples": [
+        [
+          {
+            "pid": 1138,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 906240
+          },
+          {
+            "pid": 1144,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44084224
+          }
+        ],
+        [
+          {
+            "pid": 1138,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 906240
+          },
+          {
+            "pid": 1144,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44084224
+          }
+        ],
+        [
+          {
+            "pid": 1138,
+            "name": "bash",
+            "exe": "/usr/bin/bash",
+            "pss": 906240
+          },
+          {
+            "pid": 1144,
+            "name": "MainThread",
+            "exe": "/usr/bin/node",
+            "pss": 44084224
+          }
+        ]
+      ],
+      "exit": 0,
+      "verified_arithmetic": 42,
+      "load": [
+        0.01513671875,
+        0.125,
+        0.12939453125
+      ]
+    }
+  ],
+  "errors": 0,
+  "binaries": {
+    "quickjs": [
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+        "bytes": 254864,
+        "sha256": "c0b20d6e1ced12abfe0b1ef2b5b68017950beaaea3df69eb6949d73e0ecf7b40"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "bytes": 2190608,
+        "sha256": "9941dc28e68bc5fd788d9cd024c69e68c791d63799e7538a97b6040dd9f50fb6"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+        "bytes": 1198376,
+        "sha256": "37b9e6c977b2a0b02a110d93eb8f01b643c9848653f18bd51682c5279ac88f54"
+      },
+      {
+        "path": "/var/tmp/aero-engine-spike-20261216/quickjs-probe",
+        "bytes": 1052152,
+        "sha256": "3793c476dfaa20652b7341327af48b306b8373f0c8231f5e246c0cd3bb14bfd8"
+      }
+    ],
+    "v8-node": [
+      {
+        "path": "/usr/bin/node",
+        "bytes": 126881248,
+        "sha256": "904a6d3484241d466989f9df9ba3aab822b1496191bdb28230eb491a55c32a52"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+        "bytes": 254864,
+        "sha256": "c0b20d6e1ced12abfe0b1ef2b5b68017950beaaea3df69eb6949d73e0ecf7b40"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "bytes": 2190608,
+        "sha256": "9941dc28e68bc5fd788d9cd024c69e68c791d63799e7538a97b6040dd9f50fb6"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libdl.so.2",
+        "bytes": 14408,
+        "sha256": "403a5f4b5fb7468b8e59dcfaa290d3bccf89722b482c5a0e1802f62fca0a7a15"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+        "bytes": 187120,
+        "sha256": "9d339ecb409578d6a5d587e6c537a8f9589b8a13fefba30d167433a4b5758bee"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+        "bytes": 1198376,
+        "sha256": "37b9e6c977b2a0b02a110d93eb8f01b643c9848653f18bd51682c5279ac88f54"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libpthread.so.0",
+        "bytes": 14408,
+        "sha256": "e059c2f9742c5de70a7f813501069ea85bab210b365f8b37fc5c205fc1c097e9"
+      },
+      {
+        "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.35",
+        "bytes": 2735712,
+        "sha256": "5bb0d21308f123b6ad46c6f35b42cedfcb8d6d439a53aa3dae04d880aaffdde3"
+      }
+    ]
+  },
+  "summaries": {
+    "quickjs": {
+      "startup_ms": {
+        "median": 75.111984,
+        "minimum": 64.567614,
+        "maximum": 89.747661
+      },
+      "idle_tree_pss_bytes": {
+        "median": 2177024,
+        "minimum": 2163712,
+        "maximum": 2212864
+      },
+      "executable_and_linked_bytes": 4696000
+    },
+    "v8-node": {
+      "startup_ms": {
+        "median": 118.601265,
+        "minimum": 106.195143,
+        "maximum": 373.643873
+      },
+      "idle_tree_pss_bytes": {
+        "median": 44979200,
+        "minimum": 44917760,
+        "maximum": 44990464
+      },
+      "executable_and_linked_bytes": 133476744
+    }
+  }
+}

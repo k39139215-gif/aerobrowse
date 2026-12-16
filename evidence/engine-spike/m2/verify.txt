@@ -1,0 +1,212 @@
+{
+  "offline_replay_passed": true,
+  "acceptance_verdict": "NO-GO",
+  "cases": 11,
+  "passed": 8,
+  "failed": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "accepted_initial_totals": {
+    "passed": 8,
+    "found_strings": 42,
+    "correct_actions": 18,
+    "table_cells": 24,
+    "action_states": 4
+  },
+  "routing_transitions_verified": 2,
+  "accepted_output_token_audits": 10,
+  "rejected_output_count_checks": 3,
+  "hidden_assertions_on_accepted_outputs": 60,
+  "hidden_assertions_on_all_observed_outputs": 63,
+  "hidden_leaks": 0,
+  "archived_receipt_hashes": 17,
+  "frozen_input_hashes": {
+    "tests/compatibility/ground_truth.json": "b92617cec0b007dfd74be3410ac19e71054ea160f5857eb0cef0b7bb75999202",
+    "benchmarks/compatibility/fixtures.py": "c0509636e6c8dca00985e6c2afa609132065e1be84735d7bf086e9a109ed5ef9",
+    "benchmarks/compatibility/metrics.py": "20cd3a9f8f6f7effce6d867d86b3ebc64323ab00a65d5c5f577806b4d3b7b5be",
+    "tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67"
+  },
+  "framework_builds_match_prior_export": true,
+  "experiment_source_files_verified": 11,
+  "candidate_runs_replayed": 10,
+  "cases_replayed": [
+    {
+      "fixture": "react",
+      "passed": false,
+      "page_success_flag": false,
+      "strings": [
+        0,
+        5
+      ],
+      "actions": [
+        0,
+        6
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "vue",
+      "passed": false,
+      "page_success_flag": false,
+      "strings": [
+        0,
+        5
+      ],
+      "actions": [
+        0,
+        6
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "angular",
+      "passed": false,
+      "page_success_flag": true,
+      "strings": [
+        0,
+        5
+      ],
+      "actions": [
+        0,
+        6
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "forms-ssr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        7,
+        7
+      ],
+      "actions": [
+        7,
+        7
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "forms-csr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        7,
+        7
+      ],
+      "actions": [
+        7,
+        7
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "lazy-ssr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        2,
+        2
+      ],
+      "actions": [
+        1,
+        1
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "lazy-csr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        2,
+        2
+      ],
+      "actions": [
+        1,
+        1
+      ],
+      "table_cells": 0,
+      "transition_passed": null
+    },
+    {
+      "fixture": "routing-ssr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        2,
+        2
+      ],
+      "actions": [
+        1,
+        1
+      ],
+      "table_cells": 0,
+      "transition_passed": true
+    },
+    {
+      "fixture": "routing-csr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        2,
+        2
+      ],
+      "actions": [
+        1,
+        1
+      ],
+      "table_cells": 0,
+      "transition_passed": true
+    },
+    {
+      "fixture": "tables-ssr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        10,
+        10
+      ],
+      "actions": [
+        0,
+        0
+      ],
+      "table_cells": 12,
+      "transition_passed": null
+    },
+    {
+      "fixture": "tables-csr",
+      "passed": true,
+      "page_success_flag": true,
+      "strings": [
+        10,
+        10
+      ],
+      "actions": [
+        0,
+        0
+      ],
+      "table_cells": 12,
+      "transition_passed": null
+    }
+  ],
+  "limitations": [
+    "No engine or fixture workload was rerun during replay.",
+    "Original source HTML is absent from M2 raw rows, so original-token counts cannot be independently recounted.",
+    "Failed pages have verified serialized and Markdown counts without being accepted as compatible.",
+    "Absent properties include optional reads, framework private fields and facade dispatch reads.",
+    "First errors can mask later API requirements and direct unproxied global reads may not be logged.",
+    "The Angular page success flag is true despite a console error and zero required content.",
+    "Post-run cleanup is a single observation, not the registered 200-cycle lifecycle test."
+  ]
+}

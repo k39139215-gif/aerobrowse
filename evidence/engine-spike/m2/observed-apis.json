@@ -1,0 +1,214 @@
+[
+  {
+    "fixture": "react",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "window.addEventListener": 1,
+          "div.oninput": 1,
+          "div._reactListeningzrc7n4kh93r": 1,
+          "document._reactListeningzrc7n4kh93r": 1,
+          "window.event": 1,
+          "input.__reactEvents$fad234qnfqb": 2,
+          "input._valueTracker": 2,
+          "input.type": 2,
+          "select.__reactEvents$fad234qnfqb": 2,
+          "select.options": 2,
+          "document.activeElement": 1,
+          "window.HTMLIFrameElement": 1,
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": [
+          {
+            "kind": "script_exception",
+            "script": "http://127.0.0.1:35885/app.js",
+            "message": "TypeError: invalid 'instanceof' right operand     at getActiveElementDeep (http://127.0.0.1:35885/app.js:2780:78)\n    at commitBeforeMutationEffects (http://127.0.0.1:35885/app.js:8037:37)\n    at commitRoot (http://127.0.0.1:35885/app.js:10418:40)\n    at completeRoot (http://127.0.0.1:35885/app.js:10379:21)\n    at completeRootWhenReady (http://127.0.0.1:35885/app.js:9956:21)\n    at performWorkOnRoot (http://127.0.0.1:35885/app.js:9887:36)\n    at performWorkOnRootViaSchedulerTask (http://127.0.0.1:35885/app.js:10846:26)\n    at performWorkUntilDeadline (http://127.0.0.1:35885/app.js:607:58)\n    at __tick (owned-dom-facade:183:113)\n    at <eval> (owned-script:1:22)\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "fixture": "vue",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "window.trustedTypes": 1,
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [
+          "SVGElement"
+        ],
+        "other_diagnostics": [
+          {
+            "kind": "script_exception",
+            "script": "http://127.0.0.1:37389/app.js",
+            "message": "ReferenceError: 'SVGElement' is not defined     at resolveRootNamespace (http://127.0.0.1:37389/app.js:13164:30)\n    at <anonymous> (http://127.0.0.1:37389/app.js:13139:65)\n    at <anonymous> (http://127.0.0.1:37389/app.js:18844:677)\n    at <eval> (http://127.0.0.1:37389/app.js:18845:3)\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "fixture": "angular",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "window.process": 2,
+          "window.MutationObserver": 1,
+          "window.WebKitMutationObserver": 1,
+          "window.IntersectionObserver": 1,
+          "window.FileReader": 1,
+          "navigator.geolocation": 1,
+          "html.getAnimations": 1,
+          "window.addEventListener": 1,
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [
+          "performance"
+        ],
+        "other_diagnostics": [
+          {
+            "kind": "console_error",
+            "message": "ReferenceError: 'performance' is not defined"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "fixture": "forms-ssr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "forms-csr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "lazy-ssr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "lazy-csr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "routing-ssr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      },
+      {
+        "stage": "transition",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1,
+          "a.onclick": 1,
+          "main.onclick": 1,
+          "body.onclick": 1,
+          "html.onclick": 1,
+          "document.onclick": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "routing-csr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      },
+      {
+        "stage": "transition",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1,
+          "a.onclick": 1,
+          "main.onclick": 1,
+          "div.onclick": 1,
+          "body.onclick": 1,
+          "html.onclick": 1,
+          "document.onclick": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "tables-ssr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  },
+  {
+    "fixture": "tables-csr",
+    "stages": [
+      {
+        "stage": "initial",
+        "missing_property_paths": {
+          "document.onDOMContentLoaded": 1
+        },
+        "unresolved_identifiers_from_exceptions": [],
+        "other_diagnostics": []
+      }
+    ]
+  }
+]

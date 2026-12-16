@@ -17,7 +17,9 @@
 | Verification follow-up · Python allocations | 0a9ddba | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
 | Verification follow-up · Hosted CI and macOS | 0a9ddba | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
 | 5 · Registration | 974416b | DONE | [Design](engine-spike/DESIGN.md) and [criteria](engine-spike/PROTOCOL.md) committed before engine runs. |
-| 5 · M1 arena DOM | current milestone | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. M2 has not passed its gate. |
+| 5 · M1 arena DOM | feb2ec2 | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. |
+| 5 · M2 embedded engine | this milestone | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
+| 5 · M3 and M4 | — | NOT STARTED | The registered M2 compatibility stop rule applies. Page peak PSS, cold navigation and 200 lifecycle cycles remain unmeasured. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
@@ -48,7 +50,7 @@ known Python root and 498.208008 MiB across 14 unknown descendants. The
 per-process table retains every PID, birth identity and reading without
 inventing role assignments. Candidate reductions include their security
 effects for a later decision. All 27 original comparison files and 14
-recovery receipts verified. Phase 5 was not started.
+recovery receipts verified. Phase 5 had not started at the Phase 4 checkpoint.
 
 The subsequent verification follow-up closes the six Windows checks and
 opt-in MCP comparison in separate runs. CPU-overhead differences remain
@@ -60,3 +62,12 @@ Hosted validation of the local revision and macOS execution remain unavailable.
 
 The [December 16 follow-up report](FOLLOWUP-REPORT-2026-12-16.md) consolidates
 the finished measurements, validation receipts and remaining platform limits.
+
+The subsequent authorized Phase 5 spike reached its registered M2 stop.
+The exact eleven-case result is eight passes and three framework failures.
+The successful forms, tables, lazy and routing pairs do not establish
+framework compatibility. M3 and M4 remain unstarted. The assistant chose
+a 90-minute active implementation timebox. Registration to saved M2 summary
+spanned 32.1125 wall minutes, with active minutes not separately instrumented.
+The original gate failure and every raw row remain preserved. Product paths,
+fixtures and all earlier result files remain unchanged.

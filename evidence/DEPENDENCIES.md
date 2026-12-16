@@ -27,6 +27,14 @@ directory only. Its MIT licence is retained with the experiment evidence.
 Official archive SHA-256 is
 `b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a`.
 No runtime package or product lockfile is changed. The comparison reuses
-installed Node.js v24.22.2 and its embedded V8. Node and V8 licence metadata
-is recorded with the candidate comparison. The HTML tokenizer uses Python's
-standard library.
+installed Node.js v24.22.2 with V8 13.6.233.17-node.63. Node's MIT terms
+and its bundled third-party notices, including V8's terms, are retained in
+[Node-LICENSE](engine-spike/Node-LICENSE). This file matches the installed
+`/usr/share/doc/nodejs/LICENSE` byte for byte, with SHA-256
+`5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace`.
+The [candidate receipt](engine-spike/engine-comparison.json) records exact
+versions and every executable and resolved shared-library path, size and
+hash. The QuickJS archive came from the official Bellard release site
+recorded in [documentation.json](engine-spike/documentation.json). The
+HTML tokenizer uses Python's standard library. No product dependency or
+lockfile was changed.

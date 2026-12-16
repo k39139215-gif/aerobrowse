@@ -49,7 +49,8 @@ char *ab_jobs(void *opaque) {
     Host *host = opaque; host->deadline = now() + 2; JSContext *context;
     for (int count = 0; count < 2048; count++) {
         int status = JS_ExecutePendingJob(host->rt, &context);
-        if (status < 0) return exception(host); if (!status) return strdup("0");
+        if (status < 0) return exception(host);
+        if (!status) return strdup("0");
     }
     return strdup("ERR:Promise job limit exceeded");
 }
