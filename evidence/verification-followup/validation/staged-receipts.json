@@ -1,0 +1,5 @@
+{
+  "passed": true,
+  "staged_receipt_hashes_checked": 75,
+  "scope": "Compared each of the 75 archived receipt hashes to the exact Git index blob before the measurement milestone commit. Raw log whitespace and line endings are retained. Maintained source and documentation pass the scoped whitespace check."
+}

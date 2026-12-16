@@ -1,0 +1,400 @@
+{
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "7d39bde0a0c6f4a123b9dde5c7cbb4e705200a34c9a8134507adb2e38fe526cc",
+    "source_files": 73
+  },
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "cells": 18,
+  "verified_requests": 378,
+  "host_network_namespace": "net:[4026531833]",
+  "host_mount_namespace": "mnt:[4026532214]",
+  "errors": 0,
+  "summaries": [
+    {
+      "fixture": "forms-ssr",
+      "mode": "direct",
+      "pss_bytes": [
+        614703104,
+        618250240,
+        616338432
+      ],
+      "median_bytes": 616338432,
+      "minimum_bytes": 614703104,
+      "maximum_bytes": 618250240,
+      "processes": [
+        15,
+        15,
+        15
+      ],
+      "selected_round": 3,
+      "roles_at_selected_peak": {
+        "Python direct-engine worker": {
+          "count": 1,
+          "pss_bytes": 84957184
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 129363968
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 436224
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 108529664
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2424832
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 37213184
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 38317056
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10514432
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 160019456
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 44562432
+        }
+      }
+    },
+    {
+      "fixture": "forms-ssr",
+      "mode": "sdk",
+      "pss_bytes": [
+        670350336,
+        672962560,
+        669668352
+      ],
+      "median_bytes": 670350336,
+      "minimum_bytes": 669668352,
+      "maximum_bytes": 672962560,
+      "processes": [
+        17,
+        17,
+        17
+      ],
+      "selected_round": 1,
+      "roles_at_selected_peak": {
+        "Python SDK parent": {
+          "count": 1,
+          "pss_bytes": 62400512
+        },
+        "Python supervised worker": {
+          "count": 1,
+          "pss_bytes": 79863808
+        },
+        "Python cleanup guardian": {
+          "count": 1,
+          "pss_bytes": 11449344
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 122226688
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 437248
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 108532736
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2450432
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 37110784
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 38443008
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10291200
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 158911488
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 38233088
+        }
+      }
+    },
+    {
+      "fixture": "same-frame-ssr",
+      "mode": "direct",
+      "pss_bytes": [
+        642685952,
+        643323904,
+        638777344
+      ],
+      "median_bytes": 642685952,
+      "minimum_bytes": 638777344,
+      "maximum_bytes": 643323904,
+      "processes": [
+        15,
+        15,
+        15
+      ],
+      "selected_round": 1,
+      "roles_at_selected_peak": {
+        "Python direct-engine worker": {
+          "count": 1,
+          "pss_bytes": 84952064
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 129323008
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 429056
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 110419968
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2473984
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 36900864
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 37634048
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10261504
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 184294400
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 45997056
+        }
+      }
+    },
+    {
+      "fixture": "same-frame-ssr",
+      "mode": "sdk",
+      "pss_bytes": [
+        698006528,
+        687799296,
+        690364416
+      ],
+      "median_bytes": 690364416,
+      "minimum_bytes": 687799296,
+      "maximum_bytes": 698006528,
+      "processes": [
+        17,
+        17,
+        17
+      ],
+      "selected_round": 3,
+      "roles_at_selected_peak": {
+        "Python SDK parent": {
+          "count": 1,
+          "pss_bytes": 62364672
+        },
+        "Python supervised worker": {
+          "count": 1,
+          "pss_bytes": 79845376
+        },
+        "Python cleanup guardian": {
+          "count": 1,
+          "pss_bytes": 11458560
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 122691584
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 419840
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 108605440
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2508800
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 37236736
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 36987904
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10321920
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 177271808
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 40651776
+        }
+      }
+    },
+    {
+      "fixture": "angular",
+      "mode": "direct",
+      "pss_bytes": [
+        997799936,
+        973659136,
+        970469376
+      ],
+      "median_bytes": 973659136,
+      "minimum_bytes": 970469376,
+      "maximum_bytes": 997799936,
+      "processes": [
+        15,
+        15,
+        15
+      ],
+      "selected_round": 2,
+      "roles_at_selected_peak": {
+        "Python direct-engine worker": {
+          "count": 1,
+          "pss_bytes": 151700480
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 287681536
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 431104
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 122209280
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2453504
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 36817920
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 37657600
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10194944
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 291251200
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 33261568
+        }
+      }
+    },
+    {
+      "fixture": "angular",
+      "mode": "sdk",
+      "pss_bytes": [
+        992903168,
+        998780928,
+        985816064
+      ],
+      "median_bytes": 992903168,
+      "minimum_bytes": 985816064,
+      "maximum_bytes": 998780928,
+      "processes": [
+        17,
+        17,
+        17
+      ],
+      "selected_round": 1,
+      "roles_at_selected_peak": {
+        "Python SDK parent": {
+          "count": 1,
+          "pss_bytes": 62387200
+        },
+        "Python supervised worker": {
+          "count": 1,
+          "pss_bytes": 168655872
+        },
+        "Python cleanup guardian": {
+          "count": 1,
+          "pss_bytes": 11448320
+        },
+        "Unknown": {
+          "count": 1,
+          "pss_bytes": 241770496
+        },
+        "Bubblewrap namespace helper": {
+          "count": 2,
+          "pss_bytes": 422912
+        },
+        "Chromium browser main": {
+          "count": 1,
+          "pss_bytes": 123328512
+        },
+        "Chromium crash handler": {
+          "count": 2,
+          "pss_bytes": 2482176
+        },
+        "Chromium zygote": {
+          "count": 2,
+          "pss_bytes": 37139456
+        },
+        "Chromium utility network.mojom.NetworkService": {
+          "count": 1,
+          "pss_bytes": 38067200
+        },
+        "Chromium utility storage.mojom.StorageService": {
+          "count": 1,
+          "pss_bytes": 10279936
+        },
+        "Chromium renderer": {
+          "count": 3,
+          "pss_bytes": 263915520
+        },
+        "Chromium gpu-process": {
+          "count": 1,
+          "pss_bytes": 33005568
+        }
+      }
+    }
+  ]
+}

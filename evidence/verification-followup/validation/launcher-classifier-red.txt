@@ -1,0 +1,23 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_________ test_shell_launcher_named_chromium_is_not_the_browser_binary _________
+
+    def test_shell_launcher_named_chromium_is_not_the_browser_binary():
+        command = [
+            "/bin/sh",
+            "/tmp/aero-worker-example/aero-launch-example/chromium",
+            "--headless",
+        ]
+>       assert (
+            role(command, "chromium", 1, "sdk")
+            == "AeroBrowse launch script"
+        )
+E       AssertionError: assert 'Chromium browser main' == 'AeroBrowse launch script'
+E         
+E         - AeroBrowse launch script
+E         + Chromium browser main
+
+evidence/verification-followup/test_role_classifier.py:27: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/verification-followup/test_role_classifier.py::test_shell_launcher_named_chromium_is_not_the_browser_binary
+1 failed, 3 passed in 0.96s

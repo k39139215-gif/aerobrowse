@@ -1,0 +1,52 @@
+{
+  "observed_utc": "2026-12-16T16:13:09.437Z",
+  "local_revision": "1e0df46173553d57c777ed988ae23a9d5e52b9c1",
+  "hosted_runs": {
+    "command": [
+      "gh",
+      "api",
+      "repos/k39139215-gif/aerobrowse/actions/runs",
+      "-X",
+      "GET",
+      "-f",
+      "per_page=3",
+      "--jq",
+      ".workflow_runs | map({id,head_sha,head_branch,status,conclusion,name,html_url})"
+    ],
+    "exit": 0,
+    "stdout": "[{\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"44f3e73409d3f0c4e6e376f0c98198abd00ccc0f\",\"html_url\":\"https://github.com/k39139215-gif/aerobrowse/actions/runs/48467481487\",\"id\":48467481487,\"name\":\"CI \\u0026 Cross-Platform Release Build\",\"status\":\"completed\"},{\"conclusion\":\"success\",\"head_branch\":\"main\",\"head_sha\":\"0fe34d2052125fd8062337f1f5f201a61bb3d7da\",\"html_url\":\"https://github.com/k39139215-gif/aerobrowse/actions/runs/48467318508\",\"id\":48467318508,\"name\":\"Engineering verification\",\"status\":\"completed\"},{\"conclusion\":\"failure\",\"head_branch\":\"phase2/benchmark-auto-mode\",\"head_sha\":\"08a6d0c9178903ddd4d90580c2b357c85d6693fe\",\"html_url\":\"https://github.com/k39139215-gif/aerobrowse/actions/runs/48464555963\",\"id\":48464555963,\"name\":\"Engineering verification\",\"status\":\"completed\"}]",
+    "stderr": ""
+  },
+  "hosted_commit_lookup": {
+    "command": [
+      "gh",
+      "api",
+      "repos/k39139215-gif/aerobrowse/commits/1e0df46173553d57c777ed988ae23a9d5e52b9c1"
+    ],
+    "exit": 1,
+    "stdout": "{\"message\":\"No commit found for SHA: 1e0df46173553d57c777ed988ae23a9d5e52b9c1\",\"documentation_url\":\"https://docs.github.com/rest/commits/commits#get-a-commit\",\"status\":\"422\"}",
+    "stderr": "gh: No commit found for SHA: 1e0df46173553d57c777ed988ae23a9d5e52b9c1 (HTTP 422)"
+  },
+  "local_ssh_entry_names": [
+    "known_hosts"
+  ],
+  "local_ssh_config_present": false,
+  "wsl_kernel": {
+    "command": [
+      "wsl.exe",
+      "-d",
+      "Ubuntu",
+      "-u",
+      "root",
+      "--exec",
+      "uname",
+      "-s"
+    ],
+    "exit": 0,
+    "stdout": "Linux",
+    "stderr": ""
+  },
+  "remote_environment_variable_names": [],
+  "scope": "Read-only CLI and local configuration inspection. No push, dispatch, merge or remote login attempted. No macOS runtime or configured SSH target was established. This is not an exhaustive inventory of possible access.",
+  "hosted_limit": "Recent successful main runs use other revisions. The no-push rule leaves this continuation without a hosted checkout."
+}

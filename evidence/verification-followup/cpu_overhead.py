@@ -29,6 +29,7 @@ loopback origin for repeatable supervised SDK measurements.</p>
 
 def child(url, loops, launch_ns, profile):
     import psutil
+
     from aerobrowse.sdk import AeroBrowser
     from aerobrowse.security import NetworkPolicy
 

@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "process_role_token_and_score_audits": 378,
+  "cpu_token_and_equivalence_audits": 310,
+  "cpu_server_requests": 310,
+  "cpu_metric_summaries_recomputed": 8,
+  "junit_receipts": {
+    "windows/windows.xml": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    "mcp/comparison.xml": {
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "validation/classifier-green.xml": {
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "allocation_raw_output_audit": "unavailable; raw pages not retained"
+}

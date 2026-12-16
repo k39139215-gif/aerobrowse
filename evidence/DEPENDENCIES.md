@@ -14,3 +14,10 @@ The CPU-budget recovery reused the same Linux environment without additions.
 Phase 4 uses Python standard-library modules and existing Node.js v24.18.0
 built-in modules to replay and independently verify archived data. No new
 dependency was added.
+
+The verification follow-up reused the existing Windows Python 3.12.10 and
+Linux Python 3.14.4 environments, existing test/runtime packages and Node.js
+v24.18.0 built-in modules. Python tracemalloc, gzip, hashlib, JSON, XML and
+statistics modules provide the additional analysis. GitHub CLI performs
+read-only access inspection. No package, lockfile, native binary, licence
+obligation or pickle-loading cache was introduced.

@@ -12,7 +12,11 @@
 | 4 · Browser footprint | 5c0ebb4, ffed588 | DONE | [Existing-data report](browser-footprint/RESULTS.md), all 15 members of the median tree and 945 readings across 63 trees. Independent replay passed. Fourteen descendant roles per tree remain unknown because metadata was not archived. No flags or isolation changed. |
 | Verification follow-up · Windows | c02f2ac | DONE | [Targeted native run](verification-followup/RESULTS.md). Six passed, zero skipped in 2.29 seconds. Existing environment warnings preserved. |
 | Verification follow-up · MCP comparison | 45d318d | DONE | [Opt-in comparison](verification-followup/RESULTS.md). Twelve verified workflows, zero errors. Five measured runs and one recorded warmup per backend. |
-| Verification follow-up · CPU overhead | current milestone | DONE | [Five alternating rounds](verification-followup/RESULTS.md), 310 verified navigations and server requests. No cold, warm or helper-cost change beyond spread. Separate profile recovered after harness output-permission failure. |
+| Verification follow-up · CPU overhead | 1e0df46 | DONE | [Five alternating rounds](verification-followup/RESULTS.md), 310 verified navigations and server requests. No cold, warm or helper-cost change beyond spread. Separate profile recovered after harness output-permission failure. |
+| Verification follow-up · Current process roles | current milestone | DONE | [18 cells and full replay](verification-followup/RESULTS.md). 378 verified outputs, 1,664 complete samples and 288 identified peak members. Classification corrections preserve original data. |
+| Verification follow-up · Python allocations | current milestone | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
+| Verification follow-up · Hosted CI and macOS | current milestone | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
+| 5 · Engine feasibility spike | — | DEFERRED | User selected finishing verification and measurement gaps first. No spike or memory reduction started. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
@@ -44,3 +48,11 @@ per-process table retains every PID, birth identity and reading without
 inventing role assignments. Candidate reductions include their security
 effects for a later decision. All 27 original comparison files and 14
 recovery receipts verified. Phase 5 was not started.
+
+The subsequent verification follow-up closes the six Windows checks and
+opt-in MCP comparison in separate runs. CPU-overhead differences remain
+within spread. Fresh direct/SDK trees and a separate allocation profile are
+reported in [the follow-up](verification-followup/RESULTS.md), with
+independent hash, process-sample, scorer and exact-token replay. The new
+roles do not recover historical PID roles. No product or dependency changed.
+Hosted validation of the local revision and macOS execution remain unavailable.
