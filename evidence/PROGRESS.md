@@ -9,7 +9,7 @@
 | 3 · Cold start | b552d78 | DONE | [Gate, equivalence and timings](cold-start/RESULTS.md). Python 694 passed, 7 skipped. Ruff, format, mypy and 22 Rust tests passed. All 21 static and 18 browser outputs matched. No cold-fetch change outside spread. |
 | 3b · Linux cold comparison | 5a60899, recovery 713b011 | DONE after recovery | [Dated amendment](head-to-head/cold-2026-12-16/RESULTS.md) preserves all 252 cold requests and the original failed gate. [Separate recovery](cpu-budget-recovery/RESULTS.md) passed 699 Python tests with 7 skips and all 22 Rust tests. |
 | CPU-budget gate recovery | 713b011 | DONE | Three failing-first regressions, 13 focused passes, full gate green. Actual CPU accounting now runs at startup, dispatch and response boundaries. |
-| 4 · Browser footprint | — | PENDING | Not started after the Phase 3b gate failed. |
+| 4 · Browser footprint | 5c0ebb4, ffed588 | DONE | [Existing-data report](browser-footprint/RESULTS.md), all 15 members of the median tree and 945 readings across 63 trees. Independent replay passed. Fourteen descendant roles per tree remain unknown because metadata was not archived. No flags or isolation changed. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
@@ -29,7 +29,15 @@ startup CPU budget. Synchronous checks previously relied only on the 100 ms
 watchdog's recorded error. Three new tests reproduced the missing checks before
 the fix. The full recovery gate passed 699 Python tests, seven skips and all
 22 Rust tests, with Ruff, formatting and configured mypy checks passing.
-Phase 4 may proceed with existing-data analysis only. The benchmark used the
+Phase 4 completed the existing-data analysis after this recovery. The benchmark used the
 direct engine, so the supervised-worker fix adds no new timing claim.
 All original head-to-head files remain preserved.
 [Earlier issues](KNOWN-ISSUES.md) remain out of scope.
+
+Phase 4 reproduces the original 575.871094 MiB median peak from all 63
+15-process Fidelity trees. The selected median tree contains a 77.663086 MiB
+known Python root and 498.208008 MiB across 14 unknown descendants. The
+per-process table retains every PID, birth identity and reading without
+inventing role assignments. Candidate reductions include their security
+effects for a later decision. All 27 original comparison files and 14
+recovery receipts verified. Phase 5 was not started.
