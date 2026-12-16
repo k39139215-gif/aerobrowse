@@ -13,9 +13,9 @@
 | Verification follow-up · Windows | c02f2ac | DONE | [Targeted native run](verification-followup/RESULTS.md). Six passed, zero skipped in 2.29 seconds. Existing environment warnings preserved. |
 | Verification follow-up · MCP comparison | 45d318d | DONE | [Opt-in comparison](verification-followup/RESULTS.md). Twelve verified workflows, zero errors. Five measured runs and one recorded warmup per backend. |
 | Verification follow-up · CPU overhead | 1e0df46 | DONE | [Five alternating rounds](verification-followup/RESULTS.md), 310 verified navigations and server requests. No cold, warm or helper-cost change beyond spread. Separate profile recovered after harness output-permission failure. |
-| Verification follow-up · Current process roles | current milestone | DONE | [18 cells and full replay](verification-followup/RESULTS.md). 378 verified outputs, 1,664 complete samples and 288 identified peak members. Classification corrections preserve original data. |
-| Verification follow-up · Python allocations | current milestone | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
-| Verification follow-up · Hosted CI and macOS | current milestone | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
+| Verification follow-up · Current process roles | 0a9ddba | DONE | [18 cells and full replay](verification-followup/RESULTS.md). 378 verified outputs, 1,664 complete samples and 288 identified peak members. Classification corrections preserve original data. |
+| Verification follow-up · Python allocations | 0a9ddba | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
+| Verification follow-up · Hosted CI and macOS | 0a9ddba | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
 | 5 · Engine feasibility spike | — | DEFERRED | User selected finishing verification and measurement gaps first. No spike or memory reduction started. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
@@ -56,3 +56,6 @@ reported in [the follow-up](verification-followup/RESULTS.md), with
 independent hash, process-sample, scorer and exact-token replay. The new
 roles do not recover historical PID roles. No product or dependency changed.
 Hosted validation of the local revision and macOS execution remain unavailable.
+
+The [December 16 follow-up report](FOLLOWUP-REPORT-2026-12-16.md) consolidates
+the finished measurements, validation receipts and remaining platform limits.
