@@ -1,0 +1,200 @@
+{
+  "observed_utc": "2026-12-16T17:58:36.266712+00:00",
+  "local_revision": "d2ff603deb388b80c4c3116c3cceb95a14dcc006",
+  "scope": "Read-only diagnostics and bounded access inspection. No workloads, external writes, credential requests, push or merge.",
+  "local_ssh_entry_names": [
+    "known_hosts"
+  ],
+  "ssh_config_present": false,
+  "model_evaluation_configuration_present": {
+    "OPENAI_API_KEY": false,
+    "AEROBROWSE_EVAL_MODEL": false
+  },
+  "values_inspected_or_saved": false,
+  "remote_host_variable_names": [],
+  "diagnostic_scope": [
+    "aerobrowse",
+    "tests",
+    "benchmarks",
+    "examples"
+  ],
+  "linux_source_root": "/var/tmp/aero-verification-20261216/after",
+  "ruff_findings": 6,
+  "commands": [
+    {
+      "name": "local-head",
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "stdout_sha256": "4097c5d6aa94821530f3e2bf58f6b7092a1b43de6058b724b7ec14cc4593d2f9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "local-product-diff",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code",
+        "3e76a45",
+        "--",
+        "aerobrowse",
+        "rust_core",
+        "benchmarks",
+        "tests",
+        "scripts",
+        "pyproject.toml",
+        "uv.lock",
+        ".github"
+      ],
+      "exit": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "hosted-head",
+      "command": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/commits/d2ff603deb388b80c4c3116c3cceb95a14dcc006"
+      ],
+      "exit": 1,
+      "stdout_sha256": "5dc8d4edaf901e5ee8019c2952df948a08b61bb2ac0faf2ed603a409e65b1a5c",
+      "stderr_sha256": "c87d7391df875e5fae6929780268aceb60d06584c7a00b32751260337123ab23"
+    },
+    {
+      "name": "hosted-runs",
+      "command": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/actions/runs",
+        "-X",
+        "GET",
+        "-f",
+        "per_page=5",
+        "--jq",
+        ".workflow_runs | map({id,head_sha,status,conclusion,name,html_url})"
+      ],
+      "exit": 0,
+      "stdout_sha256": "3f01ed742b25d4e7571b82ce846dbc97143ec373e7edbec52b2626fba0105d76",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wsl-distributions",
+      "command": [
+        "wsl.exe",
+        "--list",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout_sha256": "6c20c107b48a09cc50bb3187a74f50ef35bbd7c05d3b41e9bf640ddda857f28d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "wsl-kernel",
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--exec",
+        "uname",
+        "-s"
+      ],
+      "exit": 0,
+      "stdout_sha256": "533e1007b450ba293f5e2cb35b768cf963d0a74c6943558059086eda254939c2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "linux-source",
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--cd",
+        "/var/tmp/aero-verification-20261216/after",
+        "--exec",
+        "/home/kartik/aerobrowse-linux/venv/bin/python",
+        "-c",
+        "import json,sys;from pathlib import Path;sys.path.insert(0,'.');from benchmarks.provenance import source_metadata;print(json.dumps({'source':source_metadata(),'python':sys.version}))"
+      ],
+      "exit": 0,
+      "stdout_sha256": "b012a8dcd56d26643325e36670474bb23629fcebc3058b3ee31cabca547f3ded",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "expanded-ruff",
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--cd",
+        "/var/tmp/aero-verification-20261216/after",
+        "--exec",
+        "/home/kartik/aerobrowse-linux/venv/bin/python",
+        "-m",
+        "ruff",
+        "check",
+        "--no-cache",
+        "--output-format=json",
+        "aerobrowse",
+        "tests",
+        "benchmarks",
+        "examples"
+      ],
+      "exit": 1,
+      "stdout_sha256": "c4ac973af33e4b2b2f30cf94216b52415eca48d8aa25f9e5c14a8cb7e8bee6aa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "expanded-format",
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--cd",
+        "/var/tmp/aero-verification-20261216/after",
+        "--exec",
+        "/home/kartik/aerobrowse-linux/venv/bin/python",
+        "-m",
+        "ruff",
+        "format",
+        "--check",
+        "--no-cache",
+        "aerobrowse",
+        "tests",
+        "benchmarks",
+        "examples"
+      ],
+      "exit": 1,
+      "stdout_sha256": "6a725e506da56de73d3fa264782c647e4932fbb8509dbdb120f98c773d927440",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "expanded-mypy",
+      "command": [
+        "wsl.exe",
+        "-d",
+        "Ubuntu",
+        "--cd",
+        "/var/tmp/aero-verification-20261216/after",
+        "--exec",
+        "/home/kartik/aerobrowse-linux/venv/bin/python",
+        "-m",
+        "mypy",
+        "benchmarks",
+        "--cache-dir=/tmp/aero-gap-audit-mypy-20261216",
+        "--explicit-package-bases",
+        "--follow-imports=silent",
+        "--ignore-missing-imports",
+        "--check-untyped-defs",
+        "--no-color-output",
+        "--show-error-codes"
+      ],
+      "exit": 1,
+      "stdout_sha256": "65cb25bec53b7afbdb30fd1612df1aaf140ad5f573d68a9e7f8305a5f220e434",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

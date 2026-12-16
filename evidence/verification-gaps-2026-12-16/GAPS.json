@@ -1,0 +1,461 @@
+{
+  "audited_revision": "d2ff603deb388b80c4c3116c3cceb95a14dcc006",
+  "scope": "Declared phase, acceptance and feature limits. This is not an exhaustive bug or access inventory.",
+  "items": [
+    {
+      "id": "G01",
+      "group": "Phase 5",
+      "title": "Framework compatibility and interactions",
+      "status": "FAILED",
+      "evidence": [
+        "evidence/engine-spike/m2/RESULTS.md",
+        "evidence/engine-spike/m2/summary.json"
+      ],
+      "next_action": "A separately authorized successor spike must address React, Vue and Angular, preserve all eleven oracles, and demonstrate required content, actions, states and interactions. Hidden exclusion on failed empty framework outputs remains unproven.",
+      "constraint": "The registered M2 NO-GO stop remains in force. Eight of eleven passing does not satisfy it."
+    },
+    {
+      "id": "G02",
+      "group": "Phase 5",
+      "title": "Facade error reporting and timer behavior",
+      "status": "INCOMPLETE",
+      "evidence": [
+        "experiments/engine_spike/runtime.py",
+        "experiments/engine_spike/dom.js",
+        "evidence/engine-spike/m2/RESULTS.md"
+      ],
+      "next_action": "A successor design needs a success contract that handles Angular's logged bootstrap error, and timer deadlines consistent with the registered monotonic-clock design.",
+      "constraint": "No prototype repair is authorized by this gap audit. The acceptance scorer already rejected Angular despite its page success flag."
+    },
+    {
+      "id": "G03",
+      "group": "Phase 5",
+      "title": "Complete attempted API observation",
+      "status": "PARTLY VERIFIED",
+      "evidence": [
+        "evidence/engine-spike/m2/OBSERVED-APIS.md",
+        "evidence/engine-spike/m2/observed-apis.json"
+      ],
+      "next_action": "A successor experiment needs broader observation of bare globals and caught failures, then incremental discovery after each bootstrap blocker. Separate optional probes and framework fields from required Web APIs.",
+      "constraint": "First failures mask later accesses. The saved inventory is a lower bound, so an implementation-time estimate is unsupported."
+    },
+    {
+      "id": "G04",
+      "group": "Phase 5",
+      "title": "M3 iframe and open-shadow implementation",
+      "status": "NOT STARTED",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/m2/summary.json"
+      ],
+      "next_action": "Run the registered frame and shadow work only in a successor plan that permits it after compatibility succeeds.",
+      "constraint": "Stopped by M2. Existing Chromium support cannot be attributed to this experimental engine."
+    },
+    {
+      "id": "G05",
+      "group": "Phase 5",
+      "title": "One process and page peak PSS below 100 MiB",
+      "status": "UNMEASURED",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/ENGINE-CHOICE.md"
+      ],
+      "next_action": "After the compatibility prerequisite, observe complete workload trees and page peaks with the registered method.",
+      "constraint": "M4 is blocked. The 2,177,024-byte QuickJS candidate idle median is not workload peak evidence."
+    },
+    {
+      "id": "G06",
+      "group": "Phase 5",
+      "title": "Cold navigation below 300 ms and full three-round timings",
+      "status": "UNMEASURED",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/ENGINE-CHOICE.md"
+      ],
+      "next_action": "After compatibility, collect cold and warm page observations in three rounds with exact work and spread.",
+      "constraint": "M4 is blocked. Arithmetic-host startup is not page navigation and its gap was within spread."
+    },
+    {
+      "id": "G07",
+      "group": "Phase 5",
+      "title": "Two hundred experimental engine lifecycle cycles",
+      "status": "UNMEASURED",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/m2/capture.json"
+      ],
+      "next_action": "After compatibility, retain thread, descriptor and process counts for all 200 equivalent-state cycles.",
+      "constraint": "M4 is blocked. One cleanup observation cannot satisfy this gate, and the product's separate 200-worker pass covers another runtime."
+    },
+    {
+      "id": "G08",
+      "group": "Phase 5",
+      "title": "Complete network and containment evidence",
+      "status": "PARTLY VERIFIED",
+      "evidence": [
+        "experiments/engine_spike/test_network.py",
+        "evidence/engine-spike/m2/pre-matrix-checks.txt",
+        "evidence/engine-spike/DESIGN.md"
+      ],
+      "next_action": "A successor acceptance plan needs route-specific navigation, script, fetch and redirect observations and the remaining native-engine containment review.",
+      "constraint": "Owned default-deny, positive-fetch, redirect and shared transport checks passed. The spike provides no complete native sandbox or universal traffic proof."
+    },
+    {
+      "id": "G09",
+      "group": "Measurements",
+      "title": "Renewed full-duration Python memory gate on current product",
+      "status": "UNMEASURED",
+      "evidence": [
+        "evidence/snapshot-renewal/freeze.json",
+        "evidence/snapshot-renewal/RESULTS.md",
+        "evidence/navigation/RESULTS.md",
+        "benchmarks/phase2/memory_gate.py"
+      ],
+      "next_action": "Freeze the current source and perform the existing full-duration protocol with a new external directory, retained raw observations and offline analysis.",
+      "constraint": "The historical snapshot gate used source 4c6a23c. Navigation and CPU changes came later. A 200-worker pass and a shortened probe cannot renew its 30-minute result. No new soak ran in this audit."
+    },
+    {
+      "id": "G10",
+      "group": "Measurements",
+      "title": "Full native Rust compatibility matrix",
+      "status": "UNVERIFIED",
+      "evidence": [
+        "evidence/navigation/RESULTS.md",
+        "benchmarks/compatibility/run.py",
+        "evidence/verification-followup/RESULTS.md"
+      ],
+      "next_action": "Add or adapt an observer for the existing native interfaces using all unchanged page oracles, action states, transitions, error handling and exact output counts.",
+      "constraint": "The current 21-page matrix invokes Python AeroBrowser. Focused native tests and the small MCP form comparison do not establish complete matrix parity."
+    },
+    {
+      "id": "G11",
+      "group": "Measurements",
+      "title": "Full-duration native Rust memory and lifecycle soak",
+      "status": "UNMEASURED",
+      "evidence": [
+        "evidence/memory-production/RESULTS.md",
+        "evidence/snapshot-renewal/RESULTS.md",
+        "benchmarks/phase2/memory_gate.py"
+      ],
+      "next_action": "Register a native workload and reuse the measurement and cleanup discipline with a native-capable observer.",
+      "constraint": "The retained full-duration memory gates target Python. Native focused cycles and Python soak receipts are not a native 30-minute result."
+    },
+    {
+      "id": "G12",
+      "group": "Evidence limits",
+      "title": "Allocation profile replay and provenance",
+      "status": "INCOMPLETE EVIDENCE",
+      "evidence": [
+        "evidence/verification-followup/allocations/verification.json",
+        "evidence/verification-followup/allocations/observed_allocation_profile.py"
+      ],
+      "next_action": "Collect a separately dated profile retaining each raw result and source hashes at start and end, then replay truth and token counts.",
+      "constraint": "The prior 21 outputs and source hashes at execution time were not retained. Its historical omissions cannot be backfilled. Tracemalloc covers Python allocations, not native child heaps."
+    },
+    {
+      "id": "G13",
+      "group": "Evidence limits",
+      "title": "Historical process roles and complete time series",
+      "status": "HISTORICAL EVIDENCE GAP",
+      "evidence": [
+        "evidence/browser-footprint/RESULTS.md",
+        "evidence/browser-footprint/BREAKDOWN.md",
+        "evidence/verification-followup/RESULTS.md"
+      ],
+      "next_action": "Use the later role-aware measurements for current observations and preserve the original unknown labels.",
+      "constraint": "Original 63 peaks lack descendant command lines, parent identities and roles. Only peak member lists were retained. A new run cannot identify those historical PIDs or recreate every historical sample."
+    },
+    {
+      "id": "G14",
+      "group": "Evidence limits",
+      "title": "Original HTML token recount for M2",
+      "status": "HISTORICAL EVIDENCE GAP",
+      "evidence": [
+        "evidence/engine-spike/m2/verification.json",
+        "evidence/engine-spike/m2/raw.jsonl"
+      ],
+      "next_action": "A successor run should retain the exact source bytes passed to original-token measurement.",
+      "constraint": "The stopped run retained JSON and Markdown outputs but omitted original serialized HTML. Output counts replay, while the original-token denominator does not. M2 must not be rerun merely to overwrite this gap."
+    },
+    {
+      "id": "G15",
+      "group": "Evidence limits",
+      "title": "Exact Phase 5 active implementation time",
+      "status": "HISTORICAL EVIDENCE GAP",
+      "evidence": [
+        "evidence/engine-spike/m2/capture.json",
+        "evidence/engine-spike/PROTOCOL.md"
+      ],
+      "next_action": "Instrument active work separately if a successor timebox requires that measure.",
+      "constraint": "Only the 32.1125-minute registration-to-summary wall interval is known. Exact active minutes cannot be reconstructed. The 90-minute duration was selected by the assistant."
+    },
+    {
+      "id": "G16",
+      "group": "Native parity",
+      "title": "Native MCP budgeted views, cursors and diffs",
+      "status": "NOT IMPLEMENTED",
+      "evidence": [
+        "evidence/agent-views/RESULTS.md",
+        "rust_core/src/native_tools.json",
+        "rust_core/src/native_mcp.rs"
+      ],
+      "next_action": "Implement and verify the declared Python view contract in native interfaces if native parity is chosen.",
+      "constraint": "The master plan explicitly warns against a native parity claim. Ordinary native search and snapshot tools do not supply views, budgets, cursors or diffs."
+    },
+    {
+      "id": "G17",
+      "group": "Native parity",
+      "title": "Complete native error and network parity",
+      "status": "PARTLY VERIFIED",
+      "evidence": [
+        "evidence/pruner-reliability/DIAGNOSTICS.md",
+        "evidence/memory-production/RESULTS.md",
+        "rust_core/src/native_browser.rs",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Compare public error codes and lifecycle behavior across both implementations, including DNS and redirect cases, with explicit scope and native evidence.",
+      "constraint": "Many Rust internals still return String errors. Existing focused boundary tests cover declared cases without establishing complete error or API parity."
+    },
+    {
+      "id": "G18",
+      "group": "Access and platforms",
+      "title": "Native Windows live-browser confinement",
+      "status": "NOT IMPLEMENTED",
+      "evidence": [
+        "aerobrowse/fidelity.py",
+        "rust_core/src/native_browser.rs",
+        "evidence/portable/WINDOWS-PLATFORM.md"
+      ],
+      "next_action": "Implement restricted browser launch, network and filesystem confinement, IPC, cleanup and real boundary tests before claiming support.",
+      "constraint": "Six Windows quota/refusal checks passed. Job Objects do not supply browser confinement. Both current launchers explicitly fail closed outside Linux."
+    },
+    {
+      "id": "G19",
+      "group": "Access and platforms",
+      "title": "macOS execution and live-browser confinement",
+      "status": "UNAVAILABLE / NOT IMPLEMENTED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/inspection.json",
+        "rust_core/src/native_browser.rs",
+        "evidence/portable/PLATFORM-ISOLATION-SURVEY.md"
+      ],
+      "next_action": "Establish a macOS runtime, then implement and test its confinement and launch integration.",
+      "constraint": "This bounded inspection found only Windows/WSL, no SSH config and no remote-host environment setting. It is not an exhaustive access inventory. A macOS host alone would not implement the missing browser boundary."
+    },
+    {
+      "id": "G20",
+      "group": "Access and platforms",
+      "title": "Hosted CI for the local continuation",
+      "status": "ACCESS BLOCKED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/hosted-head.stdout",
+        "evidence/verification-gaps-2026-12-16/hosted-runs.stdout"
+      ],
+      "next_action": "Make an authorized remote checkout of the intended source available before running source-matched hosted workflows.",
+      "constraint": "GitHub returned HTTP 422 for d2ff603. Existing successful main runs use other revisions. The no-push rule remains in force and no workflow was dispatched."
+    },
+    {
+      "id": "G21",
+      "group": "Access and platforms",
+      "title": "Actual model-driven six-task evaluation",
+      "status": "NOT RUN",
+      "evidence": [
+        "AGENT_EVALUATION.md",
+        "benchmarks/agent/run.py",
+        "evidence/verification-gaps-2026-12-16/inspection.json"
+      ],
+      "next_action": "Use explicitly configured credentials, an explicit model and an authorized evaluation run, retaining fixture verdicts and cleanup.",
+      "constraint": "OPENAI_API_KEY and AEROBROWSE_EVAL_MODEL are absent from the current process. Only presence booleans were inspected. Scripted workflows do not measure autonomous model success. Repository secret availability was not inspected."
+    },
+    {
+      "id": "G22",
+      "group": "Validation",
+      "title": "SonarCloud quality gate closure",
+      "status": "CURRENT STATUS UNVERIFIED",
+      "evidence": [
+        "evidence/developer/ANALYZER_TRIAGE.md",
+        "evidence/developer/sonar-quality-gate-8db91bf.json",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Obtain a source-matched analysis and review its findings, including the two historical private-tmpfs items, without suppressing security checks.",
+      "constraint": "The last retained 8db91bf report was red with 44 code-smell and two vulnerability-classified items. Those historical counts are not a current live status. Passing local tests cannot close an external analyzer gate."
+    },
+    {
+      "id": "G23",
+      "group": "Validation",
+      "title": "Expanded Ruff scope",
+      "status": "FAILED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-ruff.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Repair the six recorded findings in three example files in a dedicated quality cleanup.",
+      "constraint": "This audit observed the failures without fixing them. Scope is aerobrowse, tests, benchmarks and examples, not the complete repository. Historical 22-finding scope is not relabelled as six."
+    },
+    {
+      "id": "G24",
+      "group": "Validation",
+      "title": "Expanded formatting scope",
+      "status": "FAILED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-format.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Format the eight older benchmark and four example files in a dedicated cleanup, preserving frozen evidence copies.",
+      "constraint": "Twelve files need formatting and 134 already pass in this diagnostic scope. No formatting mutation was made."
+    },
+    {
+      "id": "G25",
+      "group": "Validation",
+      "title": "Broader benchmark typing",
+      "status": "FAILED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-mypy.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Fix seventeen errors in the five listed benchmark modules and rerun this exact expanded invocation.",
+      "constraint": "The command checked 29 source files. The saved product gate checks a narrower benchmark set. These are retained pre-existing diagnostics, not a claim that its earlier pass failed."
+    },
+    {
+      "id": "G26",
+      "group": "Broader product limits",
+      "title": "Independent security, exploit-chain and fuzz assessment",
+      "status": "UNVERIFIED",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "PHASE2_AUDIT.md",
+        "evidence/memory-production/RESULTS.md"
+      ],
+      "next_action": "Conduct the separately scoped independent security review and broader malformed-input and native-boundary assessment declared in the acceptance map.",
+      "constraint": "First-party owned boundary tests pass for their scopes. No retained result establishes external certification or exhaustive Chromium/kernel exploit resistance."
+    },
+    {
+      "id": "G27",
+      "group": "Broader product limits",
+      "title": "General-site classification and semantic recall",
+      "status": "UNMEASURED / PARTIAL",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "COMPATIBILITY.md",
+        "evidence/compatibility/MATRIX.md"
+      ],
+      "next_action": "Define and measure a broader corpus covering classification, large and malformed pages, validation/error states and long dynamic content.",
+      "constraint": "Controlled framework and feature fixtures are verified. They do not establish general-web classification or recall, or a complete malformed-HTML table-header algorithm."
+    },
+    {
+      "id": "G28",
+      "group": "Broader product limits",
+      "title": "Production capacity, fairness and long-lived sessions",
+      "status": "UNMEASURED",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "evidence/memory-production/RESULTS.md",
+        "ENGINEERING_REPORT.md"
+      ],
+      "next_action": "Specify a deployment workload and enclosing quotas, then measure multi-session saturation, fairness and long-lived behavior.",
+      "constraint": "Existing bounded concurrency and sequential cleanup runs do not prove production capacity or indefinite boundedness. No finite test can establish indefinite behavior."
+    },
+    {
+      "id": "G29",
+      "group": "Broader product limits",
+      "title": "Additional socket contexts and complete WebSocket behavior",
+      "status": "PARTIAL / NOT IMPLEMENTED",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md",
+        "evidence/portable/NATIVE-WEBSOCKET-IMPLEMENTATION.md"
+      ],
+      "next_action": "If selected for extension, preserve pinned broker-only networking while covering cross-origin, native iframe and native Worker contexts, protocol semantics, backpressure and full lifetime bounds.",
+      "constraint": "Same-origin document WebSockets are implemented. Unsupported contexts remain denied. Full close-code/reason, extension and conformance coverage and a complete five-minute soak are absent."
+    },
+    {
+      "id": "G30",
+      "group": "Broader product limits",
+      "title": "Streaming upload and complete advertised-size download",
+      "status": "PARTIAL / NOT IMPLEMENTED",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md"
+      ],
+      "next_action": "If the larger transfer claim is needed, retain an end-to-end full 1 GiB range download and implement separately bounded streaming uploads.",
+      "constraint": "The retained download proves 20 MiB end to end and the 1 GiB metadata/first-chunk boundary. It does not prove a full 1 GiB read. Streaming upload is absent."
+    },
+    {
+      "id": "G31",
+      "group": "Broader product limits",
+      "title": "Remaining browser and session feature boundaries",
+      "status": "NOT IMPLEMENTED",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Select any desired extension explicitly and preserve current bounded contracts while implementing and verifying it.",
+      "constraint": "Full profile restoration, IndexedDB/cache/password/extensions, partitioned or domain-cookie backup, authentication challenges, trusted physical input, clipboard/Tab/full contenteditable behavior, page-created popups and host-path operations remain outside implemented support. These are declared product limits, not tasks added by this audit."
+    },
+    {
+      "id": "G32",
+      "group": "Broader product limits",
+      "title": "Remote MCP service and external observability",
+      "status": "NOT ESTABLISHED",
+      "evidence": [
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "If a remotely hosted product is selected, define and verify transport authentication, tenant boundaries, deployment resource controls and external telemetry.",
+      "constraint": "The acceptance map verifies bounded local stdio MCP and local metrics. It claims no remote authenticated transport, production multi-tenant service, external metric aggregation or public telemetry endpoint. These are declared support boundaries, not new work required for local MCP."
+    }
+  ],
+  "closed_or_superseded": [
+    {
+      "title": "Next.js startup and Phase 3 output equivalence",
+      "resolution": "Existing Linux dependencies resolved the startup blocker. All 21 static and 18 browser comparisons passed.",
+      "evidence": "evidence/cold-start/RESULTS.md"
+    },
+    {
+      "title": "CPU-budget failed gate",
+      "resolution": "Recovered in 713b011 with 699 Python passes, seven recorded skips and 22 Rust passes.",
+      "evidence": "evidence/cpu-budget-recovery/RESULTS.md"
+    },
+    {
+      "title": "Seven applicable skipped checks",
+      "resolution": "Six Windows checks and the opt-in MCP comparison have separate passing follow-up receipts. The original full-run skip count stays historical.",
+      "evidence": "evidence/verification-followup/RESULTS.md"
+    },
+    {
+      "title": "CPU-check overhead and current process roles",
+      "resolution": "Overhead was measured over five alternating rounds. Current roles have 378 verified outputs and 1,664 complete samples. Historical PID identities remain a separate gap.",
+      "evidence": "evidence/verification-followup/RESULTS.md"
+    },
+    {
+      "title": "Earlier Python full-duration soak failures",
+      "resolution": "Later production and snapshot-renewal protocols passed on their frozen sources. This does not renew the newest product source.",
+      "evidence": "evidence/snapshot-renewal/RESULTS.md"
+    },
+    {
+      "title": "Agent paging, hidden walk, tokenizer and shared vectors",
+      "resolution": "Registered equivalence, real-token paging, 1,500 hidden-element comparisons and shared vectors have passing receipts.",
+      "evidence": "evidence/cold-start/RESULTS.md"
+    },
+    {
+      "title": "JS-host candidate comparison and M1",
+      "resolution": "Five alternating rounds per candidate and the M1 static checks completed. Startup superiority was not established.",
+      "evidence": "evidence/engine-spike/RESULTS.md"
+    },
+    {
+      "title": "Older claims that all sockets, workers and transfers are absent",
+      "resolution": "Later portable receipts verify bounded data/state transfer, same-origin sockets and selected worker support. Remaining contexts are G29 to G31.",
+      "evidence": "evidence/portable/FINAL-STATUS.md"
+    },
+    {
+      "title": "Original article-ad oracle failure",
+      "resolution": "The old failure remains preserved. The dated origin-specific amendment passed both cases under the visible same-origin content policy. This is not a pending instruction to hide visible same-origin sponsor text.",
+      "evidence": "evidence/ad-frames/RESULTS.md"
+    }
+  ],
+  "by_group": {
+    "Phase 5": 8,
+    "Measurements": 3,
+    "Evidence limits": 4,
+    "Native parity": 2,
+    "Access and platforms": 4,
+    "Validation": 4,
+    "Broader product limits": 7
+  }
+}
