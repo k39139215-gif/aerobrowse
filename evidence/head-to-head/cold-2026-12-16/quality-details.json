@@ -1,0 +1,2828 @@
+[
+  {
+    "id": "angular",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Angular inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:45327/angular/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Angular inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:45327/angular/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Angular inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:45327/angular/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "angular",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "angular",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "article-ad",
+    "engine": "B",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Sponsor copy"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Sponsor copy"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Sponsor copy"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "cross-frame-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Cross origin frame",
+          "Embedded content inaccessible: External report"
+        ],
+        [],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Cross origin frame",
+          "Embedded content inaccessible: External report"
+        ],
+        [],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Cross origin frame",
+          "Embedded content inaccessible: External report"
+        ],
+        [],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "cross-frame-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "cross-frame-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "cross-frame-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "cross-frame-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Embedded content inaccessible: External report"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "forms-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Contact form",
+          "Full name",
+          "Choice",
+          "Accept terms",
+          "Personal",
+          "Business",
+          "Required note"
+        ],
+        [],
+        [
+          [
+            "Full name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Accept terms",
+            ""
+          ],
+          [
+            "Personal",
+            ""
+          ],
+          [
+            "Business",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ],
+          [
+            "Send form",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Contact form",
+          "Full name",
+          "Choice",
+          "Accept terms",
+          "Personal",
+          "Business",
+          "Required note"
+        ],
+        [],
+        [
+          [
+            "Full name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Accept terms",
+            ""
+          ],
+          [
+            "Personal",
+            ""
+          ],
+          [
+            "Business",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ],
+          [
+            "Send form",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Contact form",
+          "Full name",
+          "Choice",
+          "Accept terms",
+          "Personal",
+          "Business",
+          "Required note"
+        ],
+        [],
+        [
+          [
+            "Full name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Accept terms",
+            ""
+          ],
+          [
+            "Personal",
+            ""
+          ],
+          [
+            "Business",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ],
+          [
+            "Send form",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "forms-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "forms-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "forms-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "forms-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Hydrated catalog",
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Hydrated catalog",
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Hydrated catalog",
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-ssr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Late balance 84"
+        ],
+        [],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Late balance 84"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Late report",
+            "http://127.0.0.1:34861/late-report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "lazy-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "long-report",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "long-report",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Survey draft"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "nextjs",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "nextjs",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:55529/#details"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "react",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "React inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "React inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "React inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "react",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "react",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/"
+          ]
+        ],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:41873/#details"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "routing-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Route overview",
+          "Account overview"
+        ],
+        [],
+        [
+          [
+            "Open details",
+            "http://127.0.0.1:34861/details"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Route overview",
+          "Account overview"
+        ],
+        [],
+        [
+          [
+            "Open details",
+            "http://127.0.0.1:34861/details"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Route overview",
+          "Account overview"
+        ],
+        [],
+        [
+          [
+            "Open details",
+            "http://127.0.0.1:34861/details"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "routing-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "routing-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "routing-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "routing-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Same origin frame",
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Same origin frame",
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Same origin frame",
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-ssr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Frame balance 42"
+        ],
+        [],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "same-frame-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Frame balance 42"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Frame report",
+            "http://127.0.0.1:34861/report"
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow account",
+          "Shadow balance 73",
+          "Slotted account"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow account",
+          "Shadow balance 73",
+          "Slotted account"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow account",
+          "Shadow balance 73",
+          "Slotted account"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-ssr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow balance 73"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow balance 73"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow balance 73"
+        ],
+        [],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "shadow-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Shadow balance 73"
+        ],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [
+          [
+            "Shadow report",
+            "http://127.0.0.1:34861/shadow-report"
+          ],
+          [
+            "Shadow update",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "tables-csr",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Balance sheet",
+          "Account",
+          "Balance",
+          "Debit",
+          "Credit",
+          "Cash",
+          "Bank",
+          "42",
+          "Nested",
+          "9"
+        ],
+        [],
+        [],
+        []
+      ],
+      [
+        2,
+        [
+          "Balance sheet",
+          "Account",
+          "Balance",
+          "Debit",
+          "Credit",
+          "Cash",
+          "Bank",
+          "42",
+          "Nested",
+          "9"
+        ],
+        [],
+        [],
+        []
+      ],
+      [
+        3,
+        [
+          "Balance sheet",
+          "Account",
+          "Balance",
+          "Debit",
+          "Credit",
+          "Cash",
+          "Bank",
+          "42",
+          "Nested",
+          "9"
+        ],
+        [],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "tables-csr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "tables-csr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "tables-ssr",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "tables-ssr",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "HIDDEN_SECRET",
+          "ARIA_SECRET",
+          "INERT_SECRET"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "vue",
+    "engine": "S",
+    "misses": [
+      [
+        1,
+        [
+          "Vue inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:44841/vue/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        2,
+        [
+          "Vue inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:44841/vue/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ],
+      [
+        3,
+        [
+          "Vue inventory",
+          "Important compatibility content",
+          "Name state:",
+          "choice state: a",
+          "count: 0"
+        ],
+        [],
+        [
+          [
+            "Details route",
+            "http://127.0.0.1:44841/vue/details"
+          ],
+          [
+            "Name",
+            ""
+          ],
+          [
+            "Choice",
+            ""
+          ],
+          [
+            "Increment",
+            ""
+          ],
+          [
+            "Toggle dialog",
+            ""
+          ],
+          [
+            "Disabled action",
+            ""
+          ]
+        ],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "vue",
+    "engine": "D",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ]
+    ]
+  },
+  {
+    "id": "vue",
+    "engine": "J",
+    "misses": [
+      [
+        1,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        2,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ],
+      [
+        3,
+        [],
+        [
+          "Hidden action"
+        ],
+        [],
+        []
+      ]
+    ]
+  }
+]

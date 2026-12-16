@@ -1,0 +1,20 @@
+{
+  "gate_exit": 1,
+  "python": {
+    "tests": 703,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 7,
+    "passed": 695,
+    "seconds": 1089.076
+  },
+  "failures": [
+    {
+      "name": "tests.runtime.test_reliability_gates.test_cpu_exhaustion_during_startup_returns_resource_limit",
+      "kind": "failure",
+      "message": "AssertionError: {'success': False, 'error': {'code': 'NO_ACTIVE_PAGE', 'message': 'Navigate before requesting a snapshot'}, 'markdown': '', 'actions': [], ...}\nassert 'NO_ACTIVE_PAGE' == 'WORKER_RESOURCE_LIMIT'\n  \n  - WORKER_RESOURCE_LIMIT\n  + NO_ACTIVE_PAGE",
+      "text": "@pytest.mark.browser\n    @pytest.mark.skipif(sys.platform != \"linux\", reason=\"Linux CPU budget during startup\")\n    def test_cpu_exhaustion_during_startup_returns_resource_limit():\n        async def run():\n            manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))\n            sid = await manager.create(\"owner\")\n            try:\n                result = await manager.call(\"owner\", sid, \"snapshot\")\n                assert result[\"error\"][\"code\"] == \"WORKER_RESOURCE_LIMIT\", result\n                assert manager.active_sessions == 0\n            finally:\n                await manager.close_all()\n    \n>       asyncio.run(run())\n\ntests/runtime/test_reliability_gates.py:129: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n/usr/lib/python3.14/asyncio/runners.py:204: in run\n    return runner.run(main)\n           ^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/runners.py:127: in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\n    async def run():\n        manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))\n        sid = await manager.create(\"owner\")\n        try:\n            result = await manager.call(\"owner\", sid, \"snapshot\")\n>           assert result[\"error\"][\"code\"] == \"WORKER_RESOURCE_LIMIT\", result\nE           AssertionError: {'success': False, 'error': {'code': 'NO_ACTIVE_PAGE', 'message': 'Navigate before requesting a snapshot'}, 'markdown': '', 'actions': [], ...}\nE           assert 'NO_ACTIVE_PAGE' == 'WORKER_RESOURCE_LIMIT'\nE             \nE             - WORKER_RESOURCE_LIMIT\nE             + NO_ACTIVE_PAGE\n\ntests/runtime/test_reliability_gates.py:124: AssertionError"
+    }
+  ],
+  "phase4": "not_started_after_failed_gate"
+}

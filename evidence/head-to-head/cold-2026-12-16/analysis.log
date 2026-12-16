@@ -1,0 +1,68 @@
+{
+  "cells": 252,
+  "requests": 252,
+  "successful_requests": 252,
+  "warm_requests": 0,
+  "unresolved_cleanup": 0,
+  "mode": {
+    "S": {
+      "name": "AeroBrowse Turbo",
+      "median_ms": 416.03370600000744,
+      "minimum_ms": 385.20632600000226,
+      "maximum_ms": 759.1577700000016
+    },
+    "B": {
+      "name": "AeroBrowse Fidelity",
+      "median_ms": 1828.0550619999758,
+      "minimum_ms": 1548.7045859999853,
+      "maximum_ms": 4089.1303289999996
+    },
+    "D": {
+      "name": "Obscura default",
+      "median_ms": 51.63771599998768,
+      "minimum_ms": 34.02386100003696,
+      "maximum_ms": 670.2001630000041
+    },
+    "J": {
+      "name": "Obscura networkidle0",
+      "median_ms": 552.6019870000027,
+      "minimum_ms": 536.5434789999881,
+      "maximum_ms": 1113.630236999999
+    }
+  },
+  "comparisons": {
+    "S-D": {
+      "counts": {
+        "noise": 2,
+        "loss": 19
+      },
+      "aggregate_median_gap_ms": 364.39599000001976,
+      "aggregate_median_ratio": 8.056779777016217
+    },
+    "S-J": {
+      "counts": {
+        "noise": 4,
+        "win": 17
+      },
+      "aggregate_median_gap_ms": -136.5682809999953,
+      "aggregate_median_ratio": 0.7528632103887194
+    },
+    "B-D": {
+      "counts": {
+        "noise": 1,
+        "loss": 20
+      },
+      "aggregate_median_gap_ms": 1776.4173459999881,
+      "aggregate_median_ratio": 35.40154762074318
+    },
+    "B-J": {
+      "counts": {
+        "noise": 1,
+        "loss": 20
+      },
+      "aggregate_median_gap_ms": 1275.453074999973,
+      "aggregate_median_ratio": 3.308086299009212
+    }
+  },
+  "raw_sha256": "12fc43c15660b068f0b094374c5a24d440119221a210564122bcc0b6b2963e9e"
+}

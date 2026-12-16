@@ -1,0 +1,57 @@
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+.......................................................F...........ss... [ 30%]
+.................sss.................................................... [ 40%]
+........................................................................ [ 51%]
+........................................................................ [ 61%]
+............................s........................................... [ 71%]
+........................................................................ [ 81%]
+........................................................................ [ 92%]
+...s...................................................                  [100%]
+=================================== FAILURES ===================================
+__________ test_cpu_exhaustion_during_startup_returns_resource_limit ___________
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="Linux CPU budget during startup")
+    def test_cpu_exhaustion_during_startup_returns_resource_limit():
+        async def run():
+            manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))
+            sid = await manager.create("owner")
+            try:
+                result = await manager.call("owner", sid, "snapshot")
+                assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+                assert manager.active_sessions == 0
+            finally:
+                await manager.close_all()
+    
+>       asyncio.run(run())
+
+tests/runtime/test_reliability_gates.py:129: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def run():
+        manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))
+        sid = await manager.create("owner")
+        try:
+            result = await manager.call("owner", sid, "snapshot")
+>           assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+E           AssertionError: {'success': False, 'error': {'code': 'NO_ACTIVE_PAGE', 'message': 'Navigate before requesting a snapshot'}, 'markdown': '', 'actions': [], ...}
+E           assert 'NO_ACTIVE_PAGE' == 'WORKER_RESOURCE_LIMIT'
+E             
+E             - WORKER_RESOURCE_LIMIT
+E             + NO_ACTIVE_PAGE
+
+tests/runtime/test_reliability_gates.py:124: AssertionError
+=========================== short test summary info ============================
+FAILED tests/runtime/test_reliability_gates.py::test_cpu_exhaustion_during_startup_returns_resource_limit
+1 failed, 695 passed, 7 skipped in 1089.08s (0:18:09)

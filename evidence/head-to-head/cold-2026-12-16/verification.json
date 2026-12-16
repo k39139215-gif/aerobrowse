@@ -1,0 +1,92 @@
+{
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "5fe8b7e99648e77007ac1a1fcc2a85b5a9988dde167e1d7e8d4700be2ba95c1d",
+    "source_files": 73
+  },
+  "preserved_original_files": {
+    "evidence/head-to-head/CRITERIA.md": "258393e2fd89cffd7bf2707f63c45a63669bba42a64b70d3074cf0e277dfab20",
+    "evidence/head-to-head/MATRIX.md": "3d2da55d570ce114f1fe6de0a5e9dd168d0cd224c26a0acc541de9e8b7cc3923",
+    "evidence/head-to-head/RECEIPTS.json": "c7f7f8b0c5755087e1b9aee1a988e80476d0895b8ce895d0163b3a9b9646d01a",
+    "evidence/head-to-head/RESULTS.md": "96dafeb6e832fe07a85cfaceab311270770069a4944d056528b9112885bad984",
+    "evidence/head-to-head/SHA256SUMS": "e3c57542291e878a697ff7a0e27a381067c4474177752d6ec1c9c3c30b02597c",
+    "evidence/head-to-head/after.xml": "b179a64314fdd4e7fb13372034609d2b4897b4101a0cb2df118a6472a4b5d11e",
+    "evidence/head-to-head/audit.json": "93e0cbfb1e1c0ee424c67b38c512f455ec87ab5c6cc7465ac0cda7160348302c",
+    "evidence/head-to-head/audit.py": "3c65b458029811c6b687cc97337fa68b50f51851c7b0f8de696a8d8ff9114f48",
+    "evidence/head-to-head/before-observer.xml": "64a08190664e43e114ac100c87b8310c5a8748b207e0c294d34fa78a738c1b09",
+    "evidence/head-to-head/before.xml": "c26f5b00bd10583a319b1defdcf01d63028f4cc5d0e79489578350bf7712682e",
+    "evidence/head-to-head/current-test-receipts/leak-200.json": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de",
+    "evidence/head-to-head/current-test-receipts/namespace-processes.json": "5a2ad5a91b07e616b3da65d975baecf0cc65f24de55cd65ae604b29c6cf1df53",
+    "evidence/head-to-head/current-test-receipts/private-tmpfs.json": "e9accee3e8dfcd27862d6c72e2cba3960ab6ef8d780ae370bbde1c2b68704b87",
+    "evidence/head-to-head/freeze.json": "11b000c96a066fc158cac1a0bcd7dba0496c68e0d40ce8ee002aef74995d7f19",
+    "evidence/head-to-head/post-run.json": "dae700a10e00bdc17218c062ed24e1442d03e375f20a92c92d711f8263a8ea87",
+    "evidence/head-to-head/python.txt": "1f1d3d19ee60d4639d0d11ea50aca6c251062410a82c5716f801241995e28c51",
+    "evidence/head-to-head/python.xml": "18d2bd93018d2ef5dc0cd2c8f479c0cd9ab117b93e2b92f6080b0c80d37de18c",
+    "evidence/head-to-head/release.json": "592c71cd8296513cb4885ed8d7f133224e4cfcb52e63381f86c5f6c100e92012",
+    "evidence/head-to-head/report-after.xml": "c92e3207cedfd21f70eb22e24c5000f85e98df082efe4f92dbfd50992f89c393",
+    "evidence/head-to-head/report-before.xml": "e50a014c728b4ca06949a268c5d80856a483b60738a10897e0dc10a2a169219a",
+    "evidence/head-to-head/results.jsonl.gz": "518191d70650046c2687da22676a5114428ef87b9f3d2a431f5f47454760f6ef",
+    "evidence/head-to-head/rust.txt": "de5177216df9097e51d0185bee134da9a4ffd94334c5b7329004c054b53452cd",
+    "evidence/head-to-head/source.json": "4e675f1f9e6f02b918a4d27709442c0f0f763fff1a3f1ad1ba1a981ea9ff8b0a",
+    "evidence/head-to-head/static-before.txt": "4e82eb9e09fcb340565d879b78fc6451ad60fc71c18b6bef9be31394362af500",
+    "evidence/head-to-head/static.txt": "1e30bbc775c3a9c706fa317d5368fc64dde96dceff58a204d44216945bf7917b",
+    "evidence/head-to-head/validate.sh": "bef8fad8f834dacab8d551e45001cf942e1a43e1021324c5ec33c49dc61263c7",
+    "evidence/head-to-head/verify.py": "7e5a2bf799541692ffc2f25d713309a1f5b87bdf7c0e74bcd8053e687135dc14"
+  },
+  "raw_sha256": "12fc43c15660b068f0b094374c5a24d440119221a210564122bcc0b6b2963e9e",
+  "rows": 252,
+  "all_single_requests": true,
+  "warm_requests": 0,
+  "unchanged_inputs": true,
+  "gate": {
+    "gate_exit": 1,
+    "python": {
+      "tests": 703,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 7,
+      "passed": 695,
+      "seconds": 1089.076
+    },
+    "failures": [
+      {
+        "name": "tests.runtime.test_reliability_gates.test_cpu_exhaustion_during_startup_returns_resource_limit",
+        "kind": "failure",
+        "message": "AssertionError: {'success': False, 'error': {'code': 'NO_ACTIVE_PAGE', 'message': 'Navigate before requesting a snapshot'}, 'markdown': '', 'actions': [], ...}\nassert 'NO_ACTIVE_PAGE' == 'WORKER_RESOURCE_LIMIT'\n  \n  - WORKER_RESOURCE_LIMIT\n  + NO_ACTIVE_PAGE",
+        "text": "@pytest.mark.browser\n    @pytest.mark.skipif(sys.platform != \"linux\", reason=\"Linux CPU budget during startup\")\n    def test_cpu_exhaustion_during_startup_returns_resource_limit():\n        async def run():\n            manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))\n            sid = await manager.create(\"owner\")\n            try:\n                result = await manager.call(\"owner\", sid, \"snapshot\")\n                assert result[\"error\"][\"code\"] == \"WORKER_RESOURCE_LIMIT\", result\n                assert manager.active_sessions == 0\n            finally:\n                await manager.close_all()\n    \n>       asyncio.run(run())\n\ntests/runtime/test_reliability_gates.py:129: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n/usr/lib/python3.14/asyncio/runners.py:204: in run\n    return runner.run(main)\n           ^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/runners.py:127: in run\n    return self._loop.run_until_complete(task)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete\n    return future.result()\n           ^^^^^^^^^^^^^^^\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\n    async def run():\n        manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))\n        sid = await manager.create(\"owner\")\n        try:\n            result = await manager.call(\"owner\", sid, \"snapshot\")\n>           assert result[\"error\"][\"code\"] == \"WORKER_RESOURCE_LIMIT\", result\nE           AssertionError: {'success': False, 'error': {'code': 'NO_ACTIVE_PAGE', 'message': 'Navigate before requesting a snapshot'}, 'markdown': '', 'actions': [], ...}\nE           assert 'NO_ACTIVE_PAGE' == 'WORKER_RESOURCE_LIMIT'\nE             \nE             - WORKER_RESOURCE_LIMIT\nE             + NO_ACTIVE_PAGE\n\ntests/runtime/test_reliability_gates.py:124: AssertionError"
+      }
+    ],
+    "phase4": "not_started_after_failed_gate"
+  },
+  "receipt_sha256": {
+    "MATRIX.md": "43d9b563fe41e5d26e13cd07cf452bb22d7ad1d98877afb8d82d6f23ef5b80ae",
+    "PROTOCOL.md": "90c69c14727c5bebe05fc4e28605f6fbe57e56bcc76f764703e82547ff37aced",
+    "RESULTS.md": "97c7d2deaca066dd7c9d58bb235309c5d13c11d8b613655f81d808153486ecbc",
+    "analysis.log": "06e30358e8dda30920925501e3c7909a0705003ae5581752e4a719923638e7e9",
+    "analyze.py": "8d766eef9f63930d1edd5790483846501e591ce9a642c7f418c6e5886c1ade3b",
+    "audit.json": "cf736a85233ad7acfdb378219323d6b2325b6f973267ffc2c122f5175da08d9a",
+    "driver.sh": "b33665559f9891088dc8cd726cd5618ed90a6f48fd8c31e27bda1a20e951a4d5",
+    "focused.txt": "4d581c39c030338628a20a0242036fd6559668463b1230f37b3fe589962f9e78",
+    "focused.xml": "583b114e5a0ea9e8a8525fb544f1ebaee0dfd1b96e93e5b798004ec3e81b8458",
+    "gate/driver.log": "0106bb0c7a93f2a06f8759c8ddacc9fec0e4ed278e6b41293bde2f97f5c3e45d",
+    "gate/driver.sh": "343aa8a6b8e3a9cc32cfc7694f3eb8446234f0b41afdfa4de9ca8c73664d5103",
+    "gate/python/python.txt": "f240a849992aa19b80d6d47030176f0611a3fb6cf16b2543e84c000a45dc9597",
+    "gate/python/python.xml": "8ea24855f640073fd3e0d48baa6acb746ffb7228dca0b25418ef3270b3ccf77e",
+    "gate/regenerated/leak-200.json": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de",
+    "gate/regenerated/namespace-processes.json": "ea40a6525180cccfab6e1de65d81cd17e438aefae1a6fe376a0268b02d923326",
+    "gate/regenerated/private-tmpfs.json": "502589e5ed79cc431dda845f5a82303914861a914af66954b582625c239d066b",
+    "gate/rust/rust.txt": "36de329e4b1dd85077fbf8cc4cad452d9bd1da704b7dda6a040dc96fb9349c6e",
+    "gate/source-after-failed-gate.json": "f64abbe17b6772202d9843665d3b6def14372fe8bd71ebed0e3e32349c2e6baf",
+    "gate/source-before.json": "f64abbe17b6772202d9843665d3b6def14372fe8bd71ebed0e3e32349c2e6baf",
+    "gate/static/static.txt": "33181853e3335ceeb18f249ca8331866cbdf2e21bcc1bce8fc755d2bef9610fe",
+    "gate/summary.json": "461d1278e86e5aea1e9dd8922accf279e878ddf6dddf55dba4662c4fc7543915",
+    "quality-details.json": "cc507a7f9b986449daffb9ed3d7c107f0cf66657ee39e42a396447c53b6680f9",
+    "red.txt": "864141afbb2d89d32f8ed5d4f6da629222c081814f540170682020803cc2217b",
+    "results.jsonl.gz": "2c0374b1a6a9d467c2f3822dab160faed481598b54a6dc4ef839c56b053e846c",
+    "run.log": "ca34ae896c0636cd94a28d9f115dcb4ba0e6d36327ec827d7aa6d56d80b0fa12",
+    "source.json": "ae1de52a3763fc4392f67276d2110d5a877d35c25e9821a8f79fb435cf121e21",
+    "verify-inputs.py": "cf3248b44cbd279599cb358dd490de50c696b744f4faea3f3ac148e6b0c1319e"
+  },
+  "source_unchanged_after_failed_gate": true
+}
