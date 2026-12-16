@@ -11,7 +11,8 @@
 | CPU-budget gate recovery | 713b011 | DONE | Three failing-first regressions, 13 focused passes, full gate green. Actual CPU accounting now runs at startup, dispatch and response boundaries. |
 | 4 · Browser footprint | 5c0ebb4, ffed588 | DONE | [Existing-data report](browser-footprint/RESULTS.md), all 15 members of the median tree and 945 readings across 63 trees. Independent replay passed. Fourteen descendant roles per tree remain unknown because metadata was not archived. No flags or isolation changed. |
 | Verification follow-up · Windows | c02f2ac | DONE | [Targeted native run](verification-followup/RESULTS.md). Six passed, zero skipped in 2.29 seconds. Existing environment warnings preserved. |
-| Verification follow-up · MCP comparison | current milestone | DONE | [Opt-in comparison](verification-followup/RESULTS.md). Twelve verified workflows, zero errors. Five measured runs and one recorded warmup per backend. CPU-overhead and process-role measurements follow. |
+| Verification follow-up · MCP comparison | 45d318d | DONE | [Opt-in comparison](verification-followup/RESULTS.md). Twelve verified workflows, zero errors. Five measured runs and one recorded warmup per backend. |
+| Verification follow-up · CPU overhead | current milestone | DONE | [Five alternating rounds](verification-followup/RESULTS.md), 310 verified navigations and server requests. No cold, warm or helper-cost change beyond spread. Separate profile recovered after harness output-permission failure. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline

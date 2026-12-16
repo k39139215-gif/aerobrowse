@@ -46,5 +46,47 @@ range. No general-web, language-only speed or API-parity claim follows.
 The SHA-256 of the existing native release binary is
 `92f77bc5e777d81f734d05ca6f0784cb67a9555f1401f6a8e899279a070898f9`.
 
-The registered CPU-overhead and process-role measurements remain pending.
+## CPU-accounting overhead milestone
+
+The five alternating before/after rounds completed 310 successful public SDK
+navigations with 310 observed server requests. All results passed independent
+real-token audits and normalized output equivalence. There were zero product
+errors and zero remaining workers or cgroups.
+[Raw observations](cpu/raw.jsonl.gz), [summary](cpu/summary.json),
+[profile](cpu/profile.txt) and [verification](cpu/verification.json) are retained.
+
+| Metric | Before median [minimum, maximum] | After median [minimum, maximum] | Result |
+| --- | --- | --- | --- |
+| Cold SDK call ms | 645.410 [608.022, 785.969] | 652.886 [467.302, 817.973] | Within spread |
+| Launch to first result ms | 911.031 [862.016, 1230.706] | 949.716 [643.560, 1122.610] | Within spread |
+| Warm SDK call ms | 11.819 [10.979, 13.194] | 11.739 [7.654, 12.534] | Within spread |
+| Resource check microseconds | 218.701 [147.334, 258.429] | 294.675 [135.873, 297.893] | Within spread |
+
+Each warm value is the median of 30 navigations in one fresh SDK process.
+Each micro value is the median of seven 500-check batches against real
+cgroup files with the watchdog active. The before source is 8b61d1a and the
+after product is c78c3f7. Both exports and the existing venv are on Linux
+storage. No protection was disabled for the comparison. Launch time includes
+wrapper setup, interpreter imports and an identical source-provenance read.
+The SDK call measurement starts immediately before fetch and excludes those
+earlier steps. This is one static loopback document at concurrency one.
+
+The added CPU reads have measurable execution cost in the separate profile,
+but the paired experiment establishes no latency change beyond spread. In
+50 profiled warm calls, the parent recorded 100 resource checks taking
+74.279 ms cumulatively, including 31.635 ms in the CPU helper across 108
+recorded calls. The full profiled interval was 794.022 ms. Profiled thread
+and blocking call times overlap and must not be added. Pipe waiting and
+SDK telemetry are also visible. The profile covers the parent process and
+does not attribute worker, tokenizer or server execution. No runtime-wide
+limiter or general performance effect is inferred.
+
+The initial separate profile failed to write its output because the root
+observer created the directory. This was a harness permission failure after
+all ten timing runs completed. The corrected harness gives the unprivileged
+workload ownership, re-audits the saved timing rows and reruns only the
+untimed profile. Both failure and recovery logs are preserved. No measured
+latency observation was retried or discarded.
+
+The registered process-role and allocation measurements remain pending.
 Phase 5 has not started. No product, browser flag or isolation change.

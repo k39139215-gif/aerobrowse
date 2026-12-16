@@ -1,0 +1,43 @@
+{
+  "verified_results": 310,
+  "server_requests": 310,
+  "normalized_output_matches": 310,
+  "source_digests": {
+    "before": {
+      "revision": null,
+      "revision_status": "unavailable",
+      "source_sha256": "4e7f3544d077110156d60ad59681ac9ef73ea75865a2560822bac6fe89880bed",
+      "source_files": 73
+    },
+    "after": {
+      "revision": null,
+      "revision_status": "unavailable",
+      "source_sha256": "7d39bde0a0c6f4a123b9dde5c7cbb4e705200a34c9a8134507adb2e38fe526cc",
+      "source_files": 73
+    }
+  },
+  "profile_recovery": "output ownership corrected; latency observations retained without rerun",
+  "receipt_sha256": {
+    "1-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5-after.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5-before.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cpu-driver.log": "e712ab08279992d1896119f6a068ffc975db0147b6cdc208f765620975b58295",
+    "cpu-recovery-driver.log": "157d00c8035348ece3027f6e7be4116d6272888f6eb67b24a8e575f3cbffa47c",
+    "cpu-recovery.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "cpu.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "profile-recovered.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "profile.json": "10335597bd950d05373fab71985e5cf5b150a0fa1007e084a3f2a45b6178bcda",
+    "profile.stderr": "5d718243a73f2dd51b572bebbaabe0c5cce38965b56830f8898063d3818acb04",
+    "profile.txt": "d616afad69deee0d40144df54ec36b090eea54cd88239b6e30267d5eaaba1234",
+    "raw.jsonl.gz": "14eff21095fe1c959e3d406963600e65264124d759ddda7b543b775dd0a08cb3",
+    "sdk.prof": "f1b56db43d895e5feeeb2e12f47048f0fe66c38fe1db860391293c729e675a24",
+    "summary.json": "157d00c8035348ece3027f6e7be4116d6272888f6eb67b24a8e575f3cbffa47c"
+  }
+}
