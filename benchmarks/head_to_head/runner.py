@@ -177,7 +177,7 @@ def survivors(seen):
     return alive
 
 
-def run_cell(case, base, engine, binary, round_number):
+def run_cell(case, base, engine, binary, round_number, *, cold_only=False):
     url = base + ("/" if "framework" in case else "/" + case["id"])
     args = (
         [
@@ -233,7 +233,7 @@ def run_cell(case, base, engine, binary, round_number):
             thread = threading.Thread(target=monitor.sample)
             thread.start()
             try:
-                for i in range(21):
+                for i in range(1 if cold_only else 21):
                     monitor.index = i
                     start = time.monotonic()
                     try:
@@ -293,6 +293,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cold-only", action="store_true")
     args = parser.parse_args()
     if (
         args.output.resolve().is_relative_to(ROOT)
@@ -316,6 +317,8 @@ def main():
         "cpus": len(os.sched_getaffinity(0)),
         "tracing": False,
         "node": subprocess.check_output(["node", "--version"], text=True).strip(),
+        "cold_only": args.cold_only,
+        "requests_per_cell": 1 if args.cold_only else 21,
     }
     (args.output / "source.json").write_text(json.dumps(meta, indent=2))
     held = json.loads(HELD_OUT.read_bytes())
@@ -333,7 +336,14 @@ def main():
             for f, case in enumerate(cases() + held):
                 shift = (f + r) % 4
                 for engine in "SBDJ"[shift:] + "SBDJ"[:shift]:
-                    row = run_cell(case, origins[case["id"]], engine, binary, r + 1)
+                    row = run_cell(
+                        case,
+                        origins[case["id"]],
+                        engine,
+                        binary,
+                        r + 1,
+                        cold_only=args.cold_only,
+                    )
                     stream.write(json.dumps(row, separators=(",", ":")) + "\n")
                     stream.flush()
                     print(
