@@ -18,7 +18,7 @@
 | Verification follow-up · Hosted CI and macOS | 0a9ddba | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
 | 5 · Registration | 974416b | DONE | [Design](engine-spike/DESIGN.md) and [criteria](engine-spike/PROTOCOL.md) committed before engine runs. |
 | 5 · M1 arena DOM | feb2ec2 | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. |
-| 5 · M2 embedded engine | this milestone | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
+| 5 · M2 embedded engine | 1dccc5e | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
 | 5 · M3 and M4 | — | NOT STARTED | The registered M2 compatibility stop rule applies. Page peak PSS, cold navigation and 200 lifecycle cycles remain unmeasured. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
@@ -71,3 +71,6 @@ a 90-minute active implementation timebox. Registration to saved M2 summary
 spanned 32.1125 wall minutes, with active minutes not separately instrumented.
 The original gate failure and every raw row remain preserved. Product paths,
 fixtures and all earlier result files remain unchanged.
+The [final phase report](FINAL-REPORT-2026-12-16.md) consolidates all phases
+through the failed M2 gate. The earlier follow-up report remains a
+historical checkpoint from before Phase 5 authorization.
