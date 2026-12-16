@@ -7,7 +7,8 @@
 | 2 · Ad frames | 4c7cd5f | DONE | [Dated amendment](ad-frames/RESULTS.md) passed for both origins. The original exclusion still failed on 63/63 archived returns. |
 | 3 · Baseline | e0982fc | DONE | [18 observations](cold-start/baseline/README.md) before edits. Linux 469.94 ms, /mnt/c 1,251.95 ms. |
 | 3 · Cold start | b552d78 | DONE | [Gate, equivalence and timings](cold-start/RESULTS.md). Python 694 passed, 7 skipped. Ruff, format, mypy and 22 Rust tests passed. All 21 static and 18 browser outputs matched. No cold-fetch change outside spread. |
-| 3b · Linux cold comparison | 5a60899 | STOPPED | [Dated amendment](head-to-head/cold-2026-12-16/RESULTS.md). All 252 cold requests completed. Post-run full suite had 695 passes, 7 skips and one startup CPU-limit failure. |
+| 3b · Linux cold comparison | 5a60899, recovery 713b011 | DONE after recovery | [Dated amendment](head-to-head/cold-2026-12-16/RESULTS.md) preserves all 252 cold requests and the original failed gate. [Separate recovery](cpu-budget-recovery/RESULTS.md) passed 699 Python tests with 7 skips and all 22 Rust tests. |
+| CPU-budget gate recovery | 713b011 | DONE | Three failing-first regressions, 13 focused passes, full gate green. Actual CPU accounting now runs at startup, dispatch and response boundaries. |
 | 4 · Browser footprint | — | PENDING | Not started after the Phase 3b gate failed. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
@@ -20,10 +21,15 @@ rounds, with one cold call per cell and no warm calls. Medians were 416.034 ms
 Turbo, 1,828.055 ms Fidelity, 51.638 ms Obscura default and 552.602 ms
 networkidle0. Per-page spread classifications remain in the amendment.
 
-**Stop at the failed post-run gate.**
+**The failed post-run gate was recovered in 713b011.** The original failure
+remains preserved.
 `tests/runtime/test_reliability_gates.py::test_cpu_exhaustion_during_startup_returns_resource_limit`
 returned `NO_ACTIVE_PAGE` instead of `WORKER_RESOURCE_LIMIT` with the 0.001-second
-startup CPU budget. It passed in the earlier full run. The cause and
-reproducibility are unconfirmed. No retry cleared the failure and Phase 4
-did not start. All original head-to-head files remain preserved.
+startup CPU budget. Synchronous checks previously relied only on the 100 ms
+watchdog's recorded error. Three new tests reproduced the missing checks before
+the fix. The full recovery gate passed 699 Python tests, seven skips and all
+22 Rust tests, with Ruff, formatting and configured mypy checks passing.
+Phase 4 may proceed with existing-data analysis only. The benchmark used the
+direct engine, so the supervised-worker fix adds no new timing claim.
+All original head-to-head files remain preserved.
 [Earlier issues](KNOWN-ISSUES.md) remain out of scope.
