@@ -1,0 +1,69 @@
+127.0.0.1 - - [16/Dec/2026 11:37:47] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:48] "GET / HTTP/1.1" 200 -
+react turbo equal True
+127.0.0.1 - - [16/Dec/2026 11:37:51] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:51] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:52] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:37:52] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [16/Dec/2026 11:37:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:54] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:54] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:37:54] "GET /favicon.ico HTTP/1.1" 404 -
+react fidelity equal True
+127.0.0.1 - - [16/Dec/2026 11:37:55] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:56] "GET / HTTP/1.1" 200 -
+vue turbo equal True
+127.0.0.1 - - [16/Dec/2026 11:37:58] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:58] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:37:58] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:37:58] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [16/Dec/2026 11:38:00] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:00] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:00] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:38:00] "GET /favicon.ico HTTP/1.1" 404 -
+vue fidelity equal True
+127.0.0.1 - - [16/Dec/2026 11:38:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:02] "GET / HTTP/1.1" 200 -
+angular turbo equal True
+127.0.0.1 - - [16/Dec/2026 11:38:04] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:04] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:05] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:38:05] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [16/Dec/2026 11:38:07] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:07] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 11:38:08] code 404, message File not found
+127.0.0.1 - - [16/Dec/2026 11:38:08] "GET /favicon.ico HTTP/1.1" 404 -
+angular fidelity equal True
+nextjs turbo equal True
+nextjs fidelity equal True
+same-frame-ssr turbo equal True
+same-frame-ssr fidelity equal True
+same-frame-csr turbo equal True
+same-frame-csr fidelity equal True
+cross-frame-ssr turbo equal True
+cross-frame-ssr fidelity equal True
+cross-frame-csr turbo equal True
+cross-frame-csr fidelity equal True
+shadow-ssr turbo equal True
+shadow-ssr fidelity equal True
+shadow-csr turbo equal True
+shadow-csr fidelity equal True
+forms-ssr turbo equal True
+forms-ssr fidelity equal True
+forms-csr turbo equal True
+forms-csr fidelity equal True
+lazy-ssr turbo equal True
+lazy-ssr fidelity equal True
+lazy-csr turbo equal True
+lazy-csr fidelity equal True
+routing-ssr turbo equal True
+routing-ssr fidelity equal True
+routing-csr turbo equal True
+routing-csr fidelity equal True
+tables-ssr turbo equal True
+tables-ssr fidelity equal True
+tables-csr turbo equal True
+tables-csr fidelity equal True
+article-ad turbo equal True
+light-ui turbo equal True
+long-report turbo equal True
