@@ -1,0 +1,17 @@
+quickjs.c: In function ‘js_default_module_normalize_name’:
+quickjs.c:29835:7: warning: assignment discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+29835 |     p = strrchr(base_name, '/');
+      |       ^
+fatal: not a git repository: /mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/C:/Users/kartik/OneDrive/Documents/ChatGPT/AeroBrowse Handoff/aerobrowse/.git/worktrees/aero-speed1
+Traceback (most recent call last):
+  File "/mnt/c/Users/kartik/Documents/Codex/2026-12-13/cont/work/build-engine-spike.py", line 12, in <module>
+    archive = subprocess.check_output(['git', '-C', '/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed', 'archive', 'HEAD'])
+  File "/usr/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', '-C', '/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed', 'archive', 'HEAD']' returned non-zero exit status 128.

@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+___________ ERROR collecting experiments/engine_spike/test_arena.py ____________
+ImportError while importing test module '/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/test_arena.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+experiments/engine_spike/test_arena.py:3: in <module>
+    from experiments.engine_spike.arena import Arena
+E   ModuleNotFoundError: No module named 'experiments.engine_spike.arena'
+=========================== short test summary info ============================
+ERROR experiments/engine_spike/test_arena.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.82s

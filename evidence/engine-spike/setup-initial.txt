@@ -1,0 +1,19 @@
+  % Total    % Received % Xferd  Average Speed  Time    Time    Time   Current
+                                 Dload  Upload  Total   Spent   Left   Speed
+  0      0   0      0   0      0      0      0                              0  0      0   0      0   0      0      0      0           00:01              0  0      0   0      0   0      0      0      0           00:03              0  5 606.9k   5  32768   0      0   7933      0   01:18   00:04   01:14   7932 13 606.9k  13  81920   0      0  13899      0   00:44   00:05   00:39  13898 18 606.9k  18 112.0k   0      0  15216      0   00:40   00:07   00:33  15216 34 606.9k  34 208.0k   0      0  24848      0   00:25   00:08   00:17  31267 44 606.9k  44 272.0k   0      0  29094      0   00:21   00:09   00:12  43236 57 606.9k  57 352.0k   0      0  34061      0   00:18   00:10   00:08  50795 79 606.9k  79 480.0k   0      0  41862      0   00:14   00:11   00:03  70041100 606.9k 100 606.9k   0      0  49950      0   00:12   00:12          70041100 606.9k 100 606.9k   0      0  49949      0   00:12   00:12          70041100 606.9k 100 606.9k   0      0  49948      0   00:12   00:12          70041
+b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a  quickjs-2026-06-04.tar.xz
+mkdir -p .obj .obj/examples .obj/tests
+gcc -O2 -fPIC -D_GNU_SOURCE -DCONFIG_VERSION="2026-06-04" -O2 -c -o .obj/quickjs.o quickjs.c
+gcc -O2 -fPIC -D_GNU_SOURCE -DCONFIG_VERSION="2026-06-04" -O2 -c -o .obj/dtoa.o dtoa.c
+quickjs.c: In function ‘JS_DumpMemoryUsage’:
+quickjs.c:7226:43: error: expected ‘)’ before numeric constant
+ 7226 |     fprintf(fp, "QuickJS memory usage -- " CONFIG_VERSION " version, %d-bit, malloc limit: %"PRId64"\n\n",
+      |            ~                              ^
+      |                                           )
+quickjs.c: In function ‘js_default_module_normalize_name’:
+quickjs.c:29835:7: warning: assignment discards ‘const’ qualifier from pointer target type [-Wdiscarded-qualifiers]
+29835 |     p = strrchr(base_name, '/');
+      |       ^
+gcc -O2 -fPIC -D_GNU_SOURCE -DCONFIG_VERSION="2026-06-04" -O2 -c -o .obj/libregexp.o libregexp.c
+make: *** [Makefile:339: .obj/quickjs.o] Error 1
+make: *** Waiting for unfinished jobs....

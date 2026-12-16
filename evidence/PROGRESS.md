@@ -16,7 +16,8 @@
 | Verification follow-up · Current process roles | 0a9ddba | DONE | [18 cells and full replay](verification-followup/RESULTS.md). 378 verified outputs, 1,664 complete samples and 288 identified peak members. Classification corrections preserve original data. |
 | Verification follow-up · Python allocations | 0a9ddba | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
 | Verification follow-up · Hosted CI and macOS | 0a9ddba | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
-| 5 · Engine feasibility spike | registration milestone | REGISTERED | User authorized the next phase. [Design](engine-spike/DESIGN.md) and [criteria](engine-spike/PROTOCOL.md) precede engine runs. Existing runtime paths remain unchanged. |
+| 5 · Registration | 974416b | DONE | [Design](engine-spike/DESIGN.md) and [criteria](engine-spike/PROTOCOL.md) committed before engine runs. |
+| 5 · M1 arena DOM | current milestone | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. M2 has not passed its gate. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
