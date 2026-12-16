@@ -1,5 +1,5 @@
 {
-  "checked_at_utc": "2026-12-16T13:45:54.741Z",
+  "checked_at_utc": "2026-12-16T13:47:31.330Z",
   "status": "passed",
   "independent_runtime": "v24.18.0",
   "complete_peaks_recomputed": 63,
@@ -9,11 +9,11 @@
   "median_tree_pss_bytes": 603844608,
   "archived_fidelity_observation_counter": 4731,
   "output_sha256": {
-    "analyze.py": "c9264d56cf9814beb4c741f3284704eb546dd390fcbac2cda9df03fccc9b5986",
+    "analyze.py": "9d304e65f33b8e0eb232be82627c8c814ceeb8577e6cb7f7a7e7171346e00fbe",
     "verify.mjs": "4e3fe4e6526cb0b656aceb70fbc1afa255d31bd812f7094ea2ea8799a1c9a8fb",
     "analysis.json": "a41f05a5e0a29037c261a69958507f962b5774284d4d81c5fd2c9f75fed2c319",
-    "cells.csv": "40d3a51555c3a3b050785aaac08c45495f3b175c4e26925cefa5445a86c7f4a6",
-    "processes.csv": "7e94410e34276993bffcb29eed6e0696f1c17543c232ae92144474b83968272f",
+    "cells.csv": "67c95fccf2cc69bea6d0d7962c02aa12a9f6369d164149d158e97e19844eab90",
+    "processes.csv": "8dbf6103f50ffff67f1c531ed3941ab26b07638f48711b78239a2d3c04b8e41d",
     "BREAKDOWN.md": "fa1631063908a92d28514162b56c89eb02460840c2a6cd932de4bd6fcad84e69",
     "RESULTS.md": "9699c58687583e49087b50cc33f945d6e31542b4ee8f94a0ca0989f495526459",
     "documentation.json": "940a71fdba36783f9b82ceb72592db02ae4e3805e05bb5af6e93bbe659055395"
