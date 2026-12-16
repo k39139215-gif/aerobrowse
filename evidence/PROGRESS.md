@@ -20,6 +20,7 @@
 | 5 · M1 arena DOM | feb2ec2 | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. |
 | 5 · M2 embedded engine | 1dccc5e | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
 | 5 · M3 and M4 | — | NOT STARTED | The registered M2 compatibility stop rule applies. Page peak PSS, cold navigation and 200 lifecycle cycles remain unmeasured. |
+| Unfinished-work audit | 6b5f233 | DONE as an audit | [Current gap inventory](verification-gaps-2026-12-16/RESULTS.md) tracks 32 items and nine closed or superseded groups. Expanded quality checks retain failures. No product or engine work resumed. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
@@ -74,3 +75,13 @@ fixtures and all earlier result files remain unchanged.
 The [final phase report](FINAL-REPORT-2026-12-16.md) consolidates all phases
 through the failed M2 gate. The earlier follow-up report remains a
 historical checkpoint from before Phase 5 authorization.
+
+The subsequent unfinished-work audit rechecked the source and available
+access. It found six Ruff findings, twelve unformatted files and seventeen
+benchmark type errors in five files within the expanded diagnostic scope.
+GitHub lacks audited commit d2ff603. No usable macOS runtime was established,
+and both actual-model evaluation settings are absent in Windows and WSL.
+The [inventory](verification-gaps-2026-12-16/RESULTS.md) separates local
+measurement work, stopped Phase 5 criteria, missing implementation and
+historical data that cannot be reconstructed. It preserves every earlier
+report and does not relabel any failed or unmeasured gate as complete.
