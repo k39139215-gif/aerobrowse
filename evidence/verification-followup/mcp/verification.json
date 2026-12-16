@@ -1,0 +1,9 @@
+{
+  "verified_runs": 12,
+  "errors": 0,
+  "receipt_sha256": {
+    "comparison.json": "77db174049e0851264625fa12f1d34505f33cd29a0aecf3d79228538f6aebb0b",
+    "comparison.xml": "8dea80898e534ec0aba4e0d6af346cc713619f71800068e9ee4c5ec458065432",
+    "pytest.txt": "171a4764be1ec76cdd8fe45d9e66b22cd5cfe6bb34cddfd65d3b09eca7438e29"
+  }
+}

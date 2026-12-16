@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="66.881" timestamp="2026-12-16T14:03:21.230857+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_mcp_runtime_comparison" name="test_mcp_runtime_comparison" time="65.700" /></testsuite></testsuites>

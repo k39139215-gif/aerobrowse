@@ -10,7 +10,8 @@
 | 3b · Linux cold comparison | 5a60899, recovery 713b011 | DONE after recovery | [Dated amendment](head-to-head/cold-2026-12-16/RESULTS.md) preserves all 252 cold requests and the original failed gate. [Separate recovery](cpu-budget-recovery/RESULTS.md) passed 699 Python tests with 7 skips and all 22 Rust tests. |
 | CPU-budget gate recovery | 713b011 | DONE | Three failing-first regressions, 13 focused passes, full gate green. Actual CPU accounting now runs at startup, dispatch and response boundaries. |
 | 4 · Browser footprint | 5c0ebb4, ffed588 | DONE | [Existing-data report](browser-footprint/RESULTS.md), all 15 members of the median tree and 945 readings across 63 trees. Independent replay passed. Fourteen descendant roles per tree remain unknown because metadata was not archived. No flags or isolation changed. |
-| Verification follow-up · Windows | current milestone | DONE | [Targeted native run](verification-followup/RESULTS.md). Six passed, zero skipped in 2.29 seconds. Existing environment warnings preserved. Linux measurements and opt-in MCP comparison follow. |
+| Verification follow-up · Windows | c02f2ac | DONE | [Targeted native run](verification-followup/RESULTS.md). Six passed, zero skipped in 2.29 seconds. Existing environment warnings preserved. |
+| Verification follow-up · MCP comparison | current milestone | DONE | [Opt-in comparison](verification-followup/RESULTS.md). Twelve verified workflows, zero errors. Five measured runs and one recorded warmup per backend. CPU-overhead and process-role measurements follow. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline

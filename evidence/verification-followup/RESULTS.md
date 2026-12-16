@@ -22,5 +22,29 @@ test output. Both warnings are preserved. The tests did not require async
 pytest fixtures or outgoing page requests. This was a targeted platform run.
 The previous 699-pass Linux receipt and its seven skips remain historical.
 
-The registered Linux measurements and opt-in comparison remain pending.
+## Opt-in MCP comparison milestone
+
+The existing [comparison](mcp/comparison.json) passed in 66.87 seconds with
+zero errors. All 12 workflows verified, six per runtime. Each summary uses
+five runs after its recorded initial warmup, alternating execution order.
+Every run verified navigation, snapshot, fill, click, evaluated JavaScript
+state and explicit close. This closes the opt-in check skipped by the full
+Linux suite. [JUnit](mcp/comparison.xml) and [hash verification](mcp/verification.json)
+are preserved separately from the historical gate.
+
+| Metric | Python median [minimum, maximum] ms | Native median [minimum, maximum] ms |
+| --- | --- | --- |
+| MCP initialization | 1588.781 [1528.648, 3050.335] | 11.052 [9.814, 12.852] |
+| Owned form workflow | 4058.244 [3767.373, 4380.674] | 3562.930 [3251.626, 3736.804] |
+| Complete server lifetime | 6174.858 [5868.483, 8105.446] | 3674.208 [3400.808, 3838.902] |
+
+These are descriptive observations on one tiny form with forced Chromium,
+fresh server/session and concurrency one. Implementations and metadata differ.
+The benchmark did not profile the runtime limiter, so performance attribution
+is inconclusive. The workflow median gap is smaller than the larger within-arm
+range. No general-web, language-only speed or API-parity claim follows.
+The SHA-256 of the existing native release binary is
+`92f77bc5e777d81f734d05ca6f0784cb67a9555f1401f6a8e899279a070898f9`.
+
+The registered CPU-overhead and process-role measurements remain pending.
 Phase 5 has not started. No product, browser flag or isolation change.
