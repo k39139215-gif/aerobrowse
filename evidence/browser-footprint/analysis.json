@@ -1,0 +1,361 @@
+{
+  "analysis_date": "2026-12-16",
+  "measurement_date": "2026-12-13",
+  "input": "evidence/head-to-head/results.jsonl.gz",
+  "input_sha256": "518191d70650046c2687da22676a5114428ef87b9f3d2a431f5f47454760f6ef",
+  "total_archived_cells": 252,
+  "fidelity_cells": 63,
+  "fixtures": 21,
+  "rounds": 3,
+  "recorded_fidelity_observations": 4731,
+  "recomputed_complete_peaks": 63,
+  "recomputed_member_readings": 945,
+  "process_count_at_every_peak_and_observed_maximum": 15,
+  "unknown_roles_per_peak": 14,
+  "tree_pss": {
+    "median_bytes": 603844608,
+    "minimum_bytes": 583293952,
+    "maximum_bytes": 943212544
+  },
+  "root_pss_at_tree_peak": {
+    "median_bytes": 81326080,
+    "minimum_bytes": 80438272,
+    "maximum_bytes": 176048128
+  },
+  "descendants_pss_at_tree_peak": {
+    "median_bytes": 522423296,
+    "minimum_bytes": 502031360,
+    "maximum_bytes": 783672320
+  },
+  "representative_selection": "actual cell at the median of 63 tree PSS peaks",
+  "representative": {
+    "jsonl_line": 127,
+    "fixture": "forms-ssr",
+    "round": 2,
+    "started_utc": "2026-12-13T11:00:42.759076+00:00",
+    "request_index_at_peak": 20,
+    "recorded_observations": 62,
+    "tree_pss_bytes": 603844608,
+    "root_pss_bytes": 81435648,
+    "descendants_pss_bytes": 522408960,
+    "process_count": 15,
+    "known_role_count": 1,
+    "unknown_role_count": 14
+  },
+  "representative_members": [
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 1,
+      "role": "Python direct-engine worker",
+      "role_evidence": "collector root and frozen worker entrypoint",
+      "pid": 13597,
+      "created_at": 1797159641.92,
+      "pss_bytes": 81435648,
+      "rss_bytes": 94339072,
+      "pss_rank_in_cell": 4
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 2,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13599,
+      "created_at": 1797159642.71,
+      "pss_bytes": 129630208,
+      "rss_bytes": 133877760,
+      "pss_rank_in_cell": 1
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 3,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13611,
+      "created_at": 1797159643.34,
+      "pss_bytes": 212992,
+      "rss_bytes": 2424832,
+      "pss_rank_in_cell": 14
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 4,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13612,
+      "created_at": 1797159643.35,
+      "pss_bytes": 192512,
+      "rss_bytes": 1486848,
+      "pss_rank_in_cell": 15
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 5,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13613,
+      "created_at": 1797159643.36,
+      "pss_bytes": 109097984,
+      "rss_bytes": 205160448,
+      "pss_rank_in_cell": 2
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 6,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13615,
+      "created_at": 1797159643.41,
+      "pss_bytes": 1277952,
+      "rss_bytes": 4235264,
+      "pss_rank_in_cell": 12
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 7,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13617,
+      "created_at": 1797159643.41,
+      "pss_bytes": 1086464,
+      "rss_bytes": 3862528,
+      "pss_rank_in_cell": 13
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 8,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13620,
+      "created_at": 1797159643.42,
+      "pss_bytes": 20499456,
+      "rss_bytes": 77037568,
+      "pss_rank_in_cell": 8
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 9,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13621,
+      "created_at": 1797159643.42,
+      "pss_bytes": 15935488,
+      "rss_bytes": 76828672,
+      "pss_rank_in_cell": 10
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 10,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13668,
+      "created_at": 1797159643.72,
+      "pss_bytes": 38009856,
+      "rss_bytes": 112869376,
+      "pss_rank_in_cell": 7
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 11,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13670,
+      "created_at": 1797159643.75,
+      "pss_bytes": 10005504,
+      "rss_bytes": 52719616,
+      "pss_rank_in_cell": 11
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 12,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13702,
+      "created_at": 1797159643.9,
+      "pss_bytes": 53463040,
+      "rss_bytes": 135663616,
+      "pss_rank_in_cell": 5
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 13,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13713,
+      "created_at": 1797159643.94,
+      "pss_bytes": 17781760,
+      "rss_bytes": 74665984,
+      "pss_rank_in_cell": 9
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 14,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13714,
+      "created_at": 1797159643.94,
+      "pss_bytes": 87043072,
+      "rss_bytes": 177528832,
+      "pss_rank_in_cell": 3
+    },
+    {
+      "jsonl_line": 127,
+      "fixture": "forms-ssr",
+      "round": 2,
+      "member_index": 15,
+      "role": "Unknown descendant",
+      "role_evidence": "no command line or parent identifier archived",
+      "pid": 13643,
+      "created_at": 1797159643.48,
+      "pss_bytes": 38172672,
+      "rss_bytes": 99180544,
+      "pss_rank_in_cell": 6
+    }
+  ],
+  "representative_concentration": {
+    "largest_four_pss_bytes": 407206912,
+    "largest_four_percent": 67.43571220230221,
+    "below_2_mib_count": 4,
+    "below_2_mib_pss_bytes": 2769920,
+    "below_2_mib_percent": 0.45871404054998205
+  },
+  "per_cell_size_ranks": {
+    "1": {
+      "median_bytes": 129359872,
+      "minimum_bytes": 128917504,
+      "maximum_bytes": 246207488
+    },
+    "2": {
+      "median_bytes": 109097984,
+      "minimum_bytes": 106954752,
+      "maximum_bytes": 236660736
+    },
+    "3": {
+      "median_bytes": 87393280,
+      "minimum_bytes": 80973824,
+      "maximum_bytes": 176048128
+    },
+    "4": {
+      "median_bytes": 80781312,
+      "minimum_bytes": 73148416,
+      "maximum_bytes": 112494592
+    },
+    "5": {
+      "median_bytes": 53735424,
+      "minimum_bytes": 51292160,
+      "maximum_bytes": 54624256
+    },
+    "6": {
+      "median_bytes": 38360064,
+      "minimum_bytes": 36077568,
+      "maximum_bytes": 50503680
+    },
+    "7": {
+      "median_bytes": 36656128,
+      "minimum_bytes": 32289792,
+      "maximum_bytes": 39098368
+    },
+    "8": {
+      "median_bytes": 20864000,
+      "minimum_bytes": 20499456,
+      "maximum_bytes": 21145600
+    },
+    "9": {
+      "median_bytes": 18042880,
+      "minimum_bytes": 17781760,
+      "maximum_bytes": 18329600
+    },
+    "10": {
+      "median_bytes": 16122880,
+      "minimum_bytes": 15884288,
+      "maximum_bytes": 16522240
+    },
+    "11": {
+      "median_bytes": 10263552,
+      "minimum_bytes": 10005504,
+      "maximum_bytes": 10499072
+    },
+    "12": {
+      "median_bytes": 1418240,
+      "minimum_bytes": 1277952,
+      "maximum_bytes": 1475584
+    },
+    "13": {
+      "median_bytes": 1034240,
+      "minimum_bytes": 973824,
+      "maximum_bytes": 1098752
+    },
+    "14": {
+      "median_bytes": 219136,
+      "minimum_bytes": 210944,
+      "maximum_bytes": 229376
+    },
+    "15": {
+      "median_bytes": 194560,
+      "minimum_bytes": 190464,
+      "maximum_bytes": 214016
+    }
+  },
+  "preserved_original_files": {
+    "evidence/head-to-head/CRITERIA.md": "258393e2fd89cffd7bf2707f63c45a63669bba42a64b70d3074cf0e277dfab20",
+    "evidence/head-to-head/MATRIX.md": "3d2da55d570ce114f1fe6de0a5e9dd168d0cd224c26a0acc541de9e8b7cc3923",
+    "evidence/head-to-head/RECEIPTS.json": "c7f7f8b0c5755087e1b9aee1a988e80476d0895b8ce895d0163b3a9b9646d01a",
+    "evidence/head-to-head/RESULTS.md": "96dafeb6e832fe07a85cfaceab311270770069a4944d056528b9112885bad984",
+    "evidence/head-to-head/SHA256SUMS": "e3c57542291e878a697ff7a0e27a381067c4474177752d6ec1c9c3c30b02597c",
+    "evidence/head-to-head/after.xml": "b179a64314fdd4e7fb13372034609d2b4897b4101a0cb2df118a6472a4b5d11e",
+    "evidence/head-to-head/audit.json": "93e0cbfb1e1c0ee424c67b38c512f455ec87ab5c6cc7465ac0cda7160348302c",
+    "evidence/head-to-head/audit.py": "3c65b458029811c6b687cc97337fa68b50f51851c7b0f8de696a8d8ff9114f48",
+    "evidence/head-to-head/before-observer.xml": "64a08190664e43e114ac100c87b8310c5a8748b207e0c294d34fa78a738c1b09",
+    "evidence/head-to-head/before.xml": "c26f5b00bd10583a319b1defdcf01d63028f4cc5d0e79489578350bf7712682e",
+    "evidence/head-to-head/current-test-receipts/leak-200.json": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de",
+    "evidence/head-to-head/current-test-receipts/namespace-processes.json": "5a2ad5a91b07e616b3da65d975baecf0cc65f24de55cd65ae604b29c6cf1df53",
+    "evidence/head-to-head/current-test-receipts/private-tmpfs.json": "e9accee3e8dfcd27862d6c72e2cba3960ab6ef8d780ae370bbde1c2b68704b87",
+    "evidence/head-to-head/freeze.json": "11b000c96a066fc158cac1a0bcd7dba0496c68e0d40ce8ee002aef74995d7f19",
+    "evidence/head-to-head/post-run.json": "dae700a10e00bdc17218c062ed24e1442d03e375f20a92c92d711f8263a8ea87",
+    "evidence/head-to-head/python.txt": "1f1d3d19ee60d4639d0d11ea50aca6c251062410a82c5716f801241995e28c51",
+    "evidence/head-to-head/python.xml": "18d2bd93018d2ef5dc0cd2c8f479c0cd9ab117b93e2b92f6080b0c80d37de18c",
+    "evidence/head-to-head/release.json": "592c71cd8296513cb4885ed8d7f133224e4cfcb52e63381f86c5f6c100e92012",
+    "evidence/head-to-head/report-after.xml": "c92e3207cedfd21f70eb22e24c5000f85e98df082efe4f92dbfd50992f89c393",
+    "evidence/head-to-head/report-before.xml": "e50a014c728b4ca06949a268c5d80856a483b60738a10897e0dc10a2a169219a",
+    "evidence/head-to-head/results.jsonl.gz": "518191d70650046c2687da22676a5114428ef87b9f3d2a431f5f47454760f6ef",
+    "evidence/head-to-head/rust.txt": "de5177216df9097e51d0185bee134da9a4ffd94334c5b7329004c054b53452cd",
+    "evidence/head-to-head/source.json": "4e675f1f9e6f02b918a4d27709442c0f0f763fff1a3f1ad1ba1a981ea9ff8b0a",
+    "evidence/head-to-head/static-before.txt": "4e82eb9e09fcb340565d879b78fc6451ad60fc71c18b6bef9be31394362af500",
+    "evidence/head-to-head/static.txt": "1e30bbc775c3a9c706fa317d5368fc64dde96dceff58a204d44216945bf7917b",
+    "evidence/head-to-head/validate.sh": "bef8fad8f834dacab8d551e45001cf942e1a43e1021324c5ec33c49dc61263c7",
+    "evidence/head-to-head/verify.py": "7e5a2bf799541692ffc2f25d713309a1f5b87bdf7c0e74bcd8053e687135dc14"
+  },
+  "limitations": [
+    "Only the peak member list and aggregate sampling counters were retained per cell.",
+    "Size ranks do not establish roles or cross-cell process identities.",
+    "Individual PSS observations are sequential reads and can miss transient peaks.",
+    "This is the December 13 direct-engine tree, excluding the supervised SDK worker."
+  ]
+}

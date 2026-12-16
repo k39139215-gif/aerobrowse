@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://playwright.dev/python/docs/browser-contexts",
+    "status": 200,
+    "title": "Isolation | Playwright Python",
+    "sha256": "ac5104d980944ddc3dc4baa080afeec1a75b25454fe9ace273349e561f56b1b6",
+    "retrieved_date": "2026-12-16",
+    "purpose": "Context state isolation and reuse caveats"
+  },
+  {
+    "url": "https://www.chromium.org/Home/chromium-security/site-isolation/",
+    "status": 200,
+    "title": "Site Isolation",
+    "sha256": "2bd80ddca8749799a533597275d1f9cda420bbbe0e45f8be7837b1d5b373461a",
+    "retrieved_date": "2026-12-16",
+    "purpose": "Security effects of changing process isolation"
+  },
+  {
+    "url": "https://www.chromium.org/developers/design-documents/multi-process-architecture/",
+    "status": 200,
+    "title": "Multi-process Architecture",
+    "sha256": "aa70b29596ad4a8e2df3c8405f3efe569e1e710e8dc67e47d02eb7e419f6966d",
+    "retrieved_date": "2026-12-16",
+    "purpose": "Security effects of changing process isolation"
+  }
+]
