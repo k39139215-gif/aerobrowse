@@ -21,6 +21,7 @@
 | 5 · M2 embedded engine | 1dccc5e | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
 | 5 · M3 and M4 | — | NOT STARTED | The registered M2 compatibility stop rule applies. Page peak PSS, cold navigation and 200 lifecycle cycles remain unmeasured. |
 | Unfinished-work audit | 6b5f233 | DONE as an audit | [Current gap inventory](verification-gaps-2026-12-16/RESULTS.md) tracks 32 items and nine closed or superseded groups. Expanded quality checks retain failures. No product or engine work resumed. |
+| Verification renewal · Allocation preparation | pending commit | DONE for preparation | [Failing-first checks and protocol](verification-renewal-2026-12-17/allocations/RESULTS.md). Four focused tests, Ruff, formatting and focused mypy passed. Collection remains pending. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline

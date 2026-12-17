@@ -1,0 +1,92 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_________ test_source_receipt_detects_changed_or_missing_frozen_input __________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_source_receipt_detects_ch0')
+
+    def test_source_receipt_detects_changed_or_missing_frozen_input(tmp_path):
+        source = tmp_path / "engine.py"
+        source.write_text("original")
+        frozen = {"files": {"engine.py": profile.sha256(source)}}
+>       receipt = profile.source_receipt(tmp_path, frozen)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_allocation_profile.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-root/pytest-0/test_source_receipt_detects_ch0')
+manifest = {'files': {'engine.py': '0682c5f2076f099c34cfdd15a9e063849ed437a49677e6fcc5b4198c76575be5'}}
+
+    def source_receipt(root, manifest):
+>       raise NotImplementedError("Start and end source receipts are not implemented")
+E       NotImplementedError: Start and end source receipts are not implemented
+
+benchmarks/phase2/allocation_profile.py:11: NotImplementedError
+________ test_page_replay_checks_scorer_actions_states_and_exact_tokens ________
+
+    def test_page_replay_checks_scorer_actions_states_and_exact_tokens():
+        from aerobrowse.tokens import measure, measure_output
+    
+        case = {
+            "must_appear": ["Public account"],
+            "must_not_appear": ["SECRET"],
+            "actions": [
+                {"label": "Name", "href": "", "required": True},
+                {"label": "Disabled", "href": "", "disabled": True},
+            ],
+            "table_cells": [],
+        }
+        page = {
+            "success": True,
+            "title": "Account",
+            "markdown": "Public account",
+            "actions": [
+                {"label": "Name", "attributes": {"required": True}},
+                {"label": "Disabled", "disabled": True},
+            ],
+            "tables": [],
+        }
+        page.update(measure("<p>Public account</p>", page["markdown"]))
+        page.update(measure_output(page))
+>       result = profile.replay_page(case, page, "http://127.0.0.1:1")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_allocation_profile.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+case = {'must_appear': ['Public account'], 'must_not_appear': ['SECRET'], 'actions': [{'label': 'Name', 'href': '', 'required': True}, {'label': 'Disabled', 'href': '', 'disabled': True}], 'table_cells': []}
+page = {'success': True, 'title': 'Account', 'markdown': 'Public account', 'actions': [{'label': 'Name', 'attributes': {'required': True}}, {'label': 'Disabled', 'disabled': True}], ...}
+base = 'http://127.0.0.1:1'
+
+    def replay_page(case, page, base):
+>       raise NotImplementedError("Independent page replay is not implemented")
+E       NotImplementedError: Independent page replay is not implemented
+
+benchmarks/phase2/allocation_profile.py:15: NotImplementedError
+__________ test_retained_page_rows_require_complete_ordered_coverage ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_retained_page_rows_requir0')
+
+    def test_retained_page_rows_require_complete_ordered_coverage(tmp_path):
+        rows = [{"request": i, "raw": {"success": True}} for i in range(1, 22)]
+        target = tmp_path / "pages.jsonl"
+        target.write_text("".join(json.dumps(row) + "\n" for row in rows))
+>       assert len(profile.page_rows(target, 21)) == 21
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_allocation_profile.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/pytest-of-root/pytest-0/test_retained_page_rows_requir0/pages.jsonl')
+count = 21
+
+    def page_rows(path, count):
+>       raise NotImplementedError("Complete raw output coverage is not implemented")
+E       NotImplementedError: Complete raw output coverage is not implemented
+
+benchmarks/phase2/allocation_profile.py:19: NotImplementedError
+=========================== short test summary info ============================
+FAILED tests/test_allocation_profile.py::test_source_receipt_detects_changed_or_missing_frozen_input
+FAILED tests/test_allocation_profile.py::test_page_replay_checks_scorer_actions_states_and_exact_tokens
+FAILED tests/test_allocation_profile.py::test_retained_page_rows_require_complete_ordered_coverage
+3 failed in 1.52s

@@ -1,0 +1,28 @@
+{
+  "searched": "/var/tmp/aero-verification-20261216/allocations",
+  "files": [
+    {
+      "path": "/var/tmp/aero-verification-20261216/allocations/stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/var/tmp/aero-verification-20261216/allocations/allocations.json",
+      "bytes": 15634,
+      "sha256": "201006b36cf010289d78f7520118214bf1217ceb0c4eab86ba320ccc1f428d79"
+    },
+    {
+      "path": "/var/tmp/aero-verification-20261216/allocation-driver.log",
+      "bytes": 22560,
+      "sha256": "73c539090854204827b9cba98a59d1dbbdc5e182ac9636e270e2d24dca501521"
+    },
+    {
+      "path": "/var/tmp/aero-verification-20261216/allocation.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    }
+  ],
+  "raw_pages_in_allocation_directory": [],
+  "boundary_receipts_in_allocation_directory": [],
+  "scope": "Original allocation output directory and its driver log and exit file. Other archives have not been exhausted."
+}
