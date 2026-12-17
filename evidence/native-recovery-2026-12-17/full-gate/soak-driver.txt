@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/var/tmp/aero-native-final-20261218/source/benchmarks/phase2/native_memory.py", line 279, in <module>
+    main()
+    ~~~~^^
+  File "/var/tmp/aero-native-final-20261218/source/benchmarks/phase2/native_memory.py", line 267, in main
+    summary = run(
+        args.binary,
+    ...<4 lines>...
+        args.seconds,
+    )
+  File "/var/tmp/aero-native-final-20261218/source/benchmarks/phase2/native_memory.py", line 82, in run
+    source_start = source_receipt(ROOT, frozen)
+  File "/var/tmp/aero-native-final-20261218/source/benchmarks/phase2/allocation_profile.py", line 44, in source_receipt
+    raise RuntimeError(f"Frozen input changed: {name}")
+RuntimeError: Frozen input changed: evidence/phase2/runtime/namespace-processes.json

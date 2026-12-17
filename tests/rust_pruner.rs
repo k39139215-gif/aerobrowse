@@ -1,6 +1,41 @@
 use super::*;
 
 #[test]
+#[ignore = "explicit cold-process profiling experiment"]
+fn profile_static_extraction_phases() {
+    use std::time::Instant;
+    let html = "<html><head><title>Profile</title></head><body><h1>Balance sheet</h1><table><tr><th scope=col>Account</th><th scope=col>Balance</th></tr><tr><td>Cash</td><td>42</td></tr></table><button>Update</button><span hidden>SECRET</span></body></html>";
+    let begin = Instant::now();
+    let document = Html::parse_document(html);
+    let parse_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    SemanticPruner::validate_tree(&document).unwrap();
+    let validate_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    SemanticPruner::static_signals(&document);
+    let signals_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    let mut text = String::new();
+    let mut nodes = Vec::new();
+    SemanticPruner::walk_tree(document.tree.root(), &mut text, &mut nodes);
+    let walk_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    let _tables = tables::extract(&nodes);
+    let tables_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    let encoding = tiktoken_rs::cl100k_base().unwrap();
+    let tokenizer_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    let begin = Instant::now();
+    let original = encoding.encode_ordinary(html).len();
+    let extracted = encoding.encode_ordinary(&text).len();
+    let encode_ms = begin.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "{}",
+        serde_json::json!({"parse_ms":parse_ms,"validation_ms":validate_ms,"static_signals_ms":signals_ms,"walk_ms":walk_ms,"tables_ms":tables_ms,"tokenizer_ms":tokenizer_ms,"encoding_ms":encode_ms,"original_tokens":original,"raw_walk_tokens":extracted})
+    );
+}
+
+#[test]
 fn structured_tables_preserve_spans_headers_and_nested_ownership() {
     let html = r#"<table><caption>Balances</caption><thead>
       <tr><th rowspan=2>Account</th><th id=balance colspan=2 scope=colgroup>Balance</th></tr>

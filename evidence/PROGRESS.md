@@ -121,4 +121,7 @@ table preservation before dependent soak and performance measurements.
 
 | Recovery milestone | Commit | Status | Evidence |
 | --- | --- | --- | --- |
-| Native structured tables | recorded in this checkpoint | CANDIDATE, full acceptance pending | [Failing-first recovery](native-recovery-2026-12-17/RESULTS.md). Three Rust and two browser regressions now pass. All 25 Rust tests and eight focused Python tests passed. New cleanup receipts retain full observed identities. |
+| Native structured tables | ff2ab46 | DONE | [Full matrix and independent replay](native-recovery-2026-12-17/RESULTS.md). All 63 cells, 177 exact token checks, 72/72 table cells at each boundary and 1,386 independently rechecked identities. Historical article-ad failures remain explicit. |
+| Expanded quality and full gate | 14ab7a8 | DONE | 717 Python passed, seven explicit skips and 25 Rust passed. Expanded Ruff/formatting and both mypy scopes passed. Original harness failures are preserved. |
+| Native sustained memory | 14ab7a8 | RUNNING | The registered soak uses a fresh Linux export. The queued attempt refused three runtime evidence files rewritten by the full suite before collection. |
+| Native startup profiling | this evidence checkpoint | MEASURED | Three diagnostic processes measured tokenizer initialization at 104.394–110.551 ms. Controlled before/after measurement remains pending. |

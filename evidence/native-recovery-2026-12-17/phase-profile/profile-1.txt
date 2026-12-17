@@ -1,0 +1,10 @@
+   Compiling aerobrowse v0.2.0 (/var/tmp/aero-native-recovery-20261217/source/rust_core)
+    Finished `release` profile [optimized] target(s) in 19.25s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/release/build/aerobrowse/5948b6487011b169/out/aerobrowse-5948b6487011b169)
+
+running 1 test
+{"encoding_ms":0.38708299999999995,"original_tokens":82,"parse_ms":0.188322,"raw_walk_tokens":15,"static_signals_ms":0.085911,"tables_ms":0.037891,"tokenizer_ms":110.550594,"validation_ms":0.008776,"walk_ms":0.010961}
+test pruner::tests::profile_static_extraction_phases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.14s
+
