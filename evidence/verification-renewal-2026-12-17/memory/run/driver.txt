@@ -1,0 +1,4 @@
+control run_exit=0
+control analysis_exit=1
+workload run_exit=0
+workload analysis_exit=0

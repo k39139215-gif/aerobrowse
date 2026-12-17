@@ -23,7 +23,8 @@
 | Unfinished-work audit | 6b5f233 | DONE as an audit | [Current gap inventory](verification-gaps-2026-12-16/RESULTS.md) tracks 32 items and nine closed or superseded groups. Expanded quality checks retain failures. No product or engine work resumed. |
 | Verification renewal · Allocation preparation | cd15d37 | DONE | [Failing-first checks and protocol](verification-renewal-2026-12-17/allocations/RESULTS.md). Four focused tests, Ruff, formatting and focused mypy passed. |
 | Verification renewal · Allocation observation | 3b79201 | DONE for new evidence | [Retained profile and replay](verification-renewal-2026-12-17/allocations/RESULTS.md). 21 scorer/token passes, four stages, 1,468 source files verified at both boundaries, zero surviving observed identities or run cgroup. Historical omissions remain. |
-| Verification renewal · Python memory preparation | b08cb39 | DONE for preparation / collection active | [Existing protocol and preflight](verification-renewal-2026-12-17/memory/RESULTS.md). All 21 memory-harness tests passed. Active external job at /var/tmp/aero-memory-renewal-20261217. Full-duration acceptance is pending. |
+| Verification renewal · Python memory preparation | b08cb39 | DONE | [Existing protocol and preflight](verification-renewal-2026-12-17/memory/RESULTS.md). All 21 memory-harness tests passed. |
+| Verification renewal · Full Python memory gate | recorded in this milestone | DONE for current source | [Full run and independent replay](verification-renewal-2026-12-17/memory/RESULTS.md). 1,800.806 measured seconds, 586 cycles, all 211 samples and 586 complete PSS peaks. Maximum minute-minimum growth 4,096 bytes, flat cleanup, no observed survivors or runner cgroups. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
