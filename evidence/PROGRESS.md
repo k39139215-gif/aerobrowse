@@ -113,3 +113,8 @@ against the unchanged scorer. Its receipts report successful cleanup in all
 63 cells, but omit full PID/birth-time lists. Canonical JSON metrics are absent
 from native snapshots. Work stopped at that actual failed gate. No product
 repair or native soak ran, and the separate experimental M2 stop remains in force.
+
+The user subsequently authorized [native recovery and measured improvement](native-recovery-2026-12-17/PLAN.md),
+including fixing failed gates and reading Obscura's official architecture/source.
+The stopped observations above remain historical. Recovery starts with native
+table preservation before dependent soak and performance measurements.
