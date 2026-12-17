@@ -19,11 +19,14 @@ tools = [
                 "type": "object",
                 "properties": {
                     "url": {"type": "string", "description": "The URL to visit"},
-                    "force_fidelity": {"type": "boolean", "description": "Set true for dynamic pages on a supported isolated Linux host"}
+                    "force_fidelity": {
+                        "type": "boolean",
+                        "description": "Set true for dynamic pages on a supported isolated Linux host",
+                    },
                 },
-                "required": ["url"]
-            }
-        }
+                "required": ["url"],
+            },
+        },
     },
     {
         "type": "function",
@@ -34,22 +37,29 @@ tools = [
                 "type": "object",
                 "properties": {
                     "action_id": {"type": "string", "description": "Live action ID"},
-                    "generation": {"type": "string", "description": "Active snapshot generation"}
+                    "generation": {
+                        "type": "string",
+                        "description": "Active snapshot generation",
+                    },
                 },
-                "required": ["action_id", "generation"]
-            }
-        }
-    }
+                "required": ["action_id", "generation"],
+            },
+        },
+    },
 ]
+
 
 def execute_tool(name: str, args: dict) -> str:
     if name == "browse_url":
-        res = browser.fetch(args["url"], force_fidelity=args.get("force_fidelity", False))
+        res = browser.fetch(
+            args["url"], force_fidelity=args.get("force_fidelity", False)
+        )
         return str(res)
     elif name == "click_element":
         res = browser.click(args["action_id"], args["generation"])
         return str(res)
     return "Unknown tool"
+
 
 if __name__ == "__main__":
     print("Executing OpenAI Tool: browse_url on Hacker News...")

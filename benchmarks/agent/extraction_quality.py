@@ -163,12 +163,12 @@ def run() -> dict:
             }
         )
     checked = sum(row["checked_requirements"] for row in rows)
-    missing = sum(len(row["missing"]) for row in rows)
+    missing_count = sum(len(row["missing"]) for row in rows)
     return {
         **source_metadata(),
         "checked_requirements": checked,
-        "missing_requirements": missing,
-        "recall": (checked - missing) / checked,
+        "missing_requirements": missing_count,
+        "recall": (checked - missing_count) / checked,
         "cases": rows,
         "limitations": [
             "Owned synthetic corpus; predefined literal/structural requirements,not general semantic recall or live-site compatibility",

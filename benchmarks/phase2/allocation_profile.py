@@ -15,6 +15,14 @@ import tracemalloc
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
+from typing import TypedDict
+
+
+class AllocationRow(TypedDict):
+    file: str
+    bytes: int
+    allocations: int
+
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGES = (
@@ -142,7 +150,7 @@ def child(manifest_path, output, url):
         gc.collect()
         current, peak = tracemalloc.get_traced_memory()
         snapshot = tracemalloc.take_snapshot()
-        rows = [
+        rows: list[AllocationRow] = [
             {
                 "file": str(item.traceback[0].filename),
                 "bytes": item.size,

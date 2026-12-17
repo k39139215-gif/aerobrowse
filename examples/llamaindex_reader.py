@@ -4,9 +4,9 @@ AeroBrowse + LlamaIndex Reader Example
 High-efficiency web reader for RAG pipelines and vector stores.
 """
 
-from typing import List
 from llama_index.core.readers.base import BaseReader
 from llama_index.core.schema import Document
+
 from aerobrowse import AeroBrowser
 
 
@@ -17,7 +17,7 @@ class AeroBrowseWebReader(BaseReader):
         super().__init__()
         self.browser = AeroBrowser()
 
-    def load_data(self, urls: List[str]) -> List[Document]:
+    def load_data(self, urls: list[str]) -> list[Document]:
         docs = []
         for url in urls:
             res = self.browser.fetch(url)
@@ -27,8 +27,8 @@ class AeroBrowseWebReader(BaseReader):
                     "title": res["title"],
                     "url": res["url"],
                     "reduction_pct": res["reduction_pct"],
-                    "engine": res["engine"]
-                }
+                    "engine": res["engine"],
+                },
             )
             docs.append(doc)
         return docs

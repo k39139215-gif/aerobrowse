@@ -160,7 +160,7 @@ async def run(
         {
             "index": i,
             "completed": counts[i] - 1,
-            "worker_reaped": not psutil.pid_exists(pid),
+            "worker_reaped": pid is not None and not psutil.pid_exists(pid),
         }
         for i, pid in enumerate(pids)
     ]

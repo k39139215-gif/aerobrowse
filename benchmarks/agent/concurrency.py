@@ -34,7 +34,7 @@ def run(concurrency=2, iterations=3):
             "session_id": sid,
             "elapsed_seconds": time.monotonic() - start,
             "success": True,
-            "worker_reaped": not psutil.pid_exists(pid),
+            "worker_reaped": pid is not None and not psutil.pid_exists(pid),
         }
 
     start = time.monotonic()

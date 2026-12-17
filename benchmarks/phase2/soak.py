@@ -9,6 +9,7 @@ import time
 from collections import deque
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 import psutil
 
@@ -45,12 +46,12 @@ class SoakHistory:
     """Keep only the comparison window; complete samples are streamed to disk."""
 
     def __init__(self):
-        self.window = deque(maxlen=6)
+        self.window: deque[dict[str, Any]] = deque(maxlen=6)
         self.iterations = 0
         self.first_rss = self.last_rss = self.max_rss = 0
-        self.minutes = deque(maxlen=6)
-        self.minute = None
-        self.minute_min = None
+        self.minutes: deque[int] = deque(maxlen=6)
+        self.minute: int | None = None
+        self.minute_min: int | None = None
 
     def record(self, row):
         self.iterations += 1
@@ -68,7 +69,11 @@ class SoakHistory:
                 self.minutes.append(self.minute_min)
             self.minute, self.minute_min = minute, self.last_rss
         else:
-            self.minute_min = min(self.minute_min, self.last_rss)
+            self.minute_min = (
+                min(self.minute_min, self.last_rss)
+                if self.minute_min is not None
+                else self.last_rss
+            )
 
     def violations(self):
         found = [

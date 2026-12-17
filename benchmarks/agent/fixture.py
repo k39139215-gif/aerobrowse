@@ -5,14 +5,25 @@ import secrets
 import threading
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import TypedDict
 from urllib.parse import parse_qs, urlsplit
+
+
+class TaskState(TypedDict):
+    record: str
+    submitted: bool
+    logins: int
+    logouts: int
+    searches: int
+    details: int
+    dynamic: int
 
 
 class AgentFixture:
     def __init__(self):
         self.lock = threading.Lock()
         self.sessions: set[str] = set()
-        self.state = {
+        self.state: TaskState = {
             "record": "Original",
             "submitted": False,
             "logins": 0,
@@ -201,7 +212,7 @@ class AgentFixture:
 
     def verdict(self, task: str, answer: str) -> bool:
         with self.lock:
-            state = dict(self.state)
+            state = self.state.copy()
         if task == "documentation":
             return "17" in answer and "day" in answer.lower()
         if task == "search":
