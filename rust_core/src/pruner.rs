@@ -1,6 +1,8 @@
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 
+mod tables;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionElement {
     pub id: usize,
@@ -16,6 +18,8 @@ pub struct PrunedResult {
     pub title: String,
     pub markdown: String,
     pub actions: Vec<ActionElement>,
+    #[serde(default)]
+    pub tables: Vec<tables::Table>,
     pub original_chars: usize,
     pub pruned_chars: usize,
     pub character_reduction_pct: f64,
@@ -69,6 +73,7 @@ impl SemanticPruner {
         let mut raw_markdown = String::new();
         let mut candidates = Vec::new();
         Self::walk_tree(document.tree.root(), &mut raw_markdown, &mut candidates);
+        let tables = tables::extract(&candidates);
 
         // Build label indexes once; never scan the full document for each control.
         let mut ids = std::collections::HashMap::new();
@@ -164,6 +169,7 @@ impl SemanticPruner {
             needs_fidelity,
             static_incomplete_reasons: static_actions.then_some(reasons),
             actions,
+            tables,
             original_chars,
             pruned_chars,
             character_reduction_pct: (reduction_pct * 10.0).round() / 10.0,

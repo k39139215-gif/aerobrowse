@@ -118,3 +118,7 @@ The user subsequently authorized [native recovery and measured improvement](nati
 including fixing failed gates and reading Obscura's official architecture/source.
 The stopped observations above remain historical. Recovery starts with native
 table preservation before dependent soak and performance measurements.
+
+| Recovery milestone | Commit | Status | Evidence |
+| --- | --- | --- | --- |
+| Native structured tables | recorded in this checkpoint | CANDIDATE, full acceptance pending | [Failing-first recovery](native-recovery-2026-12-17/RESULTS.md). Three Rust and two browser regressions now pass. All 25 Rust tests and eight focused Python tests passed. New cleanup receipts retain full observed identities. |

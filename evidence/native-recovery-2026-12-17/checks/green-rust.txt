@@ -1,0 +1,33 @@
+   Compiling aerobrowse v0.2.0 (/var/tmp/aero-native-recovery-20261217/source/rust_core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.57s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)
+
+running 25 tests
+test native_browser::diagnostics::tests::diagnostic_limit_is_strict ... ok
+test native_browser::diagnostics::tests::navigation_resets_only_on_new_main_document ... ok
+test native_browser::diagnostics::tests::network_records_finish_fail_and_redact_urls ... ok
+test native_browser::tests::shared_actions_require_exact_nodes_and_generation ... ok
+test native_mcp::tests::search_preserves_unicode_offsets_and_complete_characters ... ok
+test native_browser::diagnostics::tests::console_and_urls_are_bounded_without_retaining_handles_or_bodies ... ok
+test native_network::tests::defaults_deny_private_and_explicit_cidrs_are_narrow ... ok
+test native_network::tests::socket_origins_require_canonical_scheme_host_and_port ... ok
+test native_network::tests::authorization_is_validated_replaced_and_cleared_by_origin ... ok
+test pruner::tests::live_snapshots_omit_static_hints ... ok
+test pruner::tests::structured_tables_exclude_hidden_descendants_and_control_values ... ok
+test pruner::tests::table_header_inference_resets_row_spans_at_row_groups ... ok
+test security::tests::public_addresses ... ok
+test security::tests::blocked_networks_and_schemes ... ok
+test turbo::tests::identity_is_case_insensitive_but_other_encodings_fail ... ok
+test pruner::tests::structured_tables_preserve_spans_headers_and_nested_ownership ... ok
+test native_browser::diagnostics::tests::buffers_are_bounded_and_recent_with_explicit_drops ... ok
+test native_browser::websocket::tests::socket_messages_enforce_decoded_byte_limits ... ok
+test native_network::tests::broker_accepts_identity_case_variants_and_rejects_other_encodings ... ok
+test pruner::tests::hidden_descendant_text_does_not_escape_in_action_labels ... ok
+test pruner::tests::accessible_name_priority_and_image_text_match_static_contract ... ok
+test pruner::tests::hidden_ancestors_and_credential_urls_do_not_leak_into_actions ... ok
+test pruner::tests::does_not_expose_form_values_as_actions ... ok
+test pruner::tests::shared_pruner_vectors ... ok
+test pruner::tests::measures_real_tokens_and_rejects_deep_documents ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+

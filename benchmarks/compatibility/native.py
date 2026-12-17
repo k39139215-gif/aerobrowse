@@ -110,7 +110,8 @@ class NativeSession:
 
     def close(self):
         if self.process.poll() is None:
-            self.process.stdin.close()
+            if self.process.stdin is not None:
+                self.process.stdin.close()
             try:
                 self.process.wait(timeout=15)
             except subprocess.TimeoutExpired:
@@ -127,6 +128,10 @@ class NativeSession:
         return {
             "exit": self.process.returncode,
             "observed_identities": len(self.identities),
+            "identity_records": [
+                {"pid": pid, "created_at": birth}
+                for pid, birth in sorted(self.identities)
+            ],
             "survivors": alive,
             "cgroup_left": self.cgroup.exists(),
         }
@@ -216,7 +221,7 @@ def analyze(rows, oracles=None):
         c["id"]: c for c in cases() + json.loads(HELD_OUT.read_text())
     }
     failures = []
-    historical_failures = []
+    historical_failures: list[dict[str, str | int]] = []
     token_checks = 0
     encoding = independent_encoding()
     for row in rows:
@@ -299,11 +304,11 @@ def analyze(rows, oracles=None):
             if operation["request"]["id"] != result.get("id"):
                 raise ValueError("Native request and response IDs differ")
             if result.get("success") and "markdown" in result:
-                expected = len(
+                expected_tokens = len(
                     encoding.encode(result["markdown"], disallowed_special=())
                 )
                 token_checks += 1
-                if expected != result.get("extracted_tokens"):
+                if expected_tokens != result.get("extracted_tokens"):
                     failures.append(
                         {
                             "id": row["id"],

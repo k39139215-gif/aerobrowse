@@ -1,6 +1,83 @@
 use super::*;
 
 #[test]
+fn structured_tables_preserve_spans_headers_and_nested_ownership() {
+    let html = r#"<table><caption>Balances</caption><thead>
+      <tr><th rowspan=2>Account</th><th id=balance colspan=2 scope=colgroup>Balance</th></tr>
+      <tr><th id=debit scope=col>Debit</th><th scope=col>Credit</th></tr></thead><tbody>
+      <tr><th scope=row>Cash</th><td headers="balance debit">42</td><td>0</td></tr>
+      <tr><th scope=row>Bank</th><td>7<table><tr><th>Nested</th><td>9</td></tr></table></td><td>1</td></tr>
+    </tbody></table>"#;
+    let value = serde_json::to_value(SemanticPruner::prune_live(html, "", false).unwrap()).unwrap();
+    let tables = &value["tables"];
+    assert_eq!(tables[0]["caption"], "Balances");
+    assert_eq!(tables[0]["rows"][0][0]["rowspan"], "2");
+    assert_eq!(tables[0]["rows"][0][1]["colspan"], "2");
+    assert_eq!(
+        tables[0]["rows"][1][0]["position"],
+        serde_json::json!({"row":1,"column":1})
+    );
+    assert_eq!(
+        tables[0]["rows"][2][1]["resolved_headers"],
+        serde_json::json!([
+            {"id":"balance","text":"Balance"},{"id":"debit","text":"Debit"}
+        ])
+    );
+    assert_eq!(
+        tables[0]["rows"][2][1]["inferred_headers"],
+        serde_json::json!([])
+    );
+    assert_eq!(tables[0]["rows"][3][1]["text"], "7");
+    assert_eq!(
+        tables[0]["rows"][3][1]["nested_tables"],
+        serde_json::json!([1])
+    );
+    assert_eq!(tables[1]["parent_table"], 0);
+    assert_eq!(
+        tables[1]["parent_cell"],
+        serde_json::json!({"row":3,"column":1})
+    );
+    assert_eq!(tables[1]["rows"][0][1]["text"], "9");
+    assert_eq!(
+        tables[1]["rows"][0][1]["inferred_headers"],
+        serde_json::json!([
+            {"text":"Nested","row":0,"column":0,"scope":"auto"}
+        ])
+    );
+}
+
+#[test]
+fn structured_tables_exclude_hidden_descendants_and_control_values() {
+    let html = r#"<table hidden><tr><td>HIDDEN_TABLE_SECRET</td></tr></table>
+      <table><tr><th scope=col>Public</th><td>42<span hidden>HIDDEN_CELL_SECRET</span>
+      <textarea>FORM_VALUE_SECRET</textarea><template>TEMPLATE_SECRET</template></td></tr>
+      <tr aria-hidden=true><td>HIDDEN_ROW_SECRET</td></tr></table>"#;
+    let value = serde_json::to_value(SemanticPruner::prune_live(html, "", false).unwrap()).unwrap();
+    assert_eq!(value["tables"][0]["rows"][0][1]["text"], "42");
+    assert_eq!(value["tables"].as_array().unwrap().len(), 1);
+    assert_eq!(value["tables"][0]["rows"].as_array().unwrap().len(), 1);
+    assert!(!value.to_string().contains("SECRET"));
+}
+
+#[test]
+fn table_header_inference_resets_row_spans_at_row_groups() {
+    let html = r#"<table><thead><tr><th scope=col>A</th><th scope=col>B</th></tr></thead>
+      <tbody><tr><th scope=rowgroup rowspan=900000>Group</th><td>42</td></tr></tbody>
+      <tbody><tr><td>7</td><td>9</td></tr></tbody></table>"#;
+    let value = serde_json::to_value(SemanticPruner::prune_live(html, "", false).unwrap()).unwrap();
+    assert_eq!(
+        value["tables"][0]["rows"][2][0]["position"],
+        serde_json::json!({"row":2,"column":0})
+    );
+    assert_eq!(
+        value["tables"][0]["rows"][2][0]["inferred_headers"],
+        serde_json::json!([
+            {"text":"A","row":0,"column":0,"scope":"col"}
+        ])
+    );
+}
+
+#[test]
 fn live_snapshots_omit_static_hints() {
     let result = SemanticPruner::prune_live("<iframe srcdoc></iframe>", "", false).unwrap();
     let json = serde_json::to_value(result).unwrap();

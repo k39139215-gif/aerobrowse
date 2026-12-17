@@ -1,0 +1,44 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_native_first_response_preserves_structured_tables[ssr] __________
+
+native = <test_native_fidelity.native.<locals>.Client object at 0x7d0a7e9982f0>
+variant = 'ssr'
+
+    @pytest.mark.parametrize("variant", ["ssr", "csr"])
+    def test_native_first_response_preserves_structured_tables(native, variant):
+        from benchmarks.compatibility.fixtures import cases, fixture_servers
+        from benchmarks.compatibility.native import scored
+    
+        case = next(case for case in cases() if case["id"] == "tables-" + variant)
+        with fixture_servers() as base:
+            page = native.call("navigate", url=base + "/tables-" + variant)
+            assert page["success"], page
+>           assert scored(case, page, base)["passed"], page
+E           AssertionError: {'actions': [], 'character_reduction_pct': 51.6, 'engine': 'fidelity', 'extracted_tokens': 74, ...}
+E           assert False
+
+tests/test_native_fidelity.py:162: AssertionError
+_________ test_native_first_response_preserves_structured_tables[csr] __________
+
+native = <test_native_fidelity.native.<locals>.Client object at 0x7d0a7e8eb770>
+variant = 'csr'
+
+    @pytest.mark.parametrize("variant", ["ssr", "csr"])
+    def test_native_first_response_preserves_structured_tables(native, variant):
+        from benchmarks.compatibility.fixtures import cases, fixture_servers
+        from benchmarks.compatibility.native import scored
+    
+        case = next(case for case in cases() if case["id"] == "tables-" + variant)
+        with fixture_servers() as base:
+            page = native.call("navigate", url=base + "/tables-" + variant)
+            assert page["success"], page
+>           assert scored(case, page, base)["passed"], page
+E           AssertionError: {'actions': [], 'character_reduction_pct': 52.8, 'engine': 'fidelity', 'extracted_tokens': 74, ...}
+E           assert False
+
+tests/test_native_fidelity.py:162: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_native_fidelity.py::test_native_first_response_preserves_structured_tables[ssr]
+FAILED tests/test_native_fidelity.py::test_native_first_response_preserves_structured_tables[csr]
+2 failed, 27 deselected in 12.65s

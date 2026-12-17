@@ -150,6 +150,21 @@ def test_native_first_response_waits_for_content(native):
             assert "HIDDEN_SECRET" not in str(first)
 
 
+@pytest.mark.parametrize("variant", ["ssr", "csr"])
+def test_native_first_response_preserves_structured_tables(native, variant):
+    from benchmarks.compatibility.fixtures import cases, fixture_servers
+    from benchmarks.compatibility.native import scored
+
+    case = next(case for case in cases() if case["id"] == "tables-" + variant)
+    with fixture_servers() as base:
+        page = native.call("navigate", url=base + "/tables-" + variant)
+        assert page["success"], page
+        assert scored(case, page, base)["passed"], page
+        assert page["tables"][0]["rows"][3][1]["text"] == "7"
+        assert page["tables"][1]["parent_table"] == 0
+        assert native.call("close")["success"]
+
+
 def test_native_nested_snapshot_and_action_identity(native):
     from benchmarks.compatibility.fixtures import fixture_servers
 

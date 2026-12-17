@@ -5,6 +5,28 @@ import pytest
 from benchmarks.compatibility import native
 
 
+def test_native_cleanup_retains_process_birth_identities(tmp_path):
+    import subprocess
+    import sys
+
+    import psutil
+
+    peer = native.NativeSession.__new__(native.NativeSession)
+    peer.process = subprocess.Popen(
+        [sys.executable, "-c", "import sys; sys.stdin.read()"],
+        stdin=subprocess.PIPE,
+    )
+    birth = psutil.Process(peer.process.pid).create_time()
+    peer.identities = {(peer.process.pid, birth)}
+    peer.log = (tmp_path / "stderr.txt").open("xb")
+    peer.cgroup = tmp_path / "removed-cgroup"
+    result = peer.close()
+    assert result["exit"] == 0 and not result["survivors"]
+    assert result["identity_records"] == [
+        {"pid": peer.process.pid, "created_at": birth}
+    ]
+
+
 def test_native_scoring_rejects_missing_tables_and_incorrect_action_state():
     case = {
         "must_appear": ["Public balance"],
