@@ -1,4 +1,4 @@
-# AeroBrowse continuation · December 16, 2026
+# AeroBrowse continuation · December 17, 2026
 
 | Phase | Commit | Status | Evidence and reason |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 | Verification follow-up · CPU overhead | 1e0df46 | DONE | [Five alternating rounds](verification-followup/RESULTS.md), 310 verified navigations and server requests. No cold, warm or helper-cost change beyond spread. Separate profile recovered after harness output-permission failure. |
 | Verification follow-up · Current process roles | 0a9ddba | DONE | [18 cells and full replay](verification-followup/RESULTS.md). 378 verified outputs, 1,664 complete samples and 288 identified peak members. Classification corrections preserve original data. |
 | Verification follow-up · Python allocations | 0a9ddba | DONE with limits | [Separate four-stage observation](verification-followup/RESULTS.md). 21 success/marker checks and zero children after close. Raw pages and start/end digest were not retained. |
-| Verification follow-up · Hosted CI and macOS | 0a9ddba | UNAVAILABLE | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
+| Verification follow-up · Hosted CI and macOS | 0a9ddba | NOT ESTABLISHED BY INSPECTED ROUTES | [Read-only access evidence](verification-followup/platforms/access.json). Remote lacks local checkpoint, no push authorized, no macOS runtime established. |
 | 5 · Registration | 974416b | DONE | [Design](engine-spike/DESIGN.md) and [criteria](engine-spike/PROTOCOL.md) committed before engine runs. |
 | 5 · M1 arena DOM | feb2ec2 | DONE | [M1 results](engine-spike/m1/RESULTS.md). Two focused passes and all three static SSR payload scores passed. |
 | 5 · M2 embedded engine | 1dccc5e | STOPPED / NO-GO | [M2 results](engine-spike/m2/RESULTS.md). Eight of eleven cases passed. React, Vue and Angular failed. Offline score, token, input-hash and cleanup replay passed. |
@@ -59,7 +59,7 @@ within spread. Fresh direct/SDK trees and a separate allocation profile are
 reported in [the follow-up](verification-followup/RESULTS.md), with
 independent hash, process-sample, scorer and exact-token replay. The new
 roles do not recover historical PID roles. No product or dependency changed.
-Hosted validation of the local revision and macOS execution remain unavailable.
+Hosted validation of the local revision and macOS execution were not established by the inspected routes.
 
 The [December 16 follow-up report](FOLLOWUP-REPORT-2026-12-16.md) consolidates
 the finished measurements, validation receipts and remaining platform limits.
@@ -82,6 +82,18 @@ benchmark type errors in five files within the expanded diagnostic scope.
 GitHub lacks audited commit d2ff603. No usable macOS runtime was established,
 and both actual-model evaluation settings are absent in Windows and WSL.
 The [inventory](verification-gaps-2026-12-16/RESULTS.md) separates local
-measurement work, stopped Phase 5 criteria, missing implementation and
-historical data that cannot be reconstructed. It preserves every earlier
+measurement work, stopped Phase 5 criteria, inspected implementation and
+observations absent from the inspected archives. Other recovery sources
+were not exhausted. It preserves every earlier
 report and does not relabel any failed or unmeasured gate as complete.
+
+
+The user's December 17 correction requires testing before asserting a limit.
+The [classification amendment](verification-gaps-2026-12-17/RESULTS.md)
+therefore supersedes stronger access and irrecoverability labels from the
+earlier gap inventory. Unrun checks remain unknown, observed failures stay
+scoped to their cases, and code refusals describe the inspected launch path.
+No universal limit follows from the 32 inventory entries. The M2 stop comes
+from the user's explicit master plan. The assistant-selected 90-minute
+duration is not a user-imposed general ceiling. No engine or browser workload
+was restarted, and all earlier raw evidence remains unchanged.

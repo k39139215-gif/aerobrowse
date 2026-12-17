@@ -1,0 +1,88 @@
+{
+  "observed_utc": "2026-12-17T15:07:45.017485+00:00",
+  "head": "b8488099a695372cdfee4697bda0a7987fb2964a",
+  "local_environment_presence": {
+    "OPENAI_API_KEY": false,
+    "AEROBROWSE_EVAL_MODEL": false
+  },
+  "secret_values_read": false,
+  "probes": [
+    {
+      "name": "local-head",
+      "arguments": [
+        "git",
+        "-c",
+        "safe.directory=C:/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit": 0,
+      "stdout_sha256": "c41b5a0575c7f2c44a4a2a87a666e64414ac54bed95095988d4e0f4be7ad4092",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "remote-commit",
+      "arguments": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/commits/b8488099a695372cdfee4697bda0a7987fb2964a",
+        "--jq",
+        "{sha:.sha}"
+      ],
+      "exit": 1,
+      "stdout_sha256": "836b58d63115b687937ebca105afe32ccf5dbc1af84b1bf36b666f74360690d8",
+      "stderr_sha256": "9946fcc2f19deb23a965ad92759f521c24a45c7906f69910a2d2db4dc0a6ae33"
+    },
+    {
+      "name": "revision-workflows",
+      "arguments": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/actions/runs",
+        "-X",
+        "GET",
+        "-f",
+        "head_sha=b8488099a695372cdfee4697bda0a7987fb2964a",
+        "-f",
+        "per_page=5",
+        "--jq",
+        "{total_count, runs:[.workflow_runs[]|{id,head_sha,status,conclusion}]}"
+      ],
+      "exit": 0,
+      "stdout_sha256": "ff4da195d9d58f4d20dd56cff57efe1c20464ba4e025b233e957d20f58a31659",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "evaluation-secret-metadata",
+      "arguments": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/actions/secrets",
+        "--jq",
+        "{total_count, evaluation_secret_listed:([.secrets[].name] | index(\"OPENAI_API_KEY\") != null)}"
+      ],
+      "exit": 0,
+      "stdout_sha256": "42e645b730550e74c156227210a3a2d82c9f4bab659cdc990c60abd708beca6b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "evaluation-model-metadata",
+      "arguments": [
+        "gh",
+        "api",
+        "repos/k39139215-gif/aerobrowse/actions/variables/AEROBROWSE_EVAL_MODEL",
+        "--jq",
+        "{name, value_present:(.value|length>0)}"
+      ],
+      "exit": 1,
+      "stdout_sha256": "7daec3e7b1d8d4e43b020d824bb8d9711d4aec5d5713a3e7ba631568e6aca662",
+      "stderr_sha256": "d2c8985c89b29a842ac4946d13bdbc297709f44f20bb968faf9682664b211db6"
+    }
+  ],
+  "limits_of_inference": [
+    "A failed endpoint or missing commit applies only to that tested route and revision.",
+    "Variable or secret metadata does not enumerate every usable provider, account or configuration source.",
+    "No local SSH config is not proof that macOS access is impossible or unavailable everywhere.",
+    "No browser or engine workload, remote write, dispatch, push or merge occurred."
+  ]
+}
