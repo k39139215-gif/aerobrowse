@@ -1,0 +1,4 @@
+{"stage": "after_engine_import", "python_current_bytes": 4114573}
+{"stage": "after_first_fetch", "python_current_bytes": 36787021}
+{"stage": "after_21_fetches", "python_current_bytes": 36785361}
+{"stage": "after_close", "python_current_bytes": 36189974}
