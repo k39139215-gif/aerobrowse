@@ -25,7 +25,9 @@
 | Verification renewal · Allocation observation | 3b79201 | DONE for new evidence | [Retained profile and replay](verification-renewal-2026-12-17/allocations/RESULTS.md). 21 scorer/token passes, four stages, 1,468 source files verified at both boundaries, zero surviving observed identities or run cgroup. Historical omissions remain. |
 | Verification renewal · Python memory preparation | b08cb39 | DONE | [Existing protocol and preflight](verification-renewal-2026-12-17/memory/RESULTS.md). All 21 memory-harness tests passed. |
 | Verification renewal · Full Python memory gate | 80ddaa5 | DONE for current source | [Full run and independent replay](verification-renewal-2026-12-17/memory/RESULTS.md). 1,800.806 measured seconds, 586 cycles, all 211 samples and 586 complete PSS peaks. Maximum minute-minimum growth 4,096 bytes, flat cleanup, no observed survivors or runner cgroups. |
-| Verification renewal · Native matrix preparation | recorded in this milestone | DONE for preparation | [Failing-first tests and protocol](verification-renewal-2026-12-17/native/RESULTS.md). Seven combined allocation/native tests passed, including four native tests. Source-matched binary build and matrix collection are pending. |
+| Verification renewal · Native matrix preparation | 2cf0d03 | DONE for preparation | [Failing-first tests and protocol](verification-renewal-2026-12-17/native/RESULTS.md). Seven combined allocation/native tests passed, including four native tests. |
+| Verification renewal · Native matrix observation | recorded with this report | STOPPED / FAILED | [Matrix and independent replay](verification-renewal-2026-12-17/native/RESULTS.md). All 63 cells completed, with 177 exact Markdown token passes. Both table cases failed at first and readiness-assisted boundaries in all three rounds. Structured table expectations matched 0 / 72 at each boundary. |
+| Verification renewal · Native memory and lifecycle soak | — | NOT STARTED | The completed native compatibility gate failed. The registered stop rule applies, so native memory growth and sustained lifecycle behavior remain unmeasured. |
 
 The December 14 failed receipts remain preserved. Existing Next.js dependencies
 on Linux storage resolved the two startup failures without product or deadline
@@ -102,3 +104,12 @@ No universal limit follows from the 32 inventory entries. The M2 stop comes
 from the user's explicit master plan. The assistant-selected 90-minute
 duration is not a user-imposed general ceiling. No engine or browser workload
 was restarted, and all earlier raw evidence remains unchanged.
+
+The subsequent [December 17 renewal amendment](verification-renewal-2026-12-17/RESULTS.md)
+updates G09 to G12 with new observations while preserving both earlier audits.
+Allocation replay and the full-duration Python memory gate passed for their
+frozen sources. The native matrix then failed structured table extraction
+against the unchanged scorer. Its receipts report successful cleanup in all
+63 cells, but omit full PID/birth-time lists. Canonical JSON metrics are absent
+from native snapshots. Work stopped at that actual failed gate. No product
+repair or native soak ran, and the separate experimental M2 stop remains in force.

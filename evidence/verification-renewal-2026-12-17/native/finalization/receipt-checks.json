@@ -1,0 +1,27 @@
+{
+  "reporting_date": "2026-12-17",
+  "reporting_timezone": "Asia/Calcutta",
+  "archive_hash_checks": [
+    {
+      "dataset": "allocations",
+      "verified_data_files": 11,
+      "hashes_match": true
+    },
+    {
+      "dataset": "memory",
+      "verified_data_files": 14,
+      "hashes_match": true
+    },
+    {
+      "dataset": "native",
+      "verified_data_files": 65,
+      "hashes_match": true
+    }
+  ],
+  "fresh_native_replay_matches_archived_hashes": true,
+  "frozen_native_files_verified": 1515,
+  "native_replay_verified": true,
+  "native_matrix_gate_passed": false,
+  "native_cells": 63,
+  "native_token_checks": 177
+}

@@ -1,0 +1,100 @@
+127.0.0.1 - - [17/Dec/2026 17:14:08] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:08] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:09] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:14:09] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 1, "id": "react", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:14:13] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:13] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:14] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:14:14] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 1, "id": "vue", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:14:18] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:18] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:14:20] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:14:20] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 1, "id": "angular", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "nextjs", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "same-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "same-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "cross-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "cross-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "shadow-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "shadow-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "forms-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "forms-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "lazy-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "lazy-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "routing-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "routing-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "tables-ssr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "tables-csr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "article-ad", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "light-ui", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 1, "id": "long-report", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:15:35] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:35] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:35] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:15:35] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 2, "id": "react", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:15:39] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:39] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:39] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:15:39] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 2, "id": "vue", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:15:43] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:43] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:15:45] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:15:45] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 2, "id": "angular", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "nextjs", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "same-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "same-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "cross-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "cross-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "shadow-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "shadow-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "forms-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "forms-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "lazy-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "lazy-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "routing-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "routing-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "tables-ssr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "tables-csr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "article-ad", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "light-ui", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 2, "id": "long-report", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:16:53] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:16:53] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:16:54] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:16:54] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 3, "id": "react", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:16:57] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:16:57] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:16:58] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:16:58] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 3, "id": "vue", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+127.0.0.1 - - [17/Dec/2026 17:17:01] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:17:01] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [17/Dec/2026 17:17:02] code 404, message File not found
+127.0.0.1 - - [17/Dec/2026 17:17:02] "GET /favicon.ico HTTP/1.1" 404 -
+{"round": 3, "id": "angular", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "nextjs", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "same-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "same-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "cross-frame-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "cross-frame-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "shadow-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "shadow-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "forms-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "forms-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "lazy-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "lazy-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "routing-ssr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "routing-csr", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "tables-ssr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "tables-csr", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "article-ad", "first_passed": false, "ready_passed": false, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "light-ui", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"round": 3, "id": "long-report", "first_passed": true, "ready_passed": true, "cleanup": {"exit": 0, "observed_identities": 22, "survivors": [], "cgroup_left": false}}
+{"success": false, "cells": 63, "token_checks": 177, "failures": [{"id": "tables-ssr", "round": 1, "check": "first_response"}, {"id": "tables-ssr", "round": 1, "check": "ready_snapshot"}, {"id": "tables-csr", "round": 1, "check": "first_response"}, {"id": "tables-csr", "round": 1, "check": "ready_snapshot"}, {"id": "tables-ssr", "round": 2, "check": "first_response"}, {"id": "tables-ssr", "round": 2, "check": "ready_snapshot"}, {"id": "tables-csr", "round": 2, "check": "first_response"}, {"id": "tables-csr", "round": 2, "check": "ready_snapshot"}, {"id": "tables-ssr", "round": 3, "check": "first_response"}, {"id": "tables-ssr", "round": 3, "check": "ready_snapshot"}, {"id": "tables-csr", "round": 3, "check": "first_response"}, {"id": "tables-csr", "round": 3, "check": "ready_snapshot"}], "historical_article_ad_failures": [{"id": "article-ad", "round": 1, "check": "first_response"}, {"id": "article-ad", "round": 1, "check": "ready_snapshot"}, {"id": "article-ad", "round": 2, "check": "first_response"}, {"id": "article-ad", "round": 2, "check": "ready_snapshot"}, {"id": "article-ad", "round": 3, "check": "first_response"}, {"id": "article-ad", "round": 3, "check": "ready_snapshot"}], "source_start": {"checked_at": "2026-12-17T17:14:02.640270+00:00", "verified_files": 1515, "manifest_files_sha256": "6b5e516157b436daf06827c145d9b0e401d6d8bbeaa7da817a8297100bf15a6e", "source_sha256": "ecf1a3abd1f1482346d2f5e841431eba1a666fa1d34d78219d5dfdc22dde85eb", "commit": "2cf0d033bd47c3ea5352e93106f1e0ffbbe4e44f"}, "source_end": {"checked_at": "2026-12-17T17:18:11.880478+00:00", "verified_files": 1515, "manifest_files_sha256": "6b5e516157b436daf06827c145d9b0e401d6d8bbeaa7da817a8297100bf15a6e", "source_sha256": "ecf1a3abd1f1482346d2f5e841431eba1a666fa1d34d78219d5dfdc22dde85eb", "commit": "2cf0d033bd47c3ea5352e93106f1e0ffbbe4e44f"}, "binary_sha256": "92f77bc5e777d81f734d05ca6f0784cb67a9555f1401f6a8e899279a070898f9", "built_inputs": {"/var/tmp/aero-native-renewal-20261217/source/tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0", "/var/tmp/aero-native-renewal-20261217/source/tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b", "/var/tmp/aero-native-renewal-20261217/source/tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67", "/var/tmp/aero-native-renewal-20261217/source/tests/compatibility/nextjs/.next/BUILD_ID": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be"}}

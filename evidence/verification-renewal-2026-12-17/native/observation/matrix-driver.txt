@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/var/tmp/aero-native-renewal-20261217/source/benchmarks/compatibility/native.py", line 403, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/var/tmp/aero-native-renewal-20261217/source/benchmarks/compatibility/native.py", line 346, in main
+    inputs = {str(path): sha256(path) for path in built_inputs}
+                         ~~~~~~^^^^^^
+  File "/var/tmp/aero-native-renewal-20261217/source/benchmarks/phase2/allocation_profile.py", line 29, in sha256
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+                          ~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 778, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 772, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/aero-native-renewal-20261217/source/tests/compatibility/react/dist/app.js'
