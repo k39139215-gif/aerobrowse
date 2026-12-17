@@ -23,7 +23,7 @@ The allocation observation was committed in `3b79201` after preparation in
 `cd15d37`. The full Python memory observation was committed in `80ddaa5` after
 registration in `b08cb39` and the active-job checkpoint in `2c670bb`. Native
 matrix preparation was committed in `2cf0d03` before its build and collection.
-The failed native observation is saved with this amendment and indexed in
+The failed native observation was committed in `db1eb54` and is indexed in
 [PROGRESS.md](../PROGRESS.md). No product or dependency changed.
 
 The Python memory replay checked all 1,489 frozen files, 211 scheduled samples,
