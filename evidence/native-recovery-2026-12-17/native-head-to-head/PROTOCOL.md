@@ -10,10 +10,13 @@ reports, baselines and raw streams remain unchanged.
 
 The four rotated configurations are the pre-repair native binary (N), Obscura
 v0.2.9 default (D), Obscura v0.2.9 with `networkidle0` (J), and the repaired
-native binary (A). N is the preserved 029184c-era binary with SHA-256
+native binary (A). N is the preserved binary built from source checkpoint
+`4854c3e11ca0e4af21b1ae4830356771cf179244`, immediately before the output
+thread repair, with SHA-256
 `41ba85e1babd146a4dedb81802912cf913cc2ec7ed9b1290e073db140e07e6f8`. A is
 the repaired native output-thread build with SHA-256
-`7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30`. Both
+`7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30`, built
+from source checkpoint `4d3639d`. Both
 native binaries use the same installed Chromium 1255 executable and allow only
 `127.0.0.1/32` for the owned fixtures. The Obscura executable and worker must
 match the original hashes in CRITERIA.md.
