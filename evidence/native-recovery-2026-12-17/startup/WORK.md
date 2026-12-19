@@ -8,18 +8,19 @@ The pinned Obscura binary and existing oracles remain unchanged.
 ## Completion checklist
 
 - [x] Frame the work and preserve the starting diff.
-- [ ] Fan out independent startup, benchmark, and gate reviews.
-- [ ] Aggregate every review and resolve proved defects.
-- [ ] Restore generated Linux fixtures with matching source hashes.
-- [ ] Complete the Linux Python, Rust, lint, format, and typing gates.
-- [ ] Measure before and after on common owned fixtures in alternating order.
-- [ ] Replay exact tokens, scores, input hashes, and process cleanup.
+- [x] Review startup, benchmark, and gate setup in the main session under the current single-agent instruction.
+- [x] Resolve the constructor import issue and add a regression.
+- [x] Restore generated Linux fixtures with matching source hashes.
+- [x] Complete the Linux Python, Rust, lint, format, and typing gates.
+- [x] Measure before and after on common owned fixtures in alternating order.
+- [x] Replay exact tokens, scores, input hashes, and native process cleanup.
 - [ ] Complete the registered native memory observation.
-- [ ] Report measured differences, update progress, and commit the milestone.
+- [x] Report measured differences and update progress.
+- [ ] Commit the milestone and run the registered native memory observation.
 
 ## Review partition
 
-Three local reviewers independently inspect startup behavior, benchmark
-correctness, and Linux verification setup. Each writes a separate review file.
-The main agent owns source edits, all acceptance runs, and the final judgment.
-No review result alone establishes a performance win.
+The single-agent requirement applies to this continuation. Existing startup and
+gate review artifacts were read directly, and benchmark behavior was checked
+against the runner, scorer, focused tests, raw results, and independent replay.
+No source review alone establishes a performance win.

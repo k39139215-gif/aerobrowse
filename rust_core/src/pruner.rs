@@ -134,13 +134,8 @@ impl SemanticPruner {
         let markdown = cleaned_lines.join("\n\n");
 
         let pruned_chars = markdown.chars().count();
-        static TOKENIZER: std::sync::OnceLock<Result<tiktoken_rs::CoreBPE, String>> =
-            std::sync::OnceLock::new();
         let metrics = if token_metrics {
-            let enc = TOKENIZER
-                .get_or_init(|| tiktoken_rs::cl100k_base().map_err(|_| "TOKENIZER_ERROR".into()))
-                .as_ref()
-                .map_err(Clone::clone)?;
+            let enc = crate::tokenizer::exact()?;
             let original_tokens = enc.encode_ordinary(html_str).len();
             let extracted_tokens = enc.encode_ordinary(&markdown).len();
             let token_reduction = if original_tokens > 0 {

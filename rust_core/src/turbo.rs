@@ -34,6 +34,7 @@ impl TurboEngine {
     async fn fetch_inner(&self, input: &str) -> Result<TurboResponse, String> {
         let start = Instant::now();
         let mut url = security::parse_url(input)?;
+        crate::tokenizer::prewarm();
         for hop in 0..=5 {
             let addresses = security::resolve(&url).await?;
             let host = url

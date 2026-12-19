@@ -63,9 +63,11 @@ print(json.dumps({'entry_to_import_ms':(imported-entry)/1e6,
 class Fixture(BaseHTTPRequestHandler):
     delay = 0.0
     request_count = 0
+    last_duration_ms = None
     lock = threading.Lock()
 
     def do_GET(self):
+        started = time.perf_counter()
         with self.lock:
             type(self).request_count += 1
         if self.path.startswith("/delay"):
@@ -74,6 +76,7 @@ class Fixture(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(HTML)))
         self.end_headers()
         self.wfile.write(HTML)
+        type(self).last_duration_ms = (time.perf_counter() - started) * 1000
 
     def log_message(self, *args):
         return
@@ -220,6 +223,7 @@ def run(before: Path, after: Path, output: Path):
                     common = []
                     for arm, source in order:
                         count_before = handler.request_count
+                        handler.last_duration_ms = None
                         started = time.perf_counter_ns()
                         proc = subprocess.run(
                             [sys.executable, "-c", WORK, urls[scheme] + suffix, str(started)],
@@ -237,7 +241,9 @@ def run(before: Path, after: Path, output: Path):
                         data = json.loads(proc.stdout)
                         row = {"round": round_number, "test": scheme, "delay_ms": delay,
                                "arm": arm, "requests_received": handler.request_count - count_before, **data}
-                        if row["requests_received"] != 1 or not row["verified_tls"]:
+                        row["server_duration_ms"] = handler.last_duration_ms
+                        if (row["requests_received"] != 1 or row["server_duration_ms"] is None
+                                or not row["verified_tls"]):
                             raise RuntimeError({"invalid_work": row})
                         audit_row(row, encoder)
                         common.append(row)

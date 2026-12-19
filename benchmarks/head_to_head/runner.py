@@ -120,6 +120,13 @@ def request(proc, engine, url, index, deadline, row):
     if engine in ("S", "B"):
         send(proc, url)
         return read_line(proc.stdout, deadline)
+    if engine in ("N", "A"):
+        number = index + 1
+        send(proc, {"id": number, "operation": "navigate", "url": url})
+        reply = read_line(proc.stdout, deadline)
+        if reply.get("id") != number:
+            raise ValueError("Unexpected native-session response ID")
+        return reply
 
     def rpc(number, method, params):
         send(proc, {"jsonrpc": "2.0", "id": number, "method": method, "params": params})
@@ -177,7 +184,18 @@ def survivors(seen):
     return alive
 
 
-def run_cell(case, base, engine, binary, round_number, *, cold_only=False):
+def run_cell(
+    case,
+    base,
+    engine,
+    binary,
+    round_number,
+    *,
+    cold_only=False,
+    native_before=None,
+    native_after=None,
+    native_chromium=None,
+):
     url = base + ("/" if "framework" in case else "/" + case["id"])
     args = (
         [
@@ -187,7 +205,11 @@ def run_cell(case, base, engine, binary, round_number, *, cold_only=False):
             {"S": "turbo", "B": "fidelity"}[engine],
         ]
         if engine in ("S", "B")
-        else [str(binary), "mcp", "--allow-private-network"]
+        else (
+            [str(native_before if engine == "N" else native_after), "native-session"]
+            if engine in ("N", "A")
+            else [str(binary), "mcp", "--allow-private-network"]
+        )
     )
     # One pre-exec handshake removes cgroup setup from cold time on every side.
     command = [
@@ -202,6 +224,13 @@ def run_cell(case, base, engine, binary, round_number, *, cold_only=False):
     ]
     env = {k: os.environ[k] for k in ("PATH", "LANG") if k in os.environ}
     env.update(HOME="/home/kartik", PYTHONNOUSERSITE="1")
+    if engine in ("N", "A"):
+        if not native_chromium:
+            raise ValueError("Native cold rows require an explicit Chromium binary")
+        env.update(
+            AEROBROWSE_CHROMIUM=str(native_chromium),
+            AEROBROWSE_NATIVE_ALLOW_NETWORKS="127.0.0.1/32",
+        )
     row: dict[str, Any] = {
         "id": case["id"],
         "round": round_number,
@@ -270,7 +299,7 @@ def run_cell(case, base, engine, binary, round_number, *, cold_only=False):
     return row
 
 
-def inputs(binary):
+def inputs(binary, native_before=None, native_after=None):
     files = [binary, binary.with_name("obscura-worker"), TRUTH, HELD_OUT]
     expected = [
         "60854148589163010259b991b2170c56413bb8f8a97420ac429ab6005fe4a2da",
@@ -283,6 +312,7 @@ def inputs(binary):
         fixtures / name / "dist" / "app.js" for name in ("react", "vue", "angular")
     )
     files.append(fixtures / "nextjs" / ".next" / "BUILD_ID")
+    files.extend(path for path in (native_before, native_after) if path is not None)
     digests = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     if list(digests.values())[:4] != expected:
         raise RuntimeError("Binary or ground truth differs from registration")
@@ -294,6 +324,10 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--cold-only", action="store_true")
+    parser.add_argument("--engines", default="SBDJ")
+    parser.add_argument("--native-before", type=Path)
+    parser.add_argument("--native-after", type=Path)
+    parser.add_argument("--native-chromium", type=Path)
     args = parser.parse_args()
     if (
         args.output.resolve().is_relative_to(ROOT)
@@ -302,8 +336,23 @@ def main():
         or sys._xoptions.get("tracemalloc")
     ):
         parser.error("Use external output and disable tracing")
+    if (
+        not args.engines
+        or len(set(args.engines)) != len(args.engines)
+        or set(args.engines) - set("SBDJNA")
+    ):
+        parser.error("Engines must be unique letters from S, B, D, J, N and A")
+    if "N" in args.engines and not args.native_before:
+        parser.error("Engine N requires --native-before")
+    if "A" in args.engines and not args.native_after:
+        parser.error("Engine A requires --native-after")
+    if set(args.engines) & {"N", "A"} and not args.native_chromium:
+        parser.error("Native engines require --native-chromium")
     binary = args.binary.resolve()
-    paths = inputs(binary)
+    native_before = args.native_before.resolve() if args.native_before else None
+    native_after = args.native_after.resolve() if args.native_after else None
+    native_chromium = args.native_chromium.resolve() if args.native_chromium else None
+    paths = inputs(binary, native_before, native_after)
     sys.path.insert(0, str(TRUTH.parent))
     from test_frameworks import server
 
@@ -319,6 +368,7 @@ def main():
         "node": subprocess.check_output(["node", "--version"], text=True).strip(),
         "cold_only": args.cold_only,
         "requests_per_cell": 1 if args.cold_only else 21,
+        "engines": args.engines,
     }
     (args.output / "source.json").write_text(json.dumps(meta, indent=2))
     held = json.loads(HELD_OUT.read_bytes())
@@ -334,8 +384,8 @@ def main():
         }
         for r in range(3):
             for f, case in enumerate(cases() + held):
-                shift = (f + r) % 4
-                for engine in "SBDJ"[shift:] + "SBDJ"[:shift]:
+                shift = (f + r) % len(args.engines)
+                for engine in args.engines[shift:] + args.engines[:shift]:
                     row = run_cell(
                         case,
                         origins[case["id"]],
@@ -343,6 +393,9 @@ def main():
                         binary,
                         r + 1,
                         cold_only=args.cold_only,
+                        native_before=native_before,
+                        native_after=native_after,
+                        native_chromium=native_chromium,
                     )
                     stream.write(json.dumps(row, separators=(",", ":")) + "\n")
                     stream.flush()
@@ -359,7 +412,10 @@ def main():
                     )
                     if row["survivors"] or row["wrapper_cgroup_left"]:
                         raise RuntimeError("Unresolved cleanup, see raw row")
-    if paths != inputs(binary) or source_metadata() != meta["source"]:
+    if (
+        paths != inputs(binary, native_before, native_after)
+        or source_metadata() != meta["source"]
+    ):
         raise RuntimeError("Changed inputs")
 
 

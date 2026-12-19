@@ -123,5 +123,17 @@ table preservation before dependent soak and performance measurements.
 | --- | --- | --- | --- |
 | Native structured tables | ff2ab46 | DONE | [Full matrix and independent replay](native-recovery-2026-12-17/RESULTS.md). All 63 cells, 177 exact token checks, 72/72 table cells at each boundary and 1,386 independently rechecked identities. Historical article-ad failures remain explicit. |
 | Expanded quality and full gate | 14ab7a8 | DONE | 717 Python passed, seven explicit skips and 25 Rust passed. Expanded Ruff/formatting and both mypy scopes passed. Original harness failures are preserved. |
-| Native sustained memory | 14ab7a8 | RUNNING | The registered soak uses a fresh Linux export. The queued attempt refused three runtime evidence files rewritten by the full suite before collection. |
-| Native startup profiling | this evidence checkpoint | MEASURED | Three diagnostic processes measured tokenizer initialization at 104.394–110.551 ms. Controlled before/after measurement remains pending. |
+| Native sustained memory | 14ab7a8 | NOT STARTED | The queued attempt refused three runtime evidence files rewritten by the full suite before collection. No registered full-duration observation completed. The current-source compatibility rerun now passes, and a fresh committed export is next. |
+| Current-source startup and native matrix | pending | PASS / WITHIN SPREAD | [Current results](native-current/RESULTS.md). The failed first matrix attempt is preserved. The full rerun passed 63 cells, 177 token checks, and independent cleanup replay. Startup comparisons remain within spread. |
+| Native startup profiling | this evidence checkpoint | MEASURED | Three diagnostic processes measured tokenizer initialization at 104.394–110.551 ms. Two controlled paired runs also show all four loopback conditions within spread. |
+
+The current-source checkpoint passed 15 focused Python tests. The retained full
+gate passed 721 Python tests with seven skips and 27 Rust tests with one ignored
+profiling test. Equivalence passed 21 static and 18 browser cases across 78 raw
+responses. The registered native 300-second warmup and 1,800-second measurement
+has not started.
+
+WSL receipt timestamps range from December 19, 2026 13:35 UTC through 14:07 UTC.
+The client date context for this continuation is December 14, 2026. This
+chronology mismatch remains unresolved. The original timestamps are retained in
+the evidence.

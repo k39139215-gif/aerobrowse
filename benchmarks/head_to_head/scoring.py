@@ -74,7 +74,7 @@ def tables(markdown):
 
 def evaluate(case, base, engine, raw):
     oracle = {"table_cells": [], **case}
-    if engine in ("S", "B"):
+    if engine in ("S", "B", "N", "A"):
         return score(oracle, raw, base) if raw.get("success") else None
     if not raw or any(v.get("isError") or "error" in v for v in raw.values()):
         return None

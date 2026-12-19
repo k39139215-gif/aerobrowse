@@ -1,16 +1,35 @@
 """Hybrid page state. Static action candidates never execute against a different DOM."""
 
+from __future__ import annotations
+
 import uuid
 from threading import RLock
 from typing import TYPE_CHECKING, Any, Self
 
 from aerobrowse.errors import AeroError
-from aerobrowse.security import NetworkPolicy
-from aerobrowse.tokens import defer_output_measurement, measure_output, prewarm
-from aerobrowse.turbo import TurboEngine
 
 if TYPE_CHECKING:
     from aerobrowse.fidelity import FidelityEngine
+    from aerobrowse.security import NetworkPolicy
+    from aerobrowse.turbo import TurboEngine
+
+
+def defer_output_measurement():
+    from aerobrowse.tokens import defer_output_measurement as implementation
+
+    return implementation()
+
+
+def measure_output(result: dict[str, Any]) -> dict[str, Any]:
+    from aerobrowse.tokens import measure_output as implementation
+
+    return implementation(result)
+
+
+def prewarm() -> None:
+    from aerobrowse.tokens import prewarm as implementation
+
+    implementation()
 
 
 class AeroBrowser:
@@ -20,8 +39,8 @@ class AeroBrowser:
         if default_mode not in {"auto", "turbo", "fidelity"}:
             raise ValueError("default_mode must be auto, turbo or fidelity")
         self.default_mode = default_mode
-        self.policy = policy or NetworkPolicy()
-        self.turbo = TurboEngine(policy=self.policy)
+        self._policy: NetworkPolicy | None = policy
+        self._turbo: TurboEngine | None = None
         self._fidelity: FidelityEngine | None = None
         self.current_url: str | None = None
         self.active_engine: str | None = None
@@ -29,7 +48,27 @@ class AeroBrowser:
         self._snapshot: dict[str, Any] | None = None
         self._lock = RLock()
 
-    def _get_fidelity(self) -> "FidelityEngine":
+    @property
+    def policy(self) -> NetworkPolicy:
+        if self._policy is None:
+            from aerobrowse.security import NetworkPolicy
+
+            self._policy = NetworkPolicy()
+        return self._policy
+
+    @policy.setter
+    def policy(self, value: NetworkPolicy | None) -> None:
+        self._policy = value
+
+    @property
+    def turbo(self) -> TurboEngine:
+        if self._turbo is None:
+            from aerobrowse.turbo import TurboEngine
+
+            self._turbo = TurboEngine(policy=self.policy)
+        return self._turbo
+
+    def _get_fidelity(self) -> FidelityEngine:
         if self._fidelity is None:
             from aerobrowse.fidelity import FidelityEngine
 
@@ -62,6 +101,9 @@ class AeroBrowser:
 
     def fetch(self, url: str, force_fidelity: bool = False) -> dict[str, Any]:
         with self._lock:
+            # Start exact tokenizer initialization before importing the static
+            # transport and parser. The daemon work overlaps network startup.
+            prewarm()
             # Failed navigation invalidates previous state rather than exposing it as current.
             self.current_url, self.active_engine, self._snapshot = None, None, None
             live = (
@@ -72,7 +114,6 @@ class AeroBrowser:
             # Only the final envelope contains the session and fallback fields.
             with defer_output_measurement():
                 if live:
-                    prewarm()
                     # Keep cookies and history in the active tab after escalation.
                     result = self._get_fidelity().navigate(url)
                 else:
@@ -479,7 +520,8 @@ class AeroBrowser:
             if self._fidelity:
                 self._fidelity.close()
                 self._fidelity = None
-            self.turbo.close()
+            if self._turbo is not None:
+                self._turbo.close()
             self.current_url, self.active_engine, self._snapshot = None, None, None
 
     def __enter__(self) -> Self:

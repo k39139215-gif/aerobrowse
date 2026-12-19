@@ -220,6 +220,7 @@ impl FidelitySession {
 
     #[cfg(target_os = "linux")]
     pub async fn launch() -> Result<Self, String> {
+        crate::tokenizer::prewarm();
         let browser =
             std::env::var_os("AEROBROWSE_CHROMIUM").ok_or("NETWORK_ISOLATION_UNAVAILABLE")?;
         let browser = tokio::fs::canonicalize(std::path::PathBuf::from(browser))

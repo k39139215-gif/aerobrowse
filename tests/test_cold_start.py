@@ -44,6 +44,36 @@ with AeroBrowser('turbo', policy=NetworkPolicy(allow_networks=('127.0.0.1/32',))
     )
 
 
+def test_engine_import_defers_static_transport_modules():
+    isolated(
+        """
+import sys
+from aerobrowse.engine import AeroBrowser
+assert 'aerobrowse.security' not in sys.modules
+assert 'aerobrowse.tokens' not in sys.modules
+assert 'aerobrowse.turbo' not in sys.modules
+assert 'http.client' not in sys.modules
+assert 'ssl' not in sys.modules
+assert AeroBrowser.__name__ == 'AeroBrowser'
+"""
+    )
+
+
+def test_default_engine_construction_defers_static_transport_modules():
+    isolated(
+        """
+import sys
+from aerobrowse.engine import AeroBrowser
+with AeroBrowser():
+    assert 'aerobrowse.security' not in sys.modules
+    assert 'aerobrowse.tokens' not in sys.modules
+    assert 'aerobrowse.turbo' not in sys.modules
+    assert 'http.client' not in sys.modules
+    assert 'ssl' not in sys.modules
+"""
+    )
+
+
 def test_prepared_static_worker_with_quotas_leaves_playwright_unloaded():
     isolated(
         """

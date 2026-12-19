@@ -1,0 +1,99 @@
+{
+  "passed": true,
+  "cells": 24,
+  "successful_requests": 24,
+  "tests": {
+    "http_delay_0ms": {
+      "before": {
+        "samples_ms": [
+          587.78303,
+          389.689851,
+          414.944092
+        ],
+        "median_ms": 414.944092,
+        "min_ms": 389.689851,
+        "max_ms": 587.78303
+      },
+      "after": {
+        "samples_ms": [
+          659.102634,
+          416.94872,
+          409.571508
+        ],
+        "median_ms": 416.94872,
+        "min_ms": 409.571508,
+        "max_ms": 659.102634
+      },
+      "classification": "within spread"
+    },
+    "http_delay_50ms": {
+      "before": {
+        "samples_ms": [
+          457.34707,
+          412.663784,
+          472.187762
+        ],
+        "median_ms": 457.34707,
+        "min_ms": 412.663784,
+        "max_ms": 472.187762
+      },
+      "after": {
+        "samples_ms": [
+          530.205322,
+          394.170383,
+          426.669703
+        ],
+        "median_ms": 426.669703,
+        "min_ms": 394.170383,
+        "max_ms": 530.205322
+      },
+      "classification": "within spread"
+    },
+    "https_delay_0ms": {
+      "before": {
+        "samples_ms": [
+          500.432388,
+          416.668691,
+          439.887438
+        ],
+        "median_ms": 439.887438,
+        "min_ms": 416.668691,
+        "max_ms": 500.432388
+      },
+      "after": {
+        "samples_ms": [
+          466.250437,
+          409.204259,
+          475.144615
+        ],
+        "median_ms": 466.250437,
+        "min_ms": 409.204259,
+        "max_ms": 475.144615
+      },
+      "classification": "within spread"
+    },
+    "https_delay_50ms": {
+      "before": {
+        "samples_ms": [
+          406.86723,
+          434.375951,
+          476.230818
+        ],
+        "median_ms": 434.375951,
+        "min_ms": 406.86723,
+        "max_ms": 476.230818
+      },
+      "after": {
+        "samples_ms": [
+          445.767046,
+          407.014861,
+          497.341999
+        ],
+        "median_ms": 445.767046,
+        "min_ms": 407.014861,
+        "max_ms": 497.341999
+      },
+      "classification": "within spread"
+    }
+  }
+}

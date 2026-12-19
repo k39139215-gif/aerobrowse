@@ -6,6 +6,7 @@ mod native_mcp;
 mod native_network;
 mod pruner;
 mod security;
+mod tokenizer;
 mod turbo;
 
 use clap::{Parser, Subcommand};

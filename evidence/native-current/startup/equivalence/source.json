@@ -1,0 +1,21 @@
+{
+  "after_commit": "2d24b851e994716a4f0e9f9d5a287c9b50f180b1",
+  "before_commit": "ebf35b757c43afd9debb46bd428ce7a58cf4d4c0",
+  "sources": {
+    "before": {
+      "revision": null,
+      "revision_status": "unavailable",
+      "source_sha256": "200942fcd51fe1a2f2ed25096db0c7110f623b1a6f9cf8d8a234bfc14602aba1",
+      "source_files": 77
+    },
+    "after": {
+      "revision": null,
+      "revision_status": "unavailable",
+      "source_sha256": "a52ade0ef747da44961da24c55926f3452d9186c9be5dac36b0301012864d364",
+      "source_files": 77
+    }
+  },
+  "before": "/var/tmp/aero-startup-20261219b/before",
+  "after": "/var/tmp/aero-startup-20261219b/after",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+}
