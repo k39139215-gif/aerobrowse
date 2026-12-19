@@ -123,17 +123,25 @@ table preservation before dependent soak and performance measurements.
 | --- | --- | --- | --- |
 | Native structured tables | ff2ab46 | DONE | [Full matrix and independent replay](native-recovery-2026-12-17/RESULTS.md). All 63 cells, 177 exact token checks, 72/72 table cells at each boundary and 1,386 independently rechecked identities. Historical article-ad failures remain explicit. |
 | Expanded quality and full gate | 14ab7a8 | DONE | 717 Python passed, seven explicit skips and 25 Rust passed. Expanded Ruff/formatting and both mypy scopes passed. Original harness failures are preserved. |
-| Native sustained memory | 14ab7a8 | NOT STARTED | The queued attempt refused three runtime evidence files rewritten by the full suite before collection. No registered full-duration observation completed. The current-source compatibility rerun now passes, and a fresh committed export is next. |
+| Native sustained memory | 4854c3e | FAILED / THREAD STABILITY | [Registered run and independent replay](native-recovery-2026-12-17/soak-registered/RESULTS.md). The 300-second warmup and 1,800-second measurement completed with 613 cycles, 1,840 exact token checks, 613 complete PSS peaks and all 211 scheduled samples. Cleanup threads changed from 15 to 16 at cycle 250. Other registered checks passed. Cause remains unproven and dependent measurements are paused while it is diagnosed. |
 | Current-source startup and native matrix | 029184c | PASS / WITHIN SPREAD | [Current results](native-current/RESULTS.md). The failed first matrix attempt is preserved. The full rerun passed 63 cells, 177 token checks, and independent cleanup replay. Startup comparisons remain within spread. |
 | Native startup profiling | this evidence checkpoint | MEASURED | Three diagnostic processes measured tokenizer initialization at 104.394–110.551 ms. Two controlled paired runs also show all four loopback conditions within spread. |
 
 The current-source checkpoint passed 15 focused Python tests. The retained full
 gate passed 721 Python tests with seven skips and 27 Rust tests with one ignored
 profiling test. Equivalence passed 21 static and 18 browser cases across 78 raw
-responses. The registered native 300-second warmup and 1,800-second measurement
-has not started.
+responses. The subsequent registered native memory run completed and failed its
+thread-stability check. Independent replay verified the frozen source, binary,
+all exact token counts, PSS peaks, scheduled samples and process cleanup. The
+thread count changed from 15 to 16 at 839.90 seconds and remained at 16. Its raw
+process sample records counts only, so the new thread's identity and cause are
+not established.
 
 WSL receipt timestamps range from December 19, 2026 13:35 UTC through 14:07 UTC.
 The client date context for this continuation is December 14, 2026. This
 chronology mismatch remains unresolved. The original timestamps are retained in
 the evidence.
+
+The native memory receipts carry timestamps from December 19, 2026 14:49:55 UTC
+through 15:25:05 UTC. This extends the observed chronology discrepancy. Do not
+interpret those timestamps as the client-local current date.
