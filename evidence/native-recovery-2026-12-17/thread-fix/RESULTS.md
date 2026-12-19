@@ -37,3 +37,39 @@ stability check only.
 
 The repaired binary SHA-256 is
 `7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30`.
+
+## Registered soak after repair
+
+The same native memory and lifecycle protocol then passed at full duration. The
+five-minute warmup and thirty-minute measurement completed 600 cycles. The
+independent replay verified all 1,801 successful snapshots against the real
+tokenizer and checked the registered process-tree, lifecycle, source and binary
+receipts.
+
+| Check | Result |
+| --- | --- |
+| Warmup and measurement | 300 seconds and 1,800 seconds |
+| Lifecycle cycles | 600 |
+| Exact token checks | 1,801 passed |
+| Complete PSS peaks | 600 of 600 |
+| Scheduled samples | 211 of 211, maximum lateness 0.00523 seconds |
+| Native parent cleanup threads | 16 throughout |
+| Native parent cleanup file descriptors | 9 throughout |
+| Child processes and active sessions after close | 0 throughout |
+| Maximum minute-minimum RSS growth | 0.4939% |
+| Projected thirty-minute RSS growth | 0.2822% |
+| Surviving observed process identities | 0 of 12,622 |
+| Remaining wrapper cgroup | No |
+| Gate | Passed |
+
+The source manifest covered 12 relevant files and matched at both boundaries
+with digest `8ff160852961f180084acc676b9ee477efdc6b4bbfe4f98b040ded5399fc7284`.
+The binary hash matched at `7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30`.
+The raw run and independent verification are retained in
+`soak-registered-passing/`. The earlier failed 613-cycle observation remains
+unchanged under `../soak-registered/`.
+
+The WSL receipts are dated December 19, 2026, while the client date context is
+December 14, 2026. This chronology discrepancy is retained and unresolved. The
+measurement is reported with its recorded timestamps and is not represented as
+having occurred on the client-local date.

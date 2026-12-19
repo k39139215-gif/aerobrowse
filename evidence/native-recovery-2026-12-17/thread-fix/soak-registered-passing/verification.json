@@ -1,0 +1,102 @@
+{
+  "replay_verified": true,
+  "registered_gate_passed": true,
+  "violations": [],
+  "commit": "thread-fix:4d3639d",
+  "source_sha256": "8ff160852961f180084acc676b9ee477efdc6b4bbfe4f98b040ded5399fc7284",
+  "frozen_files_verified": 12,
+  "binary_sha256": "7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30",
+  "cycles": 600,
+  "snapshots_token_verified": 1801,
+  "scheduled_samples": 211,
+  "max_scheduled_lateness_seconds": 0.005228041000009398,
+  "complete_pss_cycles": 600,
+  "process_identities": 12601,
+  "observed_identities": 12622,
+  "survivors": [],
+  "assessment": {
+    "violations": [],
+    "warmed_rss_bytes": 37322752,
+    "minute_minima_bytes": [
+      37306368,
+      37330944,
+      37335040,
+      37347328,
+      37363712,
+      37380096,
+      37404672,
+      37416960,
+      37433344,
+      37441536,
+      37453824,
+      37453824,
+      37453824,
+      37453824,
+      37453824,
+      37453824,
+      37466112,
+      37470208,
+      37474304,
+      37474304,
+      37474304,
+      37474304,
+      37478400,
+      37494784,
+      37494784,
+      37498880,
+      37498880,
+      37502976,
+      37502976,
+      37507072
+    ],
+    "max_growth_percent": 0.4938542581211589,
+    "last_growth_bytes": 184320,
+    "last_growth_percent": 0.4938542581211589,
+    "slope_bytes_per_minute": 3510.8571428571427,
+    "concordance": 0.9142857142857143,
+    "projected_30_minute_growth_percent": 0.28220243321209076,
+    "cleanup_counts": {
+      "threads": [
+        16
+      ],
+      "fds": [
+        9
+      ],
+      "processes": [
+        0
+      ],
+      "active_sessions": [
+        0
+      ]
+    },
+    "cleanup_samples": 512,
+    "historical_monotonic_windows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      13,
+      14,
+      15,
+      20,
+      21,
+      22,
+      24
+    ],
+    "success": true
+  },
+  "runtime_started_at": "2026-12-19T18:11:28.694038+00:00",
+  "runtime_finished_at": "2026-12-19T18:46:38.983586+00:00",
+  "raw_file_sha256": {
+    "freeze.json": "9989b6d7f0482f98ff106511dd04615ed41e422f885718619be401c11fcd43f0",
+    "operations.jsonl": "0cad91640d909d2d7e4901858184c19f4d3aa32a3e1ea8371daa2390f425b447",
+    "pss.jsonl": "fb543d41571866aec4f45e76656a186ee4e1a8a21db9ad441edd0dfa3ddf553e",
+    "samples.jsonl": "bf3d42c3ab6d22ddf151bb4fe828a2fabbb7d7dcbc569dd77c800d13c2cbfc5a",
+    "scheduled.jsonl": "231bc4d24cd2f8df7f7f5242c9dd7e58db004633de5f4b1b552669c727c36ccd",
+    "summary.json": "205f2858eac4f7a45f144eea3dad0ebe0457249a733eb01af1d6bed1316f62fc"
+  }
+}
