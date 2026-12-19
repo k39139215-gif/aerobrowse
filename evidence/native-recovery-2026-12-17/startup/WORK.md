@@ -16,7 +16,8 @@ The pinned Obscura binary and existing oracles remain unchanged.
 - [x] Replay exact tokens, scores, input hashes, and native process cleanup.
 - [ ] Complete the registered native memory observation.
 - [x] Report measured differences and update progress.
-- [ ] Commit the milestone and run the registered native memory observation.
+- [x] Commit the startup and matrix checkpoint as `029184c`.
+- [ ] Run the registered native memory observation.
 
 ## Review partition
 

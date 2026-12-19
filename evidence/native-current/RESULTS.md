@@ -62,15 +62,14 @@ identities. The binary SHA-256 was
 The matrix source contained 219 frozen files with digest
 `541f6954d02098de51c1b19d60f77fb30c38fffe6db4d3822274dfc27dae0338`. Its
 receipt identifies the source as `2833454-working-tree`, so the raw run records
-the baseline commit plus the measured working-tree source. This evidence is
-being committed with that source change.
+the baseline commit plus the measured working-tree source. The source and report
+were committed together in `029184c`.
 
 ## Next gate
 
 The registered native memory and lifecycle soak has not started from this
-current-source matrix. After this checkpoint is committed, the next run uses a
-fresh Linux export and the registered 300-second warmup followed by 1,800
-measured seconds. The acceptance rules remain in
+current-source matrix. The next run uses a fresh Linux export and the registered
+300-second warmup followed by 1,800 measured seconds. The acceptance rules remain in
 [SOAK-PROTOCOL.md](../native-recovery-2026-12-17/SOAK-PROTOCOL.md).
 
 Earlier out-of-scope repository issues remain listed in
