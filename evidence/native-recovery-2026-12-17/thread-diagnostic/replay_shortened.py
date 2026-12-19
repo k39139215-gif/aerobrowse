@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -22,7 +22,10 @@ def sha256(path: Path) -> str:
 
 def verify(source_root: Path, run_dir: Path, output: Path) -> dict:
     sys.path.insert(0, str(source_root))
-    replay_path = Path(__file__).resolve().parents[3] / "benchmarks/phase2/native_memory_replay.py"
+    replay_path = (
+        Path(__file__).resolve().parents[3]
+        / "benchmarks/phase2/native_memory_replay.py"
+    )
     spec = importlib.util.spec_from_file_location("native_memory_replay", replay_path)
     replay = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -106,4 +109,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
