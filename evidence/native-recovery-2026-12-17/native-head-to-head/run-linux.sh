@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=/var/tmp/aerobrowse-head2head-2f94b66
-out=/var/tmp/aero-native-repair-h2h-20261219
+out=${AERO_H2H_OUT:-/var/tmp/aero-native-repair-h2h-20261219-r2}
 python=/home/kartik/aerobrowse-linux/venv/bin/python
 obscura=/home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura
 before=/var/tmp/aero-native-recovery-20261217/before/aerobrowse
@@ -18,7 +18,7 @@ cd "$repo"
 export PYTHONPATH="$repo"
 sha256sum "$obscura" /home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura-worker "$before" "$after" "$chromium" > "$out/input-hashes.before.txt"
 "$python" -c 'from benchmarks.provenance import source_metadata; import json; print(json.dumps(source_metadata(), sort_keys=True))' > "$out/source.before.json"
-"$python" -m benchmarks.head_to_head.runner \
+sudo -n "$python" -m benchmarks.head_to_head.runner \
   "$obscura" "$out/matrix" --cold-only --engines NDJA \
   --native-before "$before" --native-after "$after" --native-chromium "$chromium"
 sha256sum "$obscura" /home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura-worker "$before" "$after" "$chromium" > "$out/input-hashes.after.txt"
