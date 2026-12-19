@@ -38,3 +38,12 @@ hash. The QuickJS archive came from the official Bellard release site
 recorded in [documentation.json](engine-spike/documentation.json). The
 HTML tokenizer uses Python's standard library. No product dependency or
 lockfile was changed.
+
+## Native thread diagnosis
+
+The external diagnostic uses the Ubuntu Strace package 6.19+ds-0ubuntu5
+(`strace --version` reports 6.19), installed only in WSL. Its primary source
+licence is LGPL-2.1-or-later. Component notices are retained in
+`thread-diagnostic/strace-copyright.txt`. Strace uses the installed libunwind
+stack-tracing support. It is an external observation tool and is absent from
+product manifests and lockfiles.

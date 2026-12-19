@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/native-recovery-2026-12-17/thread-diagnostic/trace.py", line 109, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/native-recovery-2026-12-17/thread-diagnostic/trace.py", line 105, in main
+    run(args.binary, args.chromium, args.source_root, args.output)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/native-recovery-2026-12-17/thread-diagnostic/trace.py", line 91, in run
+    return native_memory.run(
+           ~~~~~~~~~~~~~~~~~^
+        binary, chromium, manifest_path, output, warmup=300, seconds=600
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/kartik/aerobrowse-linux/phase3-after-20261219/benchmarks/phase2/native_memory.py", line 100, in run
+    prime = peer.call("navigate", url=url)
+  File "/home/kartik/aerobrowse-linux/phase3-after-20261219/benchmarks/compatibility/native.py", line 85, in call
+    result = read_line(self.process.stdout, started + 40)
+  File "/home/kartik/aerobrowse-linux/phase3-after-20261219/benchmarks/head_to_head/runner.py", line 94, in read_line
+    raise EOFError("Unexpected end of stream")
+EOFError: Unexpected end of stream

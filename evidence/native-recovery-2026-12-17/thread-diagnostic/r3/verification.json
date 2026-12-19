@@ -1,0 +1,56 @@
+{
+  "diagnostic_only": true,
+  "registered_soak_passed": false,
+  "reason": "900-second shortened run with Strace attached; it cannot close the 2,100-second registered gate",
+  "summary_success": false,
+  "elapsed_seconds": 901.958182228,
+  "cycles": 245,
+  "snapshots_token_verified": 736,
+  "complete_pss_cycles": 245,
+  "process_identities": 5167,
+  "survivors": [],
+  "cleanup_rows": 245,
+  "scheduled_samples": 91,
+  "thread_analysis": {
+    "samples": 245,
+    "measured_samples": 158,
+    "baseline_threads": 15,
+    "post_warmup_counts": [
+      15,
+      16
+    ],
+    "post_warmup_changes": [
+      {
+        "elapsed_seconds": 469.218375897,
+        "before": 15,
+        "after": 16,
+        "added": [
+          {
+            "tid": 30880,
+            "name": "tokio-rt-worker"
+          }
+        ],
+        "removed": []
+      }
+    ],
+    "incomplete_samples": 0,
+    "all_traces_complete": true
+  },
+  "shortened_run_violations": [
+    "missing_minutes",
+    "rss_magnitude",
+    "rss_trend",
+    "threads",
+    "scheduled_samples"
+  ],
+  "source_sha256": "ed28d0566f5ac2a792dd37c59df2c36b5cfc94d8e3e1901553c46bfa473190b7",
+  "binary_sha256": "41ba85e1babd146a4dedb81802912cf913cc2ec7ed9b1290e073db140e07e6f8",
+  "raw_sha256": {
+    "freeze.json": "36dec361aa5bda150cba57ff19d3ab00a47bdaa449d04c04e379d7f8929f585d",
+    "operations.jsonl": "73a0df705d8572419c045720872d5ca9d7454d8437ba1fc23ad3d03c220c254e",
+    "pss.jsonl": "6af943f428e5bbb7c9156f3221d3423e1269d4861cd20a1c30592287fefe565e",
+    "samples.jsonl": "bd02502b80f1e8ca01c7d1b373e3644cb431143024f55cc3625870dba10a4f0c",
+    "scheduled.jsonl": "00232f1bf4d6b8ce463d7d28ebef3348da846f46d7b87a91533415257f834062",
+    "summary.json": "1bd4dfe3b6d0170f3e9673d7ab2ab14ddc5f80cdb7d22effaa7dff28ef286468"
+  }
+}
