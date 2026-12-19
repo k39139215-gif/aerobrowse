@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=/var/tmp/aerobrowse-head2head-2f94b66
-out=${AERO_H2H_OUT:-/var/tmp/aero-native-repair-h2h-20261219-r3}
+out=${AERO_H2H_OUT:-/var/tmp/aero-native-repair-h2h-20261219-r4}
 python=/home/kartik/aerobrowse-linux/venv/bin/python
 obscura=/home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura
 before=/var/tmp/aero-native-recovery-20261217/before/aerobrowse
