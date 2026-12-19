@@ -67,7 +67,15 @@ def build_source_manifest(source_root: Path) -> dict:
     }
 
 
-def run(binary: Path, chromium: Path, source_root: Path, output: Path) -> dict:
+def run(
+    binary: Path,
+    chromium: Path,
+    source_root: Path,
+    output: Path,
+    *,
+    warmup: int = 300,
+    seconds: int = 600,
+) -> dict:
     """Collect 300 warmup and 600 measured seconds for thread tracing only."""
     sys.path.insert(0, str(source_root))
     native_memory = importlib.import_module("benchmarks.phase2.native_memory")
@@ -89,7 +97,7 @@ def run(binary: Path, chromium: Path, source_root: Path, output: Path) -> dict:
             encoding="utf-8",
         )
         return native_memory.run(
-            binary, chromium, manifest_path, output, warmup=300, seconds=600
+            binary, chromium, manifest_path, output, warmup=warmup, seconds=seconds
         )
     finally:
         native_memory.resource_counts = original_counts

@@ -5,8 +5,11 @@ use crate::security::MAX_BYTES;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
+use std::io::Write as StdWrite;
 #[cfg(target_os = "linux")]
 use std::process::Stdio;
+use std::sync::mpsc::{self, SyncSender};
+use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 #[cfg(target_os = "linux")]
@@ -21,6 +24,68 @@ const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 const ACTION_RUNTIME: &str = include_str!("action_runtime.js");
 type BrokerResult = (String, String, bool, Result<Value, String>);
+const OUTPUT_THREAD_NAME: &str = "aero-native-output";
+
+struct OutputMessage {
+    bytes: Vec<u8>,
+    result: tokio::sync::oneshot::Sender<Result<(), String>>,
+}
+
+struct NativeOutput {
+    sender: Option<SyncSender<OutputMessage>>,
+    join: Option<JoinHandle<()>>,
+}
+
+impl NativeOutput {
+    fn new() -> Result<Self, String> {
+        let (sender, receiver) = mpsc::sync_channel::<OutputMessage>(1);
+        let join = thread::Builder::new()
+            .name(OUTPUT_THREAD_NAME.into())
+            .spawn(move || {
+                let stdout = std::io::stdout();
+                let mut stdout = stdout.lock();
+                while let Ok(message) = receiver.recv() {
+                    let result = stdout
+                        .write_all(&message.bytes)
+                        .and_then(|()| stdout.flush())
+                        .map_err(|error| error.to_string());
+                    let failed = result.is_err();
+                    let _ = message.result.send(result);
+                    if failed {
+                        break;
+                    }
+                }
+            })
+            .map_err(|_| "OUTPUT_THREAD_UNAVAILABLE")?;
+        Ok(Self {
+            sender: Some(sender),
+            join: Some(join),
+        })
+    }
+
+    async fn write(&self, bytes: &[u8]) -> Result<(), String> {
+        let (result, received) = tokio::sync::oneshot::channel();
+        self.sender
+            .as_ref()
+            .ok_or("OUTPUT_CLOSED")?
+            .send(OutputMessage {
+                bytes: bytes.to_vec(),
+                result,
+            })
+            .map_err(|_| "OUTPUT_CLOSED")?;
+        received.await.map_err(|_| "OUTPUT_CLOSED")??;
+        Ok(())
+    }
+}
+
+impl Drop for NativeOutput {
+    fn drop(&mut self) {
+        self.sender.take();
+        if let Some(join) = self.join.take() {
+            let _ = join.join();
+        }
+    }
+}
 
 enum BrowserActivity {
     Frame(Value),
@@ -1256,7 +1321,7 @@ impl FidelitySession {
 
 pub async fn run_session() -> Result<(), String> {
     let mut input = BufReader::new(tokio::io::stdin());
-    let mut output = tokio::io::stdout();
+    let output = NativeOutput::new()?;
     let mut browser: Option<FidelitySession> = None;
     loop {
         // An idle connection may stay open; partial frames have an absolute deadline.
@@ -1292,7 +1357,10 @@ pub async fn run_session() -> Result<(), String> {
         let request: Value = match serde_json::from_slice(&frame) {
             Ok(value) => value,
             Err(_) => {
-                output.write_all(b"{\"id\":null,\"success\":false,\"error\":{\"code\":\"INVALID_JSON\",\"message\":\"Invalid request\"}}\n").await.map_err(|_| "OUTPUT_CLOSED")?;
+                output
+                    .write(b"{\"id\":null,\"success\":false,\"error\":{\"code\":\"INVALID_JSON\",\"message\":\"Invalid request\"}}\n")
+                    .await
+                    .map_err(|_| "OUTPUT_CLOSED")?;
                 continue;
             }
         };
@@ -1313,10 +1381,9 @@ pub async fn run_session() -> Result<(), String> {
                     Err(code) => {
                         let response = json!({"id":id,"success":false,"error":{"code":code,"message":"Native browser unavailable"}});
                         output
-                            .write_all(format!("{response}\n").as_bytes())
+                            .write(format!("{response}\n").as_bytes())
                             .await
                             .map_err(|_| "OUTPUT_CLOSED")?;
-                        output.flush().await.map_err(|_| "OUTPUT_CLOSED")?;
                         continue;
                     }
                 }
@@ -1337,11 +1404,10 @@ pub async fn run_session() -> Result<(), String> {
         if raw.len() > FRAME_LIMIT {
             return Err("RESPONSE_TOO_LARGE".into());
         }
-        tokio::time::timeout(Duration::from_secs(10), output.write_all(raw.as_bytes()))
+        tokio::time::timeout(Duration::from_secs(10), output.write(raw.as_bytes()))
             .await
             .map_err(|_| "OUTPUT_TIMEOUT")?
             .map_err(|_| "OUTPUT_CLOSED")?;
-        output.flush().await.map_err(|_| "OUTPUT_CLOSED")?;
     }
     if let Some(session) = browser {
         session.close().await?;
