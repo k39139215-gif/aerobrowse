@@ -29,6 +29,23 @@ quality score, PSS peak, process identity and cleanup receipt. Run from the
 Linux filesystem with tracing disabled and only owned loopback servers. No
 source, binary, fixture or security setting may change during collection.
 
+## Run recovery record
+
+The first benchmark launch could not create its cgroup and produced zero
+observations. It is retained as a launch failure. The second completed 252
+cells but the isolated export lacked the framework `index.html` files and
+the complete Next.js build. Its saved responses are directory listings and
+cannot be compared with the registered application fixtures. That run is
+retained under `invalid-fixture-run/` and is excluded from all performance
+claims.
+
+The valid third attempt restored the exact ground-truth and held-out JSON
+files, all three complete framework `dist` trees and the full Next.js
+`.next` tree from the prior verified Linux export. A small server preflight
+returned real React and Next.js pages before the full run. Their source hashes
+are preserved with the run records. The registered score replay then passed
+for all 252 responses.
+
 ## Analysis
 
 Replay every response using the existing scorer. Report per-round results,
