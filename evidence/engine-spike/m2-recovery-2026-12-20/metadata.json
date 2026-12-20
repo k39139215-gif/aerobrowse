@@ -1,0 +1,15 @@
+{
+  "captured_utc_from_wsl": "2026-12-20T14:47:39+00:00",
+  "client_date_context": "2026-12-14",
+  "wsl_clock_mismatch": "WSL reports a later date than the Codex client date context. Raw timestamps are retained unchanged.",
+  "worktree_branch": "codex/aerobrowse-rust-continuation",
+  "parent_commit": "96753d4",
+  "final_run_id": "m2-final-1797778056",
+  "final_run_exit_code": 0,
+  "files": {
+    "raw.jsonl": "9aa62ed5b215f0228af5370a93cba9ba9890f40027e7739eb03808604077cfb8",
+    "summary.json": "624f3cacddbc382f794a1e67e575b0fcdea4207ed12b7e12bbf4cb2228d6c756",
+    "run.log": "43e7484e40247c5d14295e1a473ce5ec3865224a7b12228ccb23926c35969406"
+  },
+  "per_fixture_stderr_empty": true
+}

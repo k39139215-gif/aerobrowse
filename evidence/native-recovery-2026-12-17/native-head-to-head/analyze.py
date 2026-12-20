@@ -285,7 +285,6 @@ def main() -> None:
         "per_fixture_spread_classifications": comparisons,
         "quality": quality,
         "scoreability": {engine: engine_stats[engine]["scoreable_observations"] for engine in ENGINES},
-        "scoreability": {engine: engine_stats[engine]["scoreable_observations"] for engine in ENGINES},
         "raw_sha256": hashlib.sha256((RUN / "matrix" / "results.jsonl").read_bytes()).hexdigest(),
     }
     (RUN / "analysis.json").write_text(json.dumps(summary, indent=2) + "\n")

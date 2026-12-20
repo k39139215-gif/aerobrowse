@@ -43,7 +43,34 @@ class Arena(HTMLParser):
         arena = cls(**limits)
         arena.feed(source)
         arena.close()
+        arena._insert_implicit_head()
         return arena
+
+    def _insert_implicit_head(self):
+        html = next(
+            (index for index, node in enumerate(self.nodes) if node["tag"] == "html"),
+            None,
+        )
+        if html is None or any(node["tag"] == "head" for node in self.nodes):
+            return
+        body = next(
+            (
+                child
+                for child in self.nodes[html]["children"]
+                if self.nodes[child]["tag"] == "body"
+            ),
+            None,
+        )
+        if body is None:
+            return
+        if len(self.nodes) >= self.max_nodes:
+            raise ValueError("HTML node limit exceeded")
+        head = len(self.nodes)
+        self.nodes.append(
+            {"tag": "head", "attrs": {}, "text": "", "children": [], "parent": html}
+        )
+        children = self.nodes[html]["children"]
+        children.insert(children.index(body), head)
 
     def add(self, tag, attrs=None, text=""):
         if len(self.nodes) >= self.max_nodes:

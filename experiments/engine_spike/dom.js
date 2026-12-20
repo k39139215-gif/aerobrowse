@@ -39,6 +39,17 @@
     nodes[child].parent = parent;
   };
   const text = (id) => nodes[id].tag === '#text' ? nodes[id].text : nodes[id].tag === '#comment' ? '' : nodes[id].children.map(text).join('');
+  const descendantElements = (id, predicate = () => true) => {
+    const found = [];
+    const visit = (parent) => {
+      for (const child of nodes[parent].children) {
+        if (!nodes[child].tag.startsWith('#') && predicate(child)) found.push(wrap(child));
+        visit(child);
+      }
+    };
+    visit(id);
+    return found;
+  };
   const matches = (id, selector) => {
     if (nodes[id].tag.startsWith('#')) return false;
     const bracket = selector.indexOf('[');
@@ -54,9 +65,10 @@
     return accepted && (bracket < 0 || (attrName in nodes[id].attrs && (attrValue === undefined || String(nodes[id].attrs[attrName]) === attrValue)));
   };
   const query = (id, selector) => {
-    if (selector.includes(',') || /[ >+~]/.test(selector)) { missing('selector ' + selector); throw new Error('Unsupported selector'); }
+    const selectors = selector.split(',').map(part => part.trim()).filter(Boolean);
+    if (selectors.length === 0 || selectors.some(part => /[ >+~]/.test(part))) { missing('selector ' + selector); throw new Error('Unsupported selector'); }
     const found = [];
-    const visit = (parent) => { for (const child of nodes[parent].children) { if (matches(child, selector)) found.push(wrap(child)); visit(child); } };
+    const visit = (parent) => { for (const child of nodes[parent].children) { if (selectors.some(part => matches(child, part))) found.push(wrap(child)); visit(child); } };
     visit(id); return found;
   };
   const graft = (source, id) => {
@@ -88,10 +100,12 @@
     get nodeName() { return nodes[this._id].tag.toUpperCase(); }
     get tagName() { return this.nodeName; }
     get localName() { return nodes[this._id].tag; }
+    get type() { return this.getAttribute('type') || ({input: 'text', button: 'submit'}[this.localName] || ''); }
     get namespaceURI() { return 'http://www.w3.org/1999/xhtml'; }
     get ownerDocument() { return document; }
     get parentNode() { const p = nodes[this._id].parent; return p === null ? null : wrap(p); }
     get parentElement() { return this.parentNode?.nodeType === 1 ? this.parentNode : null; }
+    getRootNode() { let cursor = this._id; while (nodes[cursor].parent !== null) cursor = nodes[cursor].parent; return wrap(cursor); }
     get childNodes() { return nodes[this._id].children.map(wrap); }
     get children() { return this.childNodes.filter(c => c.nodeType === 1); }
     get firstChild() { return this.childNodes[0] || null; }
@@ -123,6 +137,8 @@
     set checked(v) { if (v) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
     get disabled() { return this.hasAttribute('disabled'); }
     set disabled(v) { if (v) this.setAttribute('disabled', ''); else this.removeAttribute('disabled'); }
+    get options() { return this.localName === 'select' ? descendantElements(this._id, id => nodes[id].tag === 'option') : undefined; }
+    get selectedIndex() { return this.localName === 'select' ? this.options.findIndex(option => option.hasAttribute('selected')) : -1; }
     get innerHTML() { return host({op: 'serialize', nodes, id: this._id, children: true}); }
     set innerHTML(value) {
       for (const child of [...nodes[this._id].children]) remove(child);
@@ -160,7 +176,26 @@
     dispatchEvent(event) { return dispatch(this._id, event); }
     click() { return this.dispatchEvent(new Event('click', {bubbles: true})); }
   }
-  function wrap(id) { if (!objects.has(id)) objects.set(id, proxy(new Node(id), nodes[id].tag === '#document' ? 'document' : nodes[id].tag)); return objects.get(id); }
+  class Element extends Node {}
+  class HTMLElement extends Element {}
+  class SVGElement extends Element {}
+  class HTMLIFrameElement extends HTMLElement {}
+  const isSvgNode = (id) => {
+    let cursor = id;
+    while (cursor !== null) {
+      if (nodes[cursor].tag === 'svg') return true;
+      cursor = nodes[cursor].parent;
+    }
+    return false;
+  };
+  function wrap(id) {
+    if (!objects.has(id)) {
+      const tag = nodes[id].tag;
+      const Constructor = tag === '#document' || tag.startsWith('#') ? Node : tag === 'iframe' ? HTMLIFrameElement : isSvgNode(id) ? SVGElement : HTMLElement;
+      objects.set(id, proxy(new Constructor(id), tag === '#document' ? 'document' : tag));
+    }
+    return objects.get(id);
+  }
   const document = wrap(0);
   Object.assign(document, {
     createElement: tag => wrap(make(String(tag).toLowerCase())),
@@ -173,6 +208,7 @@
     readyState: 'loading',
   });
   for (const [key, selector] of [['body', 'body'], ['head', 'head'], ['documentElement', 'html']]) Object.defineProperty(document, key, {get: () => document.querySelector(selector)});
+  Object.defineProperty(document, 'activeElement', {get: () => document.body});
   const location = host({op: 'url', value: __initialURL, base: __initialURL});
   const timers = new Map(); let nextTimer = 1;
   const setTimeout = (callback, delay = 0, ...args) => { const id = nextTimer++; timers.set(id, {callback, args, due: Date.now() + Math.max(0, Number(delay) || 0)}); return id; };
@@ -194,7 +230,11 @@
     try { const response = host({op: 'fetch', value: String(url), base: location.href, method: options.method || 'GET', body: options.body || ''}); return Promise.resolve(new Response(response.body, response)); }
     catch (error) { return Promise.reject(error); }
   };
-  Object.assign(globalThis, {document, location, Node, Element: Node, HTMLElement: Node, Event, CustomEvent: Event, setTimeout, clearTimeout, queueMicrotask: callback => Promise.resolve().then(callback), fetch, Response, navigator: proxy({userAgent: 'AeroBrowse feasibility spike'}, 'navigator'), history: {pushState(state, title, url) { Object.assign(location, host({op: 'url', value: String(url), base: location.href})); }}, console: {log() {}, error(...args) { errors.push({kind: 'console_error', message: args.map(String).join(' ')}); }, warn(...args) { errors.push({kind: 'console_warning', message: args.map(String).join(' ')}); }}, __tick, __dump: () => nodes, __diagnostics: () => errors, __ready: () => { document.readyState = 'complete'; document.dispatchEvent(new Event('DOMContentLoaded')); }, __clickLabel: label => { const target = [...objects.values()].find(n => n.nodeType === 1 && ['a', 'button'].includes(n.localName) && n.textContent.trim() === label) || document.querySelectorAll('a').find(n => n.textContent.trim() === label); if (!target) throw new Error('Missing action ' + label); target.click(); }});
+  const diagnostic = (kind, args) => {
+    const error = args.find(value => value instanceof Error);
+    errors.push({kind, message: args.map(String).join(' '), ...(error ? {stack: error.stack} : {})});
+  };
+  Object.assign(globalThis, {document, location, Node, Element, HTMLElement, SVGElement, HTMLIFrameElement, Event, CustomEvent: Event, performance: {now: () => host({op: 'monotonic'}), timeOrigin: Date.now()}, setTimeout, clearTimeout, queueMicrotask: callback => Promise.resolve().then(callback), fetch, Response, navigator: proxy({userAgent: 'AeroBrowse feasibility spike'}, 'navigator'), history: {pushState(state, title, url) { Object.assign(location, host({op: 'url', value: String(url), base: location.href})); }}, console: {log() {}, error(...args) { diagnostic('console_error', args); }, warn(...args) { diagnostic('console_warning', args); }}, __tick, __dump: () => nodes, __diagnostics: () => errors, __ready: () => { document.readyState = 'complete'; document.dispatchEvent(new Event('DOMContentLoaded')); }, __clickLabel: label => { const target = [...objects.values()].find(n => n.nodeType === 1 && ['a', 'button'].includes(n.localName) && n.textContent.trim() === label) || document.querySelectorAll('a').find(n => n.textContent.trim() === label); if (!target) throw new Error('Missing action ' + label); target.click(); }});
   globalThis.window = proxy(globalThis, 'window');
   globalThis.self = window;
   document.defaultView = window;

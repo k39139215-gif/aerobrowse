@@ -62,6 +62,20 @@ def child(case, base):
     print(json.dumps(result, ensure_ascii=False), flush=True)
 
 
+def worker_command(case, base):
+    arguments = [
+        sys.executable,
+        "-m",
+        "experiments.engine_spike.matrix",
+        "child",
+        json.dumps(case),
+        base,
+    ]
+    if os.environ.get("AEROBROWSE_CGROUP_ROOT"):
+        return arguments
+    return ["bash", str(ROOT / "scripts/run-portable-linux.sh"), "--", *arguments]
+
+
 def run(output):
     output.mkdir()
     sys.path.insert(0, str(ROOT / "tests/compatibility"))
@@ -84,17 +98,7 @@ def run(output):
         for case in selected:
             base = origins.get(case.get("framework"), common)
             result = subprocess.run(
-                [
-                    "bash",
-                    str(ROOT / "scripts/run-portable-linux.sh"),
-                    "--",
-                    sys.executable,
-                    "-m",
-                    "experiments.engine_spike.matrix",
-                    "child",
-                    json.dumps(case),
-                    base,
-                ],
+                worker_command(case, base),
                 cwd=ROOT,
                 env={**os.environ, "PYTHONPATH": str(ROOT)},
                 capture_output=True,

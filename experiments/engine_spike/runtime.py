@@ -76,6 +76,8 @@ class Runtime:
                     "hash": "#" + parts.fragment if parts.fragment else "",
                     "search": "?" + parts.query if parts.query else "",
                 }
+            elif operation == "monotonic":
+                result = time.monotonic_ns() / 1_000_000
             elif operation == "fetch":
                 response = self.transport.request(
                     urljoin(request["base"], request["value"]),

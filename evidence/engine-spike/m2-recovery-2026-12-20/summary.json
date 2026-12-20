@@ -1,0 +1,28 @@
+{
+  "verdict": "GO_TO_M3",
+  "cases": 11,
+  "passed": 11,
+  "failed": [],
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "2e8998af82e88a4a349abd969da3dc6c4017da9585f1aeae34f1f63b52bd7a77",
+    "source_files": 79
+  },
+  "input_sha256": {
+    "tests/compatibility/ground_truth.json": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+    "benchmarks/compatibility/fixtures.py": "c0509636e6c8dca00985e6c2afa609132065e1be84735d7bf086e9a109ed5ef9",
+    "benchmarks/compatibility/metrics.py": "d7cc3fec17acd9ead4a9f35fb6e259dddba11d59e66d6d83a702db5d4966cfcb",
+    "tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67"
+  },
+  "cpu_count": 12,
+  "load_end": [
+    1.310546875,
+    0.44775390625,
+    0.162109375
+  ],
+  "m3_started": false,
+  "m4_started": false
+}
