@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "counts": {
+    "cases": 6,
+    "token_audits": 6,
+    "required_strings": 14,
+    "found_strings": 14,
+    "expected_actions": 6,
+    "correct_actions": 6,
+    "hidden_markers": 42,
+    "hidden_leaks": 0,
+    "network_requests": 8
+  },
+  "problems": [],
+  "tokenizer_audit": "independent vocabulary-backed canonical JSON and Markdown token verification"
+}
