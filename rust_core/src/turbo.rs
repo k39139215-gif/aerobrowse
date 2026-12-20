@@ -3,7 +3,12 @@ use crate::pruner::{PrunedResult, SemanticPruner};
 use crate::security::{self, DEADLINE, MAX_BYTES};
 use reqwest::redirect::Policy;
 use serde::Serialize;
+use std::collections::HashMap;
+use std::io::{self, Write};
+use std::net::SocketAddr;
+use std::sync::Mutex;
 use std::time::Instant;
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite, AsyncWriteExt};
 
 #[derive(Serialize)]
 pub struct TurboResponse {
@@ -14,7 +19,245 @@ pub struct TurboResponse {
     pub status_code: u16,
 }
 
-pub struct TurboEngine;
+const MAX_CACHED_CLIENTS: usize = 16;
+const MAX_SESSION_FRAME_BYTES: usize = 16 * 1024;
+
+#[derive(Default)]
+struct PinnedClientPool {
+    clients: Mutex<HashMap<(String, Vec<SocketAddr>), reqwest::Client>>,
+}
+
+impl PinnedClientPool {
+    fn get_or_create<F>(
+        &self,
+        host: &str,
+        addresses: &[SocketAddr],
+        create: F,
+    ) -> Result<reqwest::Client, String>
+    where
+        F: FnOnce() -> Result<reqwest::Client, String>,
+    {
+        let key = (host.to_owned(), addresses.to_vec());
+        let mut clients = self.clients.lock().map_err(|_| "TRANSPORT_ERROR")?;
+        if let Some(client) = clients.get(&key) {
+            return Ok(client.clone());
+        }
+
+        let client = create()?;
+        if clients.len() < MAX_CACHED_CLIENTS {
+            clients.insert(key, client.clone());
+        }
+        Ok(client)
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.clients
+            .lock()
+            .map(|clients| clients.len())
+            .unwrap_or(0)
+    }
+}
+
+pub struct TurboEngine {
+    clients: PinnedClientPool,
+}
+
+pub async fn run_stdio_session() -> io::Result<()> {
+    let input = tokio::io::stdin();
+    let output = tokio::io::stdout();
+    run_session(tokio::io::BufReader::new(input), output).await
+}
+
+async fn run_session<R, W>(mut reader: R, mut writer: W) -> io::Result<()>
+where
+    R: AsyncBufRead + Unpin,
+    W: AsyncWrite + Unpin,
+{
+    let engine = TurboEngine::new();
+    crate::tokenizer::prewarm();
+    let mut line = Vec::new();
+    loop {
+        line.clear();
+        let Some(frame_is_valid) = read_bounded_line(&mut reader, &mut line).await? else {
+            return Ok(());
+        };
+        let response = if !frame_is_valid {
+            session_error("REQUEST_TOO_LARGE")
+        } else {
+            match serde_json::from_slice::<serde_json::Value>(&line) {
+                Ok(request) => match request.get("url").and_then(serde_json::Value::as_str) {
+                    Some(url) => match engine.fetch(url).await {
+                        Ok(value) => match serde_json::to_value(value) {
+                            Ok(result) => serde_json::json!({"success": true, "result": result}),
+                            Err(_) => session_error("SERIALIZATION_ERROR"),
+                        },
+                        Err(code) => session_error(&code),
+                    },
+                    None => session_error("INVALID_REQUEST"),
+                },
+                Err(_) => session_error("INVALID_REQUEST"),
+            }
+        };
+        writer.write_all(&serde_json::to_vec(&response)?).await?;
+        writer.write_all(b"\n").await?;
+        writer.flush().await?;
+    }
+}
+
+fn session_error(code: &str) -> serde_json::Value {
+    serde_json::json!({
+        "success": false,
+        "error": {"code": code, "message": "Operation failed"}
+    })
+}
+
+async fn read_bounded_line<R>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<Option<bool>>
+where
+    R: AsyncBufRead + Unpin,
+{
+    let mut oversized = false;
+    let mut has_data = false;
+    loop {
+        let (chunk, count, terminated) = {
+            let available = reader.fill_buf().await?;
+            if available.is_empty() {
+                return Ok(has_data.then_some(!oversized));
+            }
+            let newline = available.iter().position(|byte| *byte == b'\n');
+            let count = newline.map_or(available.len(), |position| position + 1);
+            (available[..count].to_vec(), count, newline.is_some())
+        };
+        has_data = true;
+        if !oversized && line.len().saturating_add(chunk.len()) <= MAX_SESSION_FRAME_BYTES {
+            line.extend_from_slice(&chunk);
+        } else {
+            oversized = true;
+        }
+        reader.consume(count);
+        if terminated {
+            return Ok(Some(!oversized));
+        }
+    }
+}
+
+#[derive(Default, Serialize)]
+struct FetchStageDurations {
+    url_validation: u64,
+    tokenizer_prewarm_dispatch: u64,
+    dns_resolution: u64,
+    client_construction: u64,
+    request_to_headers: u64,
+    body_read: u64,
+    static_parse_extract_and_tokenize: u64,
+}
+
+impl FetchStageDurations {
+    fn add(slot: &mut u64, started: Option<Instant>) {
+        if let Some(started) = started {
+            *slot = slot.saturating_add(started.elapsed().as_micros().min(u64::MAX as u128) as u64);
+        }
+    }
+
+    fn record_url_validation(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.url_validation, started);
+    }
+
+    fn record_tokenizer_prewarm_dispatch(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.tokenizer_prewarm_dispatch, started);
+    }
+
+    fn record_dns_resolution(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.dns_resolution, started);
+    }
+
+    fn record_client_construction(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.client_construction, started);
+    }
+
+    fn record_request_to_headers(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.request_to_headers, started);
+    }
+
+    fn record_body_read(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.body_read, started);
+    }
+
+    fn record_extraction(&mut self, started: Option<Instant>) {
+        Self::add(&mut self.static_parse_extract_and_tokenize, started);
+    }
+}
+
+#[derive(Serialize)]
+struct FetchTimingReport {
+    event: &'static str,
+    schema_version: u8,
+    total_us: u64,
+    success: bool,
+    error_code: Option<&'static str>,
+    stages_us: FetchStageDurations,
+    redirect_hops: usize,
+    response_bytes: usize,
+}
+
+impl FetchTimingReport {
+    fn new(
+        total_us: u64,
+        success: bool,
+        error: Option<&str>,
+        stages_us: FetchStageDurations,
+        redirect_hops: usize,
+        response_bytes: usize,
+    ) -> Self {
+        Self {
+            event: "aerobrowse_fetch_timing",
+            schema_version: 1,
+            total_us,
+            success,
+            error_code: error.map(public_error_code),
+            stages_us,
+            redirect_hops,
+            response_bytes,
+        }
+    }
+}
+
+fn public_error_code(error: &str) -> &'static str {
+    match error {
+        "INVALID_URL" => "INVALID_URL",
+        "BLOCKED_DESTINATION" => "BLOCKED_DESTINATION",
+        "DNS_ERROR" => "DNS_ERROR",
+        "TIMEOUT" => "TIMEOUT",
+        "TRANSPORT_ERROR" => "TRANSPORT_ERROR",
+        "NETWORK_ERROR" => "NETWORK_ERROR",
+        "TOO_MANY_REDIRECTS" => "TOO_MANY_REDIRECTS",
+        "INVALID_REDIRECT" => "INVALID_REDIRECT",
+        "HTTP_ERROR" => "HTTP_ERROR",
+        "UNSUPPORTED_ENCODING" => "UNSUPPORTED_ENCODING",
+        "RESPONSE_TOO_LARGE" => "RESPONSE_TOO_LARGE",
+        "TOKENIZER_ERROR" => "TOKENIZER_ERROR",
+        "HTML_TOO_LARGE" => "HTML_TOO_LARGE",
+        "PARSER_ERROR" => "PARSER_ERROR",
+        _ => "OPERATION_FAILED",
+    }
+}
+
+fn encode_timing_line(report: &FetchTimingReport) -> Result<Vec<u8>, serde_json::Error> {
+    let mut line = serde_json::to_vec(report)?;
+    line.push(b'\n');
+    Ok(line)
+}
+
+fn emit_timing_report(report: &FetchTimingReport) {
+    if let Ok(line) = encode_timing_line(report) {
+        let mut stderr = std::io::stderr().lock();
+        let _ = stderr.write_all(&line);
+    }
+}
+
+fn stage_timing_requested() -> bool {
+    std::env::var_os("AEROBROWSE_STAGE_TIMING").as_deref() == Some(std::ffi::OsStr::new("1"))
+}
 
 fn identity_encoding(value: &reqwest::header::HeaderValue) -> bool {
     value.as_bytes().eq_ignore_ascii_case(b"identity")
@@ -22,39 +265,75 @@ fn identity_encoding(value: &reqwest::header::HeaderValue) -> bool {
 
 impl TurboEngine {
     pub fn new() -> Self {
-        Self
+        Self {
+            clients: PinnedClientPool::default(),
+        }
     }
 
     pub async fn fetch(&self, input: &str) -> Result<TurboResponse, String> {
-        tokio::time::timeout(DEADLINE, self.fetch_inner(input))
-            .await
-            .map_err(|_| "TIMEOUT".to_string())?
+        let profile = stage_timing_requested();
+        let total_started = profile.then(Instant::now);
+        let mut stages = FetchStageDurations::default();
+        let mut redirect_hops = 0;
+        let mut response_bytes = 0;
+        let result = match tokio::time::timeout(
+            DEADLINE,
+            self.fetch_inner(
+                input,
+                &mut stages,
+                profile,
+                &mut redirect_hops,
+                &mut response_bytes,
+            ),
+        )
+        .await
+        {
+            Ok(result) => result,
+            Err(_) => Err("TIMEOUT".to_string()),
+        };
+        if profile {
+            if let Some(total_started) = total_started {
+                let total_us = total_started.elapsed().as_micros().min(u64::MAX as u128) as u64;
+                let report = FetchTimingReport::new(
+                    total_us,
+                    result.is_ok(),
+                    result.as_ref().err().map(String::as_str),
+                    stages,
+                    redirect_hops,
+                    response_bytes,
+                );
+                emit_timing_report(&report);
+            }
+        }
+        result
     }
 
-    async fn fetch_inner(&self, input: &str) -> Result<TurboResponse, String> {
+    async fn fetch_inner(
+        &self,
+        input: &str,
+        stages: &mut FetchStageDurations,
+        profile: bool,
+        redirect_hops: &mut usize,
+        response_bytes: &mut usize,
+    ) -> Result<TurboResponse, String> {
         let start = Instant::now();
-        let mut url = security::parse_url(input)?;
+        let validation_started = profile.then(Instant::now);
+        let parsed = security::parse_url(input);
+        stages.record_url_validation(validation_started);
+        let mut url = parsed?;
+        let prewarm_started = profile.then(Instant::now);
         crate::tokenizer::prewarm();
+        stages.record_tokenizer_prewarm_dispatch(prewarm_started);
         for hop in 0..=5 {
-            let addresses = security::resolve(&url).await?;
-            let host = url
-                .host_str()
-                .ok_or("INVALID_URL")?
-                .trim_matches(['[', ']']);
-            let client = reqwest::Client::builder()
-                .no_proxy()
-                .redirect(Policy::none())
-                .timeout(DEADLINE)
-                .connect_timeout(std::time::Duration::from_secs(5))
-                .resolve_to_addrs(host, &addresses)
-                .build()
-                .map_err(|_| "TRANSPORT_ERROR")?;
-            let mut response = client
-                .get(url.clone())
-                .header("Accept-Encoding", "identity")
-                .send()
-                .await
-                .map_err(|_| "NETWORK_ERROR")?;
+            let dns_started = profile.then(Instant::now);
+            let resolved = security::resolve(&url).await;
+            stages.record_dns_resolution(dns_started);
+            let mut addresses = resolved?;
+            addresses.sort_unstable();
+            addresses.dedup();
+            let response = self
+                .request_with_pinned_addresses(&url, &addresses, stages, profile)
+                .await?;
             if matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
                 if hop == 5 {
                     return Err("TOO_MANY_REDIRECTS".into());
@@ -66,7 +345,11 @@ impl TurboEngine {
                     .to_str()
                     .map_err(|_| "INVALID_REDIRECT")?;
                 let next = url.join(location).map_err(|_| "INVALID_REDIRECT")?;
-                url = security::parse_url(next.as_str())?;
+                let validation_started = profile.then(Instant::now);
+                let parsed = security::parse_url(next.as_str());
+                stages.record_url_validation(validation_started);
+                url = parsed?;
+                *redirect_hops += 1;
                 continue;
             }
             let status_code = response.status().as_u16();
@@ -86,15 +369,13 @@ impl TurboEngine {
             {
                 return Err("RESPONSE_TOO_LARGE".into());
             }
-            let mut bytes = Vec::new();
-            while let Some(chunk) = response.chunk().await.map_err(|_| "NETWORK_ERROR")? {
-                if bytes.len() + chunk.len() > MAX_BYTES {
-                    return Err("RESPONSE_TOO_LARGE".into());
-                }
-                bytes.extend_from_slice(&chunk);
-            }
+            let bytes = read_bounded_body(response, stages, profile).await?;
+            *response_bytes = (*response_bytes).saturating_add(bytes.len());
             let html = String::from_utf8_lossy(&bytes);
-            let pruned = SemanticPruner::prune(&html, url.as_str())?;
+            let extraction_started = profile.then(Instant::now);
+            let pruned_result = SemanticPruner::prune(&html, url.as_str());
+            stages.record_extraction(extraction_started);
+            let pruned = pruned_result?;
             let needs_fidelity = pruned.needs_fidelity;
             return Ok(TurboResponse {
                 pruned,
@@ -106,11 +387,223 @@ impl TurboEngine {
         }
         Err("TOO_MANY_REDIRECTS".into())
     }
+
+    async fn request_with_pinned_addresses(
+        &self,
+        url: &url::Url,
+        addresses: &[SocketAddr],
+        stages: &mut FetchStageDurations,
+        profile: bool,
+    ) -> Result<reqwest::Response, String> {
+        let host = url
+            .host_str()
+            .ok_or("INVALID_URL")?
+            .trim_matches(['[', ']']);
+        let client_started = profile.then(Instant::now);
+        let client_result = self.clients.get_or_create(host, addresses, || {
+            reqwest::Client::builder()
+                .no_proxy()
+                .redirect(Policy::none())
+                .timeout(DEADLINE)
+                .connect_timeout(std::time::Duration::from_secs(5))
+                .resolve_to_addrs(host, addresses)
+                .build()
+                .map_err(|_| "TRANSPORT_ERROR".to_string())
+        });
+        stages.record_client_construction(client_started);
+        let client = client_result?;
+        let request_started = profile.then(Instant::now);
+        let response = client
+            .get(url.clone())
+            .header("Accept-Encoding", "identity")
+            .send()
+            .await
+            .map_err(|_| "NETWORK_ERROR".to_string());
+        stages.record_request_to_headers(request_started);
+        response
+    }
+}
+
+async fn read_bounded_body(
+    mut response: reqwest::Response,
+    stages: &mut FetchStageDurations,
+    profile: bool,
+) -> Result<Vec<u8>, String> {
+    let body_started = profile.then(Instant::now);
+    let result = async {
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(|_| "NETWORK_ERROR")? {
+            if bytes.len() + chunk.len() > MAX_BYTES {
+                return Err("RESPONSE_TOO_LARGE".into());
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
+    }
+    .await;
+    stages.record_body_read(body_started);
+    result
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[tokio::test]
+    async fn timing_hook_measures_an_owned_delayed_response_and_redacts_it() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            let mut chunk = [0; 512];
+            while !request.windows(4).any(|window| window == b"\r\n\r\n") {
+                let count = stream.read(&mut chunk).await.unwrap();
+                assert!(count > 0 && request.len() + count <= 8192);
+                request.extend_from_slice(&chunk[..count]);
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            stream
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 41\r\nConnection: close\r\n\r\nOwned fixture body with a private marker.",
+                )
+                .await
+                .unwrap();
+        });
+
+        let url = url::Url::parse("http://fixture.invalid/private-path?token=secret").unwrap();
+        assert_eq!(
+            security::parse_url(&format!("http://{address}/"))
+                .unwrap_err()
+                .as_str(),
+            "BLOCKED_DESTINATION"
+        );
+        let mut stages = FetchStageDurations::default();
+        let engine = TurboEngine::new();
+        let response = engine
+            .request_with_pinned_addresses(&url, &[address], &mut stages, true)
+            .await
+            .unwrap();
+        assert_eq!(response.status().as_u16(), 200);
+        let bytes = read_bounded_body(response, &mut stages, true)
+            .await
+            .unwrap();
+        let html = String::from_utf8_lossy(&bytes);
+        let extraction_started = Some(Instant::now());
+        let pruned = SemanticPruner::prune(&html, url.as_str()).unwrap();
+        stages.record_extraction(extraction_started);
+        let report = FetchTimingReport::new(50_000, true, None, stages, 0, bytes.len());
+        let line = encode_timing_line(&report).unwrap();
+        assert_eq!(line.last(), Some(&b'\n'));
+        let json = String::from_utf8(line).unwrap();
+
+        assert!(report.stages_us.request_to_headers >= 40_000);
+        assert_eq!(report.response_bytes, 41);
+        assert_eq!(pruned.title, "Untitled Page");
+        assert!(!json.contains("fixture.invalid"));
+        assert!(!json.contains("private-path"));
+        assert!(!json.contains("secret"));
+        assert!(!json.contains("private marker"));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&json).unwrap()["stages_us"]
+                ["request_to_headers"],
+            report.stages_us.request_to_headers
+        );
+        server.await.unwrap();
+    }
+
+    #[test]
+    fn pinned_client_pool_reuses_only_the_same_validated_route() {
+        let pool = PinnedClientPool::default();
+        let builds = AtomicUsize::new(0);
+        let address: SocketAddr = "203.0.113.8:443".parse().unwrap();
+        let make = || {
+            builds.fetch_add(1, Ordering::SeqCst);
+            reqwest::Client::builder()
+                .build()
+                .map_err(|_| "TRANSPORT_ERROR".to_string())
+        };
+
+        let _first = pool
+            .get_or_create("example.test", &[address], make)
+            .unwrap();
+        let _same_route = pool
+            .get_or_create("example.test", &[address], make)
+            .unwrap();
+        let changed_route: SocketAddr = "203.0.113.9:443".parse().unwrap();
+        let _new_route = pool
+            .get_or_create("example.test", &[changed_route], make)
+            .unwrap();
+        let _different_host = pool.get_or_create("other.test", &[address], make).unwrap();
+
+        assert_eq!(builds.load(Ordering::SeqCst), 3);
+        assert_eq!(pool.len(), 3);
+    }
+
+    #[test]
+    fn pinned_client_pool_never_keeps_more_than_sixteen_routes() {
+        let pool = PinnedClientPool::default();
+        for index in 0..(MAX_CACHED_CLIENTS + 8) {
+            let address: SocketAddr = format!("203.0.113.{}:443", index + 1).parse().unwrap();
+            pool.get_or_create("bounded.test", &[address], || {
+                reqwest::Client::builder()
+                    .build()
+                    .map_err(|_| "TRANSPORT_ERROR".to_string())
+            })
+            .unwrap();
+        }
+        assert_eq!(pool.len(), MAX_CACHED_CLIENTS);
+    }
+
+    #[tokio::test]
+    async fn turbo_session_returns_one_bounded_json_response_per_request() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let (mut input_writer, input_reader) = tokio::io::duplex(128);
+        input_writer
+            .write_all(b"{\"url\":\"not-a-url\"}\n{\"url\":\"\"}\n")
+            .await
+            .unwrap();
+        input_writer.shutdown().await.unwrap();
+        let (output_writer, mut output_reader) = tokio::io::duplex(1024);
+        run_session(tokio::io::BufReader::new(input_reader), output_writer)
+            .await
+            .unwrap();
+        let mut output = Vec::new();
+        output_reader.read_to_end(&mut output).await.unwrap();
+        let lines = String::from_utf8(output).unwrap();
+        let responses = lines.lines().collect::<Vec<_>>();
+        assert_eq!(responses.len(), 2);
+        for response in responses {
+            let value: serde_json::Value = serde_json::from_str(response).unwrap();
+            assert_eq!(value["success"], false);
+            assert_eq!(value["error"]["code"], "INVALID_URL");
+            assert_eq!(value["error"]["message"], "Operation failed");
+        }
+    }
+
+    #[test]
+    fn timing_error_is_an_allowlisted_code_and_preserves_tokenizer_failure() {
+        let stages = FetchStageDurations::default();
+        let report = FetchTimingReport::new(123, false, Some("TOKENIZER_ERROR"), stages, 0, 0);
+        let serialized = String::from_utf8(encode_timing_line(&report).unwrap()).unwrap();
+        assert!(serialized.contains("TOKENIZER_ERROR"));
+        assert!(!serialized.contains("tokenizer vocabulary secret"));
+
+        let report = FetchTimingReport::new(
+            123,
+            false,
+            Some("arbitrary host-sensitive error text"),
+            FetchStageDurations::default(),
+            0,
+            0,
+        );
+        assert_eq!(report.error_code, Some("OPERATION_FAILED"));
+    }
+
     #[test]
     fn identity_is_case_insensitive_but_other_encodings_fail() {
         for value in ["identity", "IDENTITY", "Identity", "iDeNtItY"] {

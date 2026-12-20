@@ -56,6 +56,13 @@ controllers configured through `AEROBROWSE_CGROUP_ROOT`. Windows/macOS Fidelity 
 `NETWORK_ISOLATION_UNAVAILABLE`. Do not bypass this restriction. Chromium is
 launched with no network interfaces and host-brokered, validated HTTP requests.
 The public synchronous SDK, CLI and MCP runtime own supervised process workers.
+The Rust Turbo engine also exposes a persistent newline-delimited JSON session.
+After building, run the executable at rust_core/target/release/aerobrowse with
+the turbo-session command and send one JSON request containing a URL per line.
+It returns one JSON result per line. Repeated requests in that process reuse a
+bounded HTTP client pool after fresh DNS resolution and destination validation
+for each request. The Python SDK continues to construct its Python TurboEngine
+by default.
 Low-level engine classes remain trusted internal embedding APIs. See [SECURITY.md](SECURITY.md).
 The CI browser job provisions namespace permissions on its disposable Ubuntu
 runner; production hosts must provision their own restricted execution environment.

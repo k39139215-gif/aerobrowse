@@ -31,6 +31,8 @@ enum Commands {
         #[arg(short, long)]
         fidelity: bool,
     },
+    /// Persistent bounded HTTP retrieval over newline-delimited JSON.
+    TurboSession,
     Click {
         url: String,
         action_id: usize,
@@ -70,6 +72,14 @@ async fn main() -> ExitCode {
                     serde_json::to_value(value).map_err(|_| "SERIALIZATION_ERROR".into())
                 })
             }
+        }
+        Commands::TurboSession => {
+            return if turbo::run_stdio_session().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("TURBO_SESSION_FAILED");
+                ExitCode::FAILURE
+            };
         }
         Commands::Click { url, action_id } => {
             if let Err(code) = security::parse_url(&url) {
