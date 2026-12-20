@@ -19,7 +19,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 class Runtime:
-    def __init__(self, source, url, transport=None):
+    def __init__(self, source, url, transport=None, frame_documents=None):
         self.transport = transport or SafeTransport(NetworkPolicy())
         self.owns_transport = transport is None
         self.lib = ctypes.CDLL(str(LIBRARY))
@@ -43,6 +43,8 @@ class Runtime:
                 + json.dumps(Arena.parse(source).nodes)
                 + ";globalThis.__initialURL="
                 + json.dumps(url)
+                + ";globalThis.__initialFrames="
+                + json.dumps(frame_documents or {})
                 + ";",
                 "initial-document",
             )
@@ -132,8 +134,54 @@ class Runtime:
         raise RuntimeError("Event loop task limit exceeded")
 
     def serialize(self):
+        source = json.loads(self.execute("JSON.stringify(__dump())"))
         arena = Arena()
-        arena.nodes = json.loads(self.execute("JSON.stringify(__dump())"))
+
+        def add(source_id, parent_id):
+            node = source[source_id]
+            accessible_frame = (
+                node["tag"] == "iframe" and node.get("frame_document") is not None
+            )
+            identity = len(arena.nodes)
+            arena.nodes.append(
+                {
+                    "tag": "div" if accessible_frame else node["tag"],
+                    "attrs": ({} if accessible_frame else dict(node.get("attrs", {}))),
+                    "text": node.get("text", ""),
+                    "children": [],
+                    "parent": parent_id,
+                }
+            )
+            arena.nodes[parent_id]["children"].append(identity)
+            if accessible_frame:
+                document_id = node["frame_document"]
+                for child_id in source[document_id]["children"]:
+                    add(child_id, identity)
+                return
+            shadow_id = node.get("shadow_root")
+            if shadow_id is None:
+                for child_id in node.get("children", []):
+                    add(child_id, identity)
+                return
+
+            light_children = node.get("children", [])
+            shadow_children = source[shadow_id]["children"]
+            for child_id in shadow_children:
+                child = source[child_id]
+                if child["tag"] != "slot":
+                    add(child_id, identity)
+                    continue
+                slot_name = child.get("attrs", {}).get("name", "")
+                assigned = [
+                    light_id
+                    for light_id in light_children
+                    if source[light_id].get("attrs", {}).get("slot", "") == slot_name
+                ]
+                for assigned_id in assigned or child.get("children", []):
+                    add(assigned_id, identity)
+
+        for child_id in source[0]["children"]:
+            add(child_id, 0)
         return arena.serialize()
 
     def diagnostics(self):
@@ -171,7 +219,57 @@ class ExperimentalBrowser:
         self.url = response.url
         source = response.body.decode("utf-8", errors="replace")
         initial = Arena.parse(source)
-        self.runtime = Runtime(source, response.url, self.transport)
+        self._initial_node_count = len(initial.nodes)
+        frame_documents = {}
+        parent = urlsplit(response.url)
+        parent_origin = (
+            parent.scheme.lower(),
+            (parent.hostname or "").lower(),
+            parent.port or (443 if parent.scheme == "https" else 80),
+        )
+        for identity, node in enumerate(initial.nodes):
+            if node["tag"] != "iframe":
+                continue
+            srcdoc = node["attrs"].get("srcdoc")
+            frame_url = response.url
+            frame_html = srcdoc
+            accessible = True
+            if srcdoc is None and node["attrs"].get("src"):
+                target = urljoin(response.url, node["attrs"]["src"])
+                parts = urlsplit(target)
+                target_origin = (
+                    parts.scheme.lower(),
+                    (parts.hostname or "").lower(),
+                    parts.port or (443 if parts.scheme == "https" else 80),
+                )
+                accessible = target_origin == parent_origin
+                if accessible:
+                    frame_response = self.transport.request(target)
+                    frame_url = frame_response.url
+                    final = urlsplit(frame_url)
+                    final_origin = (
+                        final.scheme.lower(),
+                        (final.hostname or "").lower(),
+                        final.port or (443 if final.scheme == "https" else 80),
+                    )
+                    accessible = final_origin == parent_origin
+                    if accessible:
+                        frame_html = frame_response.body.decode(
+                            "utf-8", errors="replace"
+                        )
+                        self.network.append(
+                            {
+                                "url": frame_response.url,
+                                "status": frame_response.status,
+                                "kind": "iframe",
+                            }
+                        )
+            frame_documents[str(identity)] = {
+                "accessible": accessible,
+                "url": frame_url,
+                "html": frame_html if accessible else None,
+            }
+        self.runtime = Runtime(source, response.url, self.transport, frame_documents)
         for node in initial.nodes:
             if node["tag"] != "script":
                 continue
@@ -218,7 +316,60 @@ class ExperimentalBrowser:
             self.runtime.errors.append(
                 {"kind": "event_loop_exception", "message": str(exc)}
             )
+        self._load_dynamic_frames()
         return self.snapshot()
+
+    @staticmethod
+    def _origin(url):
+        parts = urlsplit(url)
+        return (
+            parts.scheme.lower(),
+            (parts.hostname or "").lower(),
+            parts.port or (443 if parts.scheme.lower() == "https" else 80),
+        )
+
+    def _load_dynamic_frames(self):
+        frames = json.loads(
+            self.runtime.execute(
+                "JSON.stringify(__dump().map((node,id)=>node.tag==='iframe'?"
+                "{id,src:node.attrs.src||'',srcdoc:node.attrs.srcdoc||''}:null).filter(Boolean))"
+            )
+        )
+        parent_origin = self._origin(self.url)
+        for frame in frames:
+            identity = frame["id"]
+            if frame["id"] < self._initial_node_count:
+                continue
+            accessible, frame_url, frame_html = True, self.url, frame["srcdoc"] or None
+            if not frame_html and frame["src"]:
+                target = urljoin(self.url, frame["src"])
+                if self._origin(target) != parent_origin:
+                    accessible = False
+                else:
+                    response = self.transport.request(target)
+                    frame_url = response.url
+                    accessible = self._origin(frame_url) == parent_origin
+                    if accessible:
+                        frame_html = response.body.decode("utf-8", errors="replace")
+                        self.network.append(
+                            {
+                                "url": response.url,
+                                "status": response.status,
+                                "kind": "iframe",
+                            }
+                        )
+            details = {
+                "accessible": accessible,
+                "url": frame_url
+                if accessible
+                else target
+                if frame["src"]
+                else self.url,
+                "html": frame_html if accessible else None,
+            }
+            self.runtime.execute(
+                "__installFrame(" + str(identity) + "," + json.dumps(details) + ")"
+            )
 
     def snapshot(self):
         self.url = json.loads(self.runtime.execute("JSON.stringify(location.href)"))

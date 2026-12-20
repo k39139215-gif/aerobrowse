@@ -107,3 +107,69 @@ def test_query_selector_list_unions_matches_in_document_order():
             )
         )
         assert observed == ["style", "link"]
+
+
+def test_open_shadow_root_keeps_nodes_in_separate_tree():
+    with Runtime(
+        "<html><body><div id='host'><span>light child</span></div></body></html>",
+        "http://127.0.0.1:7777/",
+    ) as runtime:
+        observed = json.loads(
+            runtime.execute(
+                "const host=document.querySelector('#host');"
+                "const root=host.attachShadow({mode:'open'});"
+                "root.innerHTML='<p>shadow child</p><span hidden>secret</span>';"
+                "JSON.stringify({open:host.shadowRoot===root,mode:root.mode,"
+                "hostText:host.textContent,rootText:root.textContent,"
+                "rootHost:root.host===host,rootNode:root.getRootNode()===root})"
+            )
+        )
+        assert observed == {
+            "open": True,
+            "mode": "open",
+            "hostText": "light child",
+            "rootText": "shadow childsecret",
+            "rootHost": True,
+            "rootNode": True,
+        }
+
+
+def test_same_origin_frame_exposes_its_document():
+    with Runtime(
+        "<html><body><iframe id='frame' src='/frame'></iframe></body></html>",
+        "http://127.0.0.1:7777/",
+        frame_documents={
+            "3": {
+                "accessible": True,
+                "url": "http://127.0.0.1:7777/frame",
+                "html": "<p>frame value</p>",
+            }
+        },
+    ) as runtime:
+        observed = json.loads(
+            runtime.execute(
+                "const frame=document.querySelector('#frame');"
+                "JSON.stringify({ready:frame.contentDocument?.readyState,"
+                "text:frame.contentDocument?.querySelector('p')?.textContent,"
+                "url:frame.contentDocument?.URL})"
+            )
+        )
+        assert observed == {
+            "ready": "complete",
+            "text": "frame value",
+            "url": "http://127.0.0.1:7777/frame",
+        }
+
+
+def test_cross_origin_frame_has_no_content_document():
+    with Runtime(
+        "<html><body><iframe id='frame' src='http://other.test/secret'></iframe></body></html>",
+        "http://127.0.0.1:7777/",
+        frame_documents={
+            "3": {"accessible": False, "url": "http://other.test/secret", "html": None}
+        },
+    ) as runtime:
+        assert (
+            runtime.execute("document.querySelector('#frame').contentDocument===null")
+            == "true"
+        )

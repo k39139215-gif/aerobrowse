@@ -1,6 +1,9 @@
 (function () {
   'use strict';
   const nodes = __initialNodes;
+  const roots = new Map();
+  const frameDocuments = new Map();
+  const initialFrames = __initialFrames || {};
   const errors = [];
   const objects = new Map();
   const listeners = new Map();
@@ -102,10 +105,11 @@
     get localName() { return nodes[this._id].tag; }
     get type() { return this.getAttribute('type') || ({input: 'text', button: 'submit'}[this.localName] || ''); }
     get namespaceURI() { return 'http://www.w3.org/1999/xhtml'; }
-    get ownerDocument() { return document; }
+    get ownerDocument() { return this._treeRoot() === 0 ? document : (this._treeRoot() === this._id ? document : wrap(this._treeRoot())); }
     get parentNode() { const p = nodes[this._id].parent; return p === null ? null : wrap(p); }
     get parentElement() { return this.parentNode?.nodeType === 1 ? this.parentNode : null; }
-    getRootNode() { let cursor = this._id; while (nodes[cursor].parent !== null) cursor = nodes[cursor].parent; return wrap(cursor); }
+    _treeRoot() { let cursor = this._id; while (nodes[cursor].parent !== null) cursor = nodes[cursor].parent; return cursor; }
+    getRootNode(options = {}) { let cursor = this._id; while (nodes[cursor].parent !== null) cursor = nodes[cursor].parent; if (options.composed && roots.has(cursor)) return wrap(roots.get(cursor)); return wrap(cursor); }
     get childNodes() { return nodes[this._id].children.map(wrap); }
     get children() { return this.childNodes.filter(c => c.nodeType === 1); }
     get firstChild() { return this.childNodes[0] || null; }
@@ -138,6 +142,7 @@
     get disabled() { return this.hasAttribute('disabled'); }
     set disabled(v) { if (v) this.setAttribute('disabled', ''); else this.removeAttribute('disabled'); }
     get options() { return this.localName === 'select' ? descendantElements(this._id, id => nodes[id].tag === 'option') : undefined; }
+    get shadowRoot() { const root = roots.get(this._id); return root !== undefined && nodes[root].shadowMode === 'open' ? wrap(root) : null; }
     get selectedIndex() { return this.localName === 'select' ? this.options.findIndex(option => option.hasAttribute('selected')) : -1; }
     get innerHTML() { return host({op: 'serialize', nodes, id: this._id, children: true}); }
     set innerHTML(value) {
@@ -175,7 +180,18 @@
     removeEventListener(type, listener) { listeners.get(this._id)?.get(type)?.delete(listener); }
     dispatchEvent(event) { return dispatch(this._id, event); }
     click() { return this.dispatchEvent(new Event('click', {bubbles: true})); }
+    attachShadow(init) {
+      if (!init || !['open', 'closed'].includes(init.mode)) throw new Error('NotSupportedError');
+      if (roots.has(this._id)) throw new Error('NotSupportedError');
+      const id = make('#shadow-root');
+      nodes[id].parent = null; nodes[id].host = this._id; nodes[id].shadowMode = init.mode;
+      roots.set(this._id, id);
+      const root = wrap(id); root.mode = init.mode; root.host = wrap(this._id);
+      root.innerHTML = '';
+      return root;
+    }
   }
+  class ShadowRoot extends Node {}
   class Element extends Node {}
   class HTMLElement extends Element {}
   class SVGElement extends Element {}
@@ -191,7 +207,7 @@
   function wrap(id) {
     if (!objects.has(id)) {
       const tag = nodes[id].tag;
-      const Constructor = tag === '#document' || tag.startsWith('#') ? Node : tag === 'iframe' ? HTMLIFrameElement : isSvgNode(id) ? SVGElement : HTMLElement;
+      const Constructor = tag === '#shadow-root' ? ShadowRoot : tag === '#document' || tag.startsWith('#') ? Node : tag === 'iframe' ? HTMLIFrameElement : isSvgNode(id) ? SVGElement : HTMLElement;
       objects.set(id, proxy(new Constructor(id), tag === '#document' ? 'document' : tag));
     }
     return objects.get(id);
@@ -209,6 +225,23 @@
   });
   for (const [key, selector] of [['body', 'body'], ['head', 'head'], ['documentElement', 'html']]) Object.defineProperty(document, key, {get: () => document.querySelector(selector)});
   Object.defineProperty(document, 'activeElement', {get: () => document.body});
+  for (let id = 1; id < nodes.length; id++) {
+    if (nodes[id].tag !== 'template' || !('shadowrootmode' in nodes[id].attrs || 'shadowroot' in nodes[id].attrs)) continue;
+    const hostId = nodes[id].parent;
+    if (hostId === null || roots.has(hostId)) continue;
+    const mode = nodes[id].attrs.shadowrootmode || 'open';
+    const rootId = make('#shadow-root');
+    nodes[rootId].host = hostId; nodes[rootId].shadowMode = mode;
+    roots.set(hostId, rootId);
+    const templateChildren = [...nodes[id].children];
+    for (const child of templateChildren) append(rootId, child);
+    remove(id);
+  }
+  for (const [key, details] of Object.entries(initialFrames)) {
+    const id = Number(key);
+    if (!details || id < 0 || id >= nodes.length || nodes[id].tag !== 'iframe') continue;
+    installFrame(id, details);
+  }
   const location = host({op: 'url', value: __initialURL, base: __initialURL});
   const timers = new Map(); let nextTimer = 1;
   const setTimeout = (callback, delay = 0, ...args) => { const id = nextTimer++; timers.set(id, {callback, args, due: Date.now() + Math.max(0, Number(delay) || 0)}); return id; };
@@ -226,6 +259,23 @@
     text() { return Promise.resolve(this.body); }
     json() { return this.text().then(JSON.parse); }
   }
+  function installFrame(id, details) {
+    if (!details || !details.accessible || typeof details.html !== 'string') {
+      frameDocuments.set(id, null);
+      wrap(id).dispatchEvent(new Event('load'));
+      return;
+    }
+    const documentId = make('#document');
+    const parsed = host({op: 'parse', value: details.html});
+    graft(parsed, documentId);
+    nodes[id].frame_document = documentId;
+    const frameDocument = wrap(documentId);
+    frameDocument.URL = details.url;
+    frameDocument.readyState = 'complete';
+    frameDocument.defaultView = {document: frameDocument, location: {href: details.url}};
+    frameDocuments.set(id, frameDocument);
+    wrap(id).dispatchEvent(new Event('load'));
+  }
   const fetch = (url, options = {}) => {
     try { const response = host({op: 'fetch', value: String(url), base: location.href, method: options.method || 'GET', body: options.body || ''}); return Promise.resolve(new Response(response.body, response)); }
     catch (error) { return Promise.reject(error); }
@@ -234,7 +284,9 @@
     const error = args.find(value => value instanceof Error);
     errors.push({kind, message: args.map(String).join(' '), ...(error ? {stack: error.stack} : {})});
   };
-  Object.assign(globalThis, {document, location, Node, Element, HTMLElement, SVGElement, HTMLIFrameElement, Event, CustomEvent: Event, performance: {now: () => host({op: 'monotonic'}), timeOrigin: Date.now()}, setTimeout, clearTimeout, queueMicrotask: callback => Promise.resolve().then(callback), fetch, Response, navigator: proxy({userAgent: 'AeroBrowse feasibility spike'}, 'navigator'), history: {pushState(state, title, url) { Object.assign(location, host({op: 'url', value: String(url), base: location.href})); }}, console: {log() {}, error(...args) { diagnostic('console_error', args); }, warn(...args) { diagnostic('console_warning', args); }}, __tick, __dump: () => nodes, __diagnostics: () => errors, __ready: () => { document.readyState = 'complete'; document.dispatchEvent(new Event('DOMContentLoaded')); }, __clickLabel: label => { const target = [...objects.values()].find(n => n.nodeType === 1 && ['a', 'button'].includes(n.localName) && n.textContent.trim() === label) || document.querySelectorAll('a').find(n => n.textContent.trim() === label); if (!target) throw new Error('Missing action ' + label); target.click(); }});
+  Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', {get() { return frameDocuments.get(this._id) ?? null; }});
+  Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {get() { const frameDocument = frameDocuments.get(this._id); return frameDocument ? frameDocument.defaultView : null; }});
+  Object.assign(globalThis, {document, location, Node, Element, HTMLElement, SVGElement, HTMLIFrameElement, ShadowRoot, Event, CustomEvent: Event, performance: {now: () => host({op: 'monotonic'}), timeOrigin: Date.now()}, setTimeout, clearTimeout, queueMicrotask: callback => Promise.resolve().then(callback), fetch, Response, navigator: proxy({userAgent: 'AeroBrowse feasibility spike'}, 'navigator'), history: {pushState(state, title, url) { Object.assign(location, host({op: 'url', value: String(url), base: location.href})); }}, console: {log() {}, error(...args) { diagnostic('console_error', args); }, warn(...args) { diagnostic('console_warning', args); }}, __tick, __dump: () => nodes.map((node, id) => ({...node, shadow_root: roots.get(id) ?? null})), __installFrame: (id, details) => installFrame(id, details), __diagnostics: () => errors, __ready: () => { document.readyState = 'complete'; document.dispatchEvent(new Event('DOMContentLoaded')); for (const id of frameDocuments.keys()) wrap(id).dispatchEvent(new Event('load')); }, __clickLabel: label => { const target = [...objects.values()].find(n => n.nodeType === 1 && ['a', 'button'].includes(n.localName) && n.textContent.trim() === label) || document.querySelectorAll('a').find(n => n.textContent.trim() === label); if (!target) throw new Error('Missing action ' + label); target.click(); }});
   globalThis.window = proxy(globalThis, 'window');
   globalThis.self = window;
   document.defaultView = window;
