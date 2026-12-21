@@ -264,7 +264,7 @@ def _cycle_child(case_id, base):
 
 def run_cycles(output):
     destination = Path(output).resolve()
-    destination.mkdir()
+    destination.mkdir(parents=True, exist_ok=True)
     case_id = "forms-ssr"
     with fixture_servers() as base:
         command = [

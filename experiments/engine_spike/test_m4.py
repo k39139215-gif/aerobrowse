@@ -149,3 +149,17 @@ def test_ssrf_gate_creates_missing_output_directory(tmp_path, monkeypatch):
 
     receipt = json.loads((destination / "ssrf.json").read_text())
     assert receipt["passed"] is True
+
+
+def test_cycle_gate_creates_missing_output_directory(tmp_path, monkeypatch):
+    destination = tmp_path / "nested" / "cycles"
+    samples = [{"threads": 3, "processes": 1, "fds": 7}] * 201
+    process = m4_measure.subprocess.CompletedProcess(
+        args=[], returncode=0, stdout=json.dumps({"samples": samples}), stderr=""
+    )
+    monkeypatch.setattr(m4_measure.subprocess, "run", lambda *args, **kwargs: process)
+
+    m4_measure.run_cycles(destination)
+
+    receipt = json.loads((destination / "cycles.json").read_text())
+    assert receipt["gate"]["passed"] is True
