@@ -62,11 +62,46 @@ def round_spread(values):
 
 
 def compliant(row):
+    def score_passes(value):
+        return bool(
+            isinstance(value, dict)
+            and value.get("success") is True
+            and not value.get("missing_strings")
+            and not value.get("leaked_strings")
+            and not value.get("missing_actions")
+            and not value.get("extra_actions")
+            and all(cell.get("matched") is True for cell in value.get("table_cells", []))
+            and all(state.get("matched") is True for state in value.get("action_states", []))
+        )
+
+    samples = row.get("process_samples", [])
+    cold = row.get("cold_event", {})
+    warm_pages = row.get("warm_pages", [])
     return (
-        row.get("latency_ms") is not None
+        row.get("returncode") == 0
+        and not row.get("timed_out", False)
+        and row.get("latency_ms") is not None
+        and row["latency_ms"] < 300
         and row.get("peak_pss_bytes") is not None
+        and row["peak_pss_bytes"] < 100 * 2**20
         and row.get("processes") == 1
+        and row.get("sample_count", 0) > 0
+        and row.get("incomplete_sampling_count") == 0
+        and all(sample.get("complete") is True for sample in samples)
+        and score_passes(cold.get("score"))
+        and len(warm_pages) == 20
+        and all(
+            page.get("success") is True
+            and score_passes(page.get("score"))
+            and isinstance(page.get("extracted_tokens"), int)
+            and isinstance(page.get("serialized_tokens"), int)
+            for page in warm_pages
+        )
     )
+
+
+def matrix_gate(rows):
+    return len(rows) == 51 and all(row.get("compliant") is True for row in rows)
 
 
 def cycle_gate(samples):
@@ -328,6 +363,7 @@ def measure_case(case_id, base):
     cold_receipt_ns = None
     stdout_lines = []
     stderr_lines = []
+    incomplete_sampling_count = 0
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ, "stdout")
     selector.register(process.stderr, selectors.EVENT_READ, "stderr")
@@ -350,8 +386,11 @@ def measure_case(case_id, base):
             snapshot = process_snapshot(process.pid)
             if snapshot is not None:
                 observations.append(snapshot)
+            else:
+                incomplete_sampling_count += 1
     selector.close()
-    if process.poll() is None:
+    timed_out = process.poll() is None
+    if timed_out:
         process.kill()
     process.wait()
     stderr = "".join(stderr_lines)
@@ -370,11 +409,13 @@ def measure_case(case_id, base):
         "returncode": process.returncode,
         "elapsed_ms": elapsed_ms,
         "sample_count": len(observations),
+        "incomplete_sampling_count": incomplete_sampling_count,
         "process_samples": observations,
         "peak": peak,
         "peak_pss_bytes": peak["pss_bytes"] if peak else None,
         "processes": max((item["processes"] for item in observations), default=None),
         "stderr": stderr[-2000:],
+        "timed_out": timed_out,
         **payload,
     }
     row["process_cold_ms"] = cold_latency_ms
@@ -429,8 +470,8 @@ def run(output):
     (destination / "verification.json").write_text(
         json.dumps(
             {
-                "status": "PASS"
-                if all(row["compliant"] for row in rows)
+        "status": "PASS"
+        if matrix_gate(rows)
                 else "INCOMPLETE",
                 "rows": len(rows),
                 "rows_with_valid_pss": sum(row["peak"] is not None for row in rows),

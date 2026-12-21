@@ -40,14 +40,60 @@ def test_cycle_gate_accepts_flat_counts_and_rejects_any_drift():
     assert not m4_measure.cycle_gate(changed)["passed"]
 
 
-def test_m4_attempt_rows_keep_invalid_observations():
-    valid = {"latency_ms": 12.0, "peak_pss_bytes": 100, "processes": 1}
+def test_m4_rejects_rows_without_the_complete_registered_gate():
+    incomplete = {"latency_ms": 12.0, "peak_pss_bytes": 100, "processes": 1}
     invalid = {"latency_ms": None, "peak_pss_bytes": None, "processes": None}
-    assert m4_measure.compliant(valid)
+    assert not m4_measure.compliant(incomplete)
     assert not m4_measure.compliant(invalid)
     assert json.dumps(invalid, sort_keys=True) == (
         '{"latency_ms": null, "peak_pss_bytes": null, "processes": null}'
     )
+
+
+def test_m4_compliance_rejects_failed_scores_and_incomplete_process_samples():
+    score = {
+        "success": True,
+        "missing_strings": [],
+        "leaked_strings": [],
+        "missing_actions": [],
+        "extra_actions": [],
+        "table_cells": [{"matched": True}],
+        "action_states": [{"matched": True}],
+    }
+    warm = {
+        "success": True,
+        "score": score,
+        "extracted_tokens": 4,
+        "serialized_tokens": 12,
+    }
+    valid = {
+        "returncode": 0,
+        "latency_ms": 12.0,
+        "peak_pss_bytes": 100,
+        "processes": 1,
+        "sample_count": 1,
+        "incomplete_sampling_count": 0,
+        "process_samples": [{"complete": True}],
+        "cold_event": {"score": score},
+        "warm_pages": [warm] * 20,
+    }
+    assert m4_measure.compliant(valid)
+    for changed in (
+        {**valid, "returncode": 1},
+        {**valid, "incomplete_sampling_count": 1},
+        {**valid, "cold_event": {"score": {**score, "leaked_strings": ["hidden"]}}},
+        {**valid, "warm_pages": [warm] * 19},
+        {**valid, "latency_ms": 300.0},
+        {**valid, "peak_pss_bytes": 100 * 2**20},
+    ):
+        assert not m4_measure.compliant(changed)
+
+
+def test_m4_matrix_gate_requires_all_registered_cells_to_pass():
+    rows = [{"compliant": True}] * 51
+    assert m4_measure.matrix_gate(rows)
+    assert not m4_measure.matrix_gate(rows[:-1])
+    assert not m4_measure.matrix_gate(rows[:-1] + [{"compliant": False}])
 
 
 def test_m4_spread_rule_uses_overlapping_ranges_and_median_gap():
