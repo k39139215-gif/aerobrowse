@@ -302,6 +302,8 @@ def run_cycles(output):
 
 
 def run_ssrf(output):
+    destination = Path(output).resolve()
+    destination.mkdir(parents=True, exist_ok=True)
     from experiments.engine_spike.test_network import origin
 
     result = {}
@@ -328,7 +330,7 @@ def run_ssrf(output):
             try:
                 browser.fetch(base + "/redirect")
             except Exception as exc:
-                navigation_redirect_blocked = "BLOCKED_DESTINATION" in str(exc)
+                navigation_redirect_blocked = getattr(exc, "code", None) == "BLOCKED_DESTINATION"
         result["redirect"] = {
             "blocked": "BLOCKED_DESTINATION" in redirect,
             "navigation_blocked": navigation_redirect_blocked,
@@ -341,7 +343,7 @@ def run_ssrf(output):
         and result["redirect"]["navigation_blocked"]
         and result["redirect"]["server_requests"] == ["/ok", "/redirect", "/redirect"]
     )
-    write_json(Path(output) / "ssrf.json", result)
+    write_json(destination / "ssrf.json", result)
     print(json.dumps(result, indent=2))
 
 

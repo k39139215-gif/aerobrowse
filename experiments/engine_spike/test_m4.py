@@ -1,6 +1,9 @@
 import json
+from contextlib import contextmanager
+from pathlib import Path
 
 from experiments.engine_spike import m4_measure
+from aerobrowse.errors import AeroError
 
 
 def test_measurement_schedule_is_three_ordered_rounds_of_registered_cases():
@@ -99,3 +102,50 @@ def test_m4_matrix_gate_requires_all_registered_cells_to_pass():
 def test_m4_spread_rule_uses_overlapping_ranges_and_median_gap():
     assert m4_measure.compare([10, 11, 12], [12, 13, 14]) == "noise"
     assert m4_measure.compare([20, 21, 22], [10, 11, 12]) == "loss"
+
+
+def test_ssrf_gate_creates_missing_output_directory(tmp_path, monkeypatch):
+    destination = tmp_path / "nested" / "ssrf-gate"
+    requests_by_origin = []
+
+    @contextmanager
+    def fake_origin():
+        requests = []
+        requests_by_origin.append(requests)
+        yield "http://127.0.0.1:8080", requests
+
+    class FakeRuntime:
+        def execute(self, source):
+            if source == "redirectResult":
+                return "BLOCKED_DESTINATION"
+            requests_by_origin[-1].append("/redirect")
+            return "null"
+
+        def drain(self):
+            return None
+
+    class FakeBrowser:
+        def __init__(self, policy):
+            self.runtime = FakeRuntime()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def fetch(self, url):
+            requests_by_origin[-1].append(urlsplit(url).path)
+            if url.endswith("/redirect"):
+                raise AeroError("BLOCKED_DESTINATION", "blocked")
+            return {"success": True}
+
+    from urllib.parse import urlsplit
+
+    monkeypatch.setattr("experiments.engine_spike.test_network.origin", fake_origin)
+    monkeypatch.setattr(m4_measure, "ExperimentalBrowser", FakeBrowser)
+
+    m4_measure.run_ssrf(destination)
+
+    receipt = json.loads((destination / "ssrf.json").read_text())
+    assert receipt["passed"] is True
