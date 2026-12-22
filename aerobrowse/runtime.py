@@ -505,6 +505,7 @@ class ProcessWorker:
                 "LC_ALL",
                 "PLAYWRIGHT_BROWSERS_PATH",
                 "AEROBROWSE_CGROUP_ROOT",
+                "AEROBROWSE_RUST_TURBO_BINARY",
             }
         }
         safe_env.update(

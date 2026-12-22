@@ -33,6 +33,10 @@ pub fn public_ip(ip: IpAddr) -> bool {
 }
 
 pub fn parse_url(input: &str) -> Result<Url, String> {
+    parse_url_with_allowlist(input, &[])
+}
+
+pub fn parse_url_with_allowlist(input: &str, allowed: &[ipnet::IpNet]) -> Result<Url, String> {
     if input.is_empty()
         || input.len() > 8192
         || input
@@ -56,14 +60,10 @@ pub fn parse_url(input: &str) -> Result<Url, String> {
         .to_lowercase();
     match url.host().ok_or("INVALID_URL")? {
         Host::Ipv4(a) => {
-            if !public_ip(IpAddr::V4(a)) {
-                return Err("BLOCKED_DESTINATION".into());
-            }
+            check_ip(IpAddr::V4(a), allowed)?;
         }
         Host::Ipv6(a) => {
-            if !public_ip(IpAddr::V6(a)) {
-                return Err("BLOCKED_DESTINATION".into());
-            }
+            check_ip(IpAddr::V6(a), allowed)?;
         }
         Host::Domain(_) => {
             if !host.contains('.')
@@ -79,7 +79,44 @@ pub fn parse_url(input: &str) -> Result<Url, String> {
     Ok(url)
 }
 
-pub async fn resolve(url: &Url) -> Result<Vec<SocketAddr>, String> {
+fn non_overridable(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(a) => {
+            let [x, y, z, _] = a.octets();
+            x == 0
+                || (x == 169 && y == 254)
+                || x >= 224
+                || (x == 192 && (y == 0 || y == 88 && z == 99))
+                || (x == 198 && (y == 18 || y == 19 || y == 51 && z == 100))
+                || (x == 203 && y == 0 && z == 113)
+        }
+        IpAddr::V6(a) => {
+            let s = a.segments();
+            a.to_ipv4_mapped().is_some()
+                || s[0] == 0x2002
+                || s[0] == 0x2001 && (s[1] < 0x200 || s[1] == 0xdb8)
+                || s[0] == 0x3fff && s[1] < 0x1000
+                || a.is_multicast()
+                || (s[0] & 0xffc0) == 0xfe80
+        }
+    }
+}
+
+pub fn check_ip(ip: IpAddr, allowed: &[ipnet::IpNet]) -> Result<(), String> {
+    if non_overridable(ip) {
+        return Err("BLOCKED_DESTINATION".into());
+    }
+    if public_ip(ip) || allowed.iter().any(|network| network.contains(&ip)) {
+        Ok(())
+    } else {
+        Err("BLOCKED_DESTINATION".into())
+    }
+}
+
+pub async fn resolve_with_allowlist(
+    url: &Url,
+    allowed: &[ipnet::IpNet],
+) -> Result<Vec<SocketAddr>, String> {
     let host = url
         .host_str()
         .ok_or("INVALID_URL")?
@@ -96,8 +133,8 @@ pub async fn resolve(url: &Url) -> Result<Vec<SocketAddr>, String> {
     if addresses.is_empty() {
         return Err("DNS_ERROR".into());
     }
-    if addresses.iter().any(|a| !public_ip(a.ip())) {
-        return Err("BLOCKED_DESTINATION".into());
+    for address in &addresses {
+        check_ip(address.ip(), allowed)?;
     }
     Ok(addresses)
 }
@@ -105,6 +142,7 @@ pub async fn resolve(url: &Url) -> Result<Vec<SocketAddr>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ipnet::IpNet;
     use std::net::{Ipv4Addr, Ipv6Addr};
     #[test]
     fn blocked_networks_and_schemes() {
@@ -141,5 +179,28 @@ mod tests {
             0x2606, 0x4700, 0, 0, 0, 0, 0, 0x1111
         ))));
         assert!(parse_url("https://example.com/a").is_ok());
+    }
+
+    #[test]
+    fn explicit_private_network_allowlist_is_narrow_and_resolved_addresses_are_checked() {
+        let allowed = vec!["127.0.0.1/32".parse::<IpNet>().unwrap()];
+        assert!(parse_url_with_allowlist("http://127.0.0.1:8080/", &allowed).is_ok());
+        assert_eq!(
+            parse_url_with_allowlist("http://127.0.0.2:8080/", &allowed).unwrap_err(),
+            "BLOCKED_DESTINATION"
+        );
+        assert_eq!(
+            parse_url_with_allowlist("http://169.254.169.254/", &allowed).unwrap_err(),
+            "BLOCKED_DESTINATION"
+        );
+        assert_eq!(
+            check_ip(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 2)), &allowed).unwrap_err(),
+            "BLOCKED_DESTINATION"
+        );
+        let broad = vec!["0.0.0.0/0".parse::<IpNet>().unwrap()];
+        assert_eq!(
+            check_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 169, 254)), &broad).unwrap_err(),
+            "BLOCKED_DESTINATION"
+        );
     }
 }

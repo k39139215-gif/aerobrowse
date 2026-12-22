@@ -37,4 +37,5 @@ setpriv --reuid 1000 --regid 1000 --init-groups env \
   AEROBROWSE_NATIVE_BINARY="$runtime/target/release/aerobrowse" \
   AEROBROWSE_NATIVE_REQUIRED=1 \
   AEROBROWSE_SESSION_TASKS=256 \
+  AEROBROWSE_RUST_TURBO_BINARY="${AEROBROWSE_RUST_TURBO_BINARY:-$runtime/aero-speed-rust-target/release/aerobrowse}" \
   "${command[@]}"

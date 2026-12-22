@@ -113,7 +113,7 @@ def normalized(page, enc):
     return data
 
 
-def run(before, after, out):
+def run(before, after, out, *, collect_differences=False):
     out.mkdir(exist_ok=False)
     enc = encoder()
     sys.path.insert(0, str(ROOT / "tests/compatibility"))
@@ -132,6 +132,7 @@ def run(before, after, out):
     }
     (out / "source.json").write_text(json.dumps(provenance, indent=2))
     comparisons = []
+    audit_failures = []
     with ExitStack() as stack, (out / "raw.jsonl").open("x") as stream:
         common = stack.enter_context(fixture_servers(pages))
         origins = {
@@ -191,7 +192,20 @@ def run(before, after, out):
                     for key, page in raw.items():
                         if key == "children":
                             continue
-                        audit_page(page, enc)
+                        try:
+                            audit_page(page, enc)
+                        except AssertionError as exc:
+                            audit_failures.append(
+                                {
+                                    "id": case["id"],
+                                    "mode": mode,
+                                    "arm": arm,
+                                    "stage": key,
+                                    "reason": str(exc),
+                                }
+                            )
+                            if not collect_differences:
+                                raise
                 left = {
                     k: normalized(v, enc)
                     for k, v in results["before"].items()
@@ -235,20 +249,30 @@ def run(before, after, out):
                 (out / "comparisons.json").write_text(json.dumps(comparisons, indent=2))
                 print(case["id"], mode, "equal", equal, flush=True)
                 if not equal:
-                    (out / "difference.json").write_text(
+                    (out / f"difference-{case['id']}-{mode}.json").write_text(
                         json.dumps(
                             {"before": left, "after": right},
                             indent=2,
                             ensure_ascii=False,
                         )
                     )
-                    raise AssertionError("Output difference")
+                    if not collect_differences:
+                        raise AssertionError("Output difference")
     assert len(comparisons) == 39
     assert sum(r["mode"] == "turbo" for r in comparisons) == 21
     assert sum(r["mode"] == "fidelity" for r in comparisons) == 18
     (out / "summary.json").write_text(
         json.dumps(
-            {"passed": True, "static": 21, "browser": 18, "raw_responses": 78}, indent=2
+            {
+                "passed": all(r["equal"] for r in comparisons) and not audit_failures,
+                "static": sum(r["mode"] == "turbo" for r in comparisons),
+                "browser": sum(r["mode"] == "fidelity" for r in comparisons),
+                "raw_responses": 78,
+                "audit_failures": audit_failures,
+                "differences": sum(not r["equal"] for r in comparisons),
+                "collection_only": collect_differences,
+            },
+            indent=2,
         )
     )
 
@@ -258,5 +282,6 @@ if __name__ == "__main__":
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--collect-differences", action="store_true")
     args = parser.parse_args()
-    run(args.before, args.after, args.output)
+    run(args.before, args.after, args.output, collect_differences=args.collect_differences)

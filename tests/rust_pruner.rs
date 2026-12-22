@@ -194,6 +194,14 @@ fn hidden_ancestors_and_credential_urls_do_not_leak_into_actions() {
     assert!(!output.contains("SECRET"));
     assert_eq!(result.actions.len(), 3);
     assert_eq!(
+        result
+            .actions
+            .iter()
+            .map(|action| action.id)
+            .collect::<Vec<_>>(),
+        vec![1, 2, 3]
+    );
+    assert_eq!(
         result.actions[0].href.as_deref(),
         Some("https://example.com/page")
     );

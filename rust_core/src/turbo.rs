@@ -1,6 +1,7 @@
 //! Bounded, DNS-pinned HTTP. No environment proxy, cookies or automatic redirects.
 use crate::pruner::{PrunedResult, SemanticPruner};
 use crate::security::{self, DEADLINE, MAX_BYTES};
+use ipnet::IpNet;
 use reqwest::redirect::Policy;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -61,6 +62,7 @@ impl PinnedClientPool {
 
 pub struct TurboEngine {
     clients: PinnedClientPool,
+    allowed: Vec<IpNet>,
 }
 
 pub async fn run_stdio_session() -> io::Result<()> {
@@ -74,7 +76,17 @@ where
     R: AsyncBufRead + Unpin,
     W: AsyncWrite + Unpin,
 {
-    let engine = TurboEngine::new();
+    let allowed = std::env::var("AEROBROWSE_ALLOW_NETWORKS")
+        .unwrap_or_default()
+        .split(',')
+        .filter(|value| !value.is_empty())
+        .map(|value| {
+            value
+                .parse::<IpNet>()
+                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "INVALID_RUNTIME_CONFIG"))
+        })
+        .collect::<io::Result<Vec<_>>>()?;
+    let engine = TurboEngine::with_allowlist(allowed);
     crate::tokenizer::prewarm();
     let mut line = Vec::new();
     loop {
@@ -87,13 +99,28 @@ where
         } else {
             match serde_json::from_slice::<serde_json::Value>(&line) {
                 Ok(request) => match request.get("url").and_then(serde_json::Value::as_str) {
-                    Some(url) => match engine.fetch(url).await {
-                        Ok(value) => match serde_json::to_value(value) {
-                            Ok(result) => serde_json::json!({"success": true, "result": result}),
-                            Err(_) => session_error("SERIALIZATION_ERROR"),
-                        },
-                        Err(code) => session_error(&code),
-                    },
+                    Some(url) => {
+                        let headers = request
+                            .get("headers")
+                            .and_then(serde_json::Value::as_object)
+                            .map(|values| {
+                                values
+                                    .iter()
+                                    .filter_map(|(key, value)| {
+                                        value.as_str().map(|value| (key.clone(), value.to_owned()))
+                                    })
+                                    .collect::<HashMap<_, _>>()
+                            });
+                        match engine.fetch_with_headers(url, headers.as_ref()).await {
+                            Ok(value) => match serde_json::to_value(value) {
+                                Ok(result) => {
+                                    serde_json::json!({"success": true, "result": result})
+                                }
+                                Err(_) => session_error("SERIALIZATION_ERROR"),
+                            },
+                            Err(code) => session_error(&code),
+                        }
+                    }
                     None => session_error("INVALID_REQUEST"),
                 },
                 Err(_) => session_error("INVALID_REQUEST"),
@@ -267,10 +294,26 @@ impl TurboEngine {
     pub fn new() -> Self {
         Self {
             clients: PinnedClientPool::default(),
+            allowed: Vec::new(),
+        }
+    }
+
+    pub fn with_allowlist(allowed: Vec<IpNet>) -> Self {
+        Self {
+            clients: PinnedClientPool::default(),
+            allowed,
         }
     }
 
     pub async fn fetch(&self, input: &str) -> Result<TurboResponse, String> {
+        self.fetch_with_headers(input, None).await
+    }
+
+    pub async fn fetch_with_headers(
+        &self,
+        input: &str,
+        headers: Option<&HashMap<String, String>>,
+    ) -> Result<TurboResponse, String> {
         let profile = stage_timing_requested();
         let total_started = profile.then(Instant::now);
         let mut stages = FetchStageDurations::default();
@@ -284,6 +327,7 @@ impl TurboEngine {
                 profile,
                 &mut redirect_hops,
                 &mut response_bytes,
+                headers,
             ),
         )
         .await
@@ -315,10 +359,11 @@ impl TurboEngine {
         profile: bool,
         redirect_hops: &mut usize,
         response_bytes: &mut usize,
+        headers: Option<&HashMap<String, String>>,
     ) -> Result<TurboResponse, String> {
         let start = Instant::now();
         let validation_started = profile.then(Instant::now);
-        let parsed = security::parse_url(input);
+        let parsed = security::parse_url_with_allowlist(input, &self.allowed);
         stages.record_url_validation(validation_started);
         let mut url = parsed?;
         let prewarm_started = profile.then(Instant::now);
@@ -326,13 +371,13 @@ impl TurboEngine {
         stages.record_tokenizer_prewarm_dispatch(prewarm_started);
         for hop in 0..=5 {
             let dns_started = profile.then(Instant::now);
-            let resolved = security::resolve(&url).await;
+            let resolved = security::resolve_with_allowlist(&url, &self.allowed).await;
             stages.record_dns_resolution(dns_started);
             let mut addresses = resolved?;
             addresses.sort_unstable();
             addresses.dedup();
             let response = self
-                .request_with_pinned_addresses(&url, &addresses, stages, profile)
+                .request_with_pinned_addresses(&url, &addresses, stages, profile, headers)
                 .await?;
             if matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
                 if hop == 5 {
@@ -346,7 +391,7 @@ impl TurboEngine {
                     .map_err(|_| "INVALID_REDIRECT")?;
                 let next = url.join(location).map_err(|_| "INVALID_REDIRECT")?;
                 let validation_started = profile.then(Instant::now);
-                let parsed = security::parse_url(next.as_str());
+                let parsed = security::parse_url_with_allowlist(next.as_str(), &self.allowed);
                 stages.record_url_validation(validation_started);
                 url = parsed?;
                 *redirect_hops += 1;
@@ -394,6 +439,7 @@ impl TurboEngine {
         addresses: &[SocketAddr],
         stages: &mut FetchStageDurations,
         profile: bool,
+        headers: Option<&HashMap<String, String>>,
     ) -> Result<reqwest::Response, String> {
         let host = url
             .host_str()
@@ -413,9 +459,20 @@ impl TurboEngine {
         stages.record_client_construction(client_started);
         let client = client_result?;
         let request_started = profile.then(Instant::now);
-        let response = client
+        let mut request = client
             .get(url.clone())
-            .header("Accept-Encoding", "identity")
+            .header("Accept-Encoding", "identity");
+        if let Some(headers) = headers {
+            for (key, value) in headers {
+                if matches!(
+                    key.to_ascii_lowercase().as_str(),
+                    "accept" | "accept-language" | "content-type" | "user-agent"
+                ) {
+                    request = request.header(key, value);
+                }
+            }
+        }
+        let response = request
             .send()
             .await
             .map_err(|_| "NETWORK_ERROR".to_string());
@@ -484,7 +541,7 @@ mod tests {
         let mut stages = FetchStageDurations::default();
         let engine = TurboEngine::new();
         let response = engine
-            .request_with_pinned_addresses(&url, &[address], &mut stages, true)
+            .request_with_pinned_addresses(&url, &[address], &mut stages, true, None)
             .await
             .unwrap();
         assert_eq!(response.status().as_u16(), 200);

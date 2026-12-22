@@ -1,5 +1,6 @@
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 mod tables;
 
@@ -11,6 +12,16 @@ pub struct ActionElement {
     pub label: String,
     pub href: Option<String>,
     pub input_type: Option<String>,
+    #[serde(default)]
+    pub role: String,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub disabled: bool,
+    #[serde(default)]
+    pub required: bool,
+    #[serde(default)]
+    pub readonly: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,8 +40,44 @@ pub struct PrunedResult {
     pub tokenizer: Option<String>,
     pub limitations: Vec<String>,
     pub needs_fidelity: bool,
+    #[serde(default)]
+    pub document: DocumentInfo,
+    #[serde(default)]
+    pub landmarks: Vec<Landmark>,
+    #[serde(default)]
+    pub language_regions: Vec<LanguageRegion>,
+    #[serde(default)]
+    pub quality: Quality,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub static_incomplete_reasons: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DocumentInfo {
+    pub language: String,
+    pub direction: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Landmark {
+    pub role: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LanguageRegion {
+    pub language: String,
+    pub direction: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Quality {
+    pub node_count: usize,
+    pub empty_content: bool,
+    pub embedded_content_inaccessible: usize,
+    pub visibility_verified: bool,
+    pub missing_content_indicators: Vec<String>,
 }
 
 pub struct SemanticPruner;
@@ -59,7 +106,11 @@ impl SemanticPruner {
         }
         let original_chars = html_str.chars().count();
         let document = Html::parse_document(html_str);
-        Self::validate_tree(&document)?;
+        // BeautifulSoup's compatibility contract counts the source fragment. The
+        // document parser inserts html/head/body nodes for shell-less markup, so
+        // validate and count a fragment while retaining the document for selectors.
+        let source_fragment = Html::parse_fragment(html_str);
+        let node_count = Self::validate_tree(&source_fragment)?;
 
         // 1. Extract Title
         let title_selector = Selector::parse("title").map_err(|_| "PARSER_ERROR")?;
@@ -70,68 +121,101 @@ impl SemanticPruner {
             .unwrap_or_else(|| "Untitled Page".to_string());
 
         let (needs_fidelity, reasons) = Self::static_signals(&document);
+        let embedded_content_inaccessible = document
+            .select(&Selector::parse("iframe,embed,object").map_err(|_| "PARSER_ERROR")?)
+            .filter(|element| Self::included(*element))
+            .count();
+        let landmarks = Self::landmarks(&document);
+        let language_regions = Self::language_regions(&document);
+        let root = document.root_element();
+        let document_info = DocumentInfo {
+            language: root
+                .value()
+                .attr("lang")
+                .unwrap_or("")
+                .chars()
+                .take(128)
+                .collect(),
+            direction: root
+                .value()
+                .attr("dir")
+                .unwrap_or("")
+                .chars()
+                .take(8)
+                .collect(),
+        };
         let mut raw_markdown = String::new();
         let mut candidates = Vec::new();
-        Self::walk_tree(document.tree.root(), &mut raw_markdown, &mut candidates);
+        Self::walk_tree_with_context(
+            document.tree.root(),
+            &mut raw_markdown,
+            &mut candidates,
+            _base_url,
+            0,
+        );
         let tables = tables::extract(&candidates);
 
-        // Build label indexes once; never scan the full document for each control.
-        let mut ids = std::collections::HashMap::new();
-        let mut labels: std::collections::HashMap<String, Vec<String>> =
-            std::collections::HashMap::new();
-        for element in candidates.iter().copied() {
-            if !static_actions {
-                break;
-            }
-            if let Some(id) = element.value().attr("id") {
-                ids.entry(id.to_string()).or_insert(element);
-            }
-            if element.value().name() == "label" {
-                if let Some(target) = element.value().attr("for") {
-                    labels
-                        .entry(target.to_string())
-                        .or_default()
-                        .push(Self::label_text(element));
+        let mut actions = Vec::new();
+        if static_actions {
+            // Build label indexes once; never scan the full document for each control.
+            let mut ids = std::collections::HashMap::new();
+            let mut labels: std::collections::HashMap<String, Vec<String>> =
+                std::collections::HashMap::new();
+            for element in candidates.iter().copied() {
+                if let Some(id) = element.value().attr("id") {
+                    ids.entry(id.to_string()).or_insert(element);
+                }
+                if element.value().name() == "label" {
+                    if let Some(target) = element.value().attr("for") {
+                        labels
+                            .entry(target.to_string())
+                            .or_default()
+                            .push(Self::label_text(element));
+                    }
                 }
             }
-        }
-        // Static candidates are informational; never resolve them into live ordinals.
-        let mut actions = Vec::new();
-        let selector = Selector::parse("a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=textbox],[role=checkbox],[role=combobox],[role=radio],[role=switch],[role=menuitem]")
-            .map_err(|_| "PARSER_ERROR")?;
-        for element in candidates.iter().copied().filter(|e| selector.matches(e)) {
-            if !static_actions {
-                break;
+            // Static candidates are informational; never resolve them into live ordinals.
+            let selector = Selector::parse("a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=textbox],[role=checkbox],[role=combobox],[role=radio],[role=switch],[role=menuitem]")
+                .map_err(|_| "PARSER_ERROR")?;
+            for element in candidates.iter().copied().filter(|e| selector.matches(e)) {
+                if !Self::included(element) {
+                    continue;
+                }
+                let val = element.value();
+                let tag = val.name().to_string();
+                let input_type = val.attr("type").map(str::to_string);
+                let href = val
+                    .attr("href")
+                    .and_then(|raw| Self::safe_href(raw, _base_url));
+                let label = Self::accessible_name(element, &ids, &labels);
+                let id = actions.len().saturating_add(1);
+                actions.push(ActionElement {
+                    id,
+                    executable: false,
+                    tag,
+                    label,
+                    href,
+                    input_type,
+                    role: val.attr("role").unwrap_or("").to_string(),
+                    name: val.attr("name").unwrap_or("").to_string(),
+                    disabled: val.attr("disabled").is_some()
+                        || val.attr("aria-disabled") == Some("true"),
+                    required: val.attr("required").is_some(),
+                    readonly: val.attr("readonly").is_some(),
+                });
             }
-            if !Self::included(element) {
-                continue;
-            }
-            let val = element.value();
-            let tag = val.name().to_string();
-            let input_type = val.attr("type").map(str::to_string);
-            let href = val
-                .attr("href")
-                .and_then(|raw| Self::safe_href(raw, _base_url));
-            let label = Self::accessible_name(element, &ids, &labels);
-            actions.push(ActionElement {
-                id: actions.len() + 1,
-                executable: false,
-                tag,
-                label,
-                href,
-                input_type,
-            });
         }
 
         // Normalize whitespace and multiple newlines
-        let mut cleaned_lines = Vec::new();
-        for line in raw_markdown.lines() {
-            let trimmed = line.trim();
-            if !trimmed.is_empty() {
-                cleaned_lines.push(trimmed);
-            }
+        let normalized_lines = raw_markdown
+            .lines()
+            .map(str::trim)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut markdown = normalized_lines.trim().to_string();
+        while markdown.contains("\n\n\n") {
+            markdown = markdown.replace("\n\n\n", "\n\n");
         }
-        let markdown = cleaned_lines.join("\n\n");
 
         let pruned_chars = markdown.chars().count();
         let metrics = if token_metrics {
@@ -143,6 +227,7 @@ impl SemanticPruner {
             } else {
                 0.0
             };
+            let token_reduction = (token_reduction * 100.0).round() / 100.0;
             (
                 Some(original_tokens),
                 Some(extracted_tokens),
@@ -167,9 +252,26 @@ impl SemanticPruner {
             tables,
             original_chars,
             pruned_chars,
-            character_reduction_pct: (reduction_pct * 10.0).round() / 10.0,
-            original_tokens: metrics.0, extracted_tokens: metrics.1, token_reduction_pct: metrics.2, tokenizer: metrics.3,
-            limitations: vec!["Native static extraction does not provide executable action IDs or verified CSS visibility".into()],
+            character_reduction_pct: (reduction_pct * 100.0).round() / 100.0,
+            original_tokens: metrics.0,
+            extracted_tokens: metrics.1,
+            token_reduction_pct: metrics.2,
+            tokenizer: metrics.3,
+            limitations: Vec::new(),
+            document: document_info,
+            landmarks,
+            language_regions,
+            quality: Quality {
+                node_count,
+                empty_content: pruned_chars == 0,
+                embedded_content_inaccessible,
+                visibility_verified: false,
+                missing_content_indicators: if embedded_content_inaccessible > 0 {
+                    vec!["embedded_content".into()]
+                } else {
+                    Vec::new()
+                },
+            },
         })
     }
 
@@ -286,10 +388,14 @@ impl SemanticPruner {
     }
 
     fn safe_href(raw: &str, base: &str) -> Option<String> {
-        let mut url = url::Url::options()
-            .base_url(url::Url::parse(base).ok().as_ref())
-            .parse(raw)
-            .ok()?;
+        let mut url = if base.is_empty() {
+            Url::parse(raw).ok()?
+        } else {
+            Url::options()
+                .base_url(Url::parse(base).ok().as_ref())
+                .parse(raw)
+                .ok()?
+        };
         if !matches!(url.scheme(), "http" | "https") {
             return None;
         }
@@ -362,7 +468,43 @@ impl SemanticPruner {
         let text = if matches!(val.name(), "input" | "textarea" | "select") {
             String::new()
         } else {
-            Self::label_text(element)
+            let mut parts = Vec::new();
+            for node in element.descendants() {
+                if let scraper::node::Node::Text(value) = node.value() {
+                    if !value.trim().is_empty() {
+                        let hidden =
+                            node.ancestors()
+                                .filter_map(scraper::ElementRef::wrap)
+                                .any(|parent| {
+                                    let value = parent.value();
+                                    Self::hidden(value)
+                                        || matches!(
+                                            value.name(),
+                                            "script"
+                                                | "style"
+                                                | "noscript"
+                                                | "template"
+                                                | "svg"
+                                                | "path"
+                                                | "meta"
+                                                | "link"
+                                                | "header-nav"
+                                                | "ad"
+                                        )
+                                });
+                        if !hidden
+                            && !node.ancestors().filter_map(scraper::ElementRef::wrap).any(
+                                |parent| {
+                                    matches!(parent.value().name(), "input" | "textarea" | "select")
+                                },
+                            )
+                        {
+                            parts.push(value.trim().to_string());
+                        }
+                    }
+                }
+            }
+            parts.join(" ")
         };
         if !text.is_empty() {
             return text;
@@ -377,6 +519,11 @@ impl SemanticPruner {
         if !images.is_empty() {
             return images;
         }
+        if val.name() == "a" && element.text().collect::<String>().trim().is_empty() {
+            if let Some(title) = val.attr("title") {
+                return title.to_string();
+            }
+        }
         val.attr("alt")
             .or_else(|| val.attr("placeholder"))
             .or_else(|| val.attr("title"))
@@ -384,7 +531,7 @@ impl SemanticPruner {
             .to_string()
     }
 
-    fn validate_tree(document: &Html) -> Result<(), String> {
+    fn validate_tree(document: &Html) -> Result<usize, String> {
         let mut stack = vec![(document.tree.root(), 0usize)];
         let mut nodes = 0;
         while let Some((node, depth)) = stack.pop() {
@@ -395,21 +542,108 @@ impl SemanticPruner {
             stack.extend(node.children().map(|n| (n, depth + 1)));
         }
 
-        Ok(())
+        Ok(nodes)
     }
 
+    fn landmarks(document: &Html) -> Vec<Landmark> {
+        let selector = Selector::parse("*").expect("valid selector");
+        document
+            .select(&selector)
+            .filter(|node| Self::included(*node))
+            .filter_map(|node| {
+                let value = node.value();
+                let semantic = match value.name() {
+                    "main" => Some("main"),
+                    "nav" => Some("navigation"),
+                    "aside" => Some("complementary"),
+                    "dialog" => Some("dialog"),
+                    "search" => Some("search"),
+                    _ => None,
+                };
+                let role = value.attr("role").or(semantic).unwrap_or("");
+                if !matches!(
+                    role,
+                    "main"
+                        | "navigation"
+                        | "complementary"
+                        | "dialog"
+                        | "search"
+                        | "banner"
+                        | "contentinfo"
+                ) {
+                    return None;
+                }
+                Some(Landmark {
+                    role: role.into(),
+                    label: value
+                        .attr("aria-label")
+                        .map(str::to_string)
+                        .unwrap_or_else(|| {
+                            value
+                                .attr("aria-labelledby")
+                                .unwrap_or("")
+                                .split_whitespace()
+                                .filter_map(|id| {
+                                    let selector = Selector::parse(&format!(
+                                        "[id=\"{}\"]",
+                                        id.replace('\"', "\\\"")
+                                    ))
+                                    .ok()?;
+                                    document
+                                        .select(&selector)
+                                        .next()
+                                        .map(|node| node.text().collect::<Vec<_>>().join(" "))
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" ")
+                        }),
+                })
+            })
+            .collect()
+    }
+
+    fn language_regions(document: &Html) -> Vec<LanguageRegion> {
+        let selector = Selector::parse("p,span,section,article,div").expect("valid selector");
+        document
+            .select(&selector)
+            .filter(|node| Self::included(*node))
+            .filter_map(|node| {
+                let language = node.value().attr("lang").unwrap_or("");
+                let direction = node.value().attr("dir").unwrap_or("");
+                if language.is_empty() && direction.is_empty() {
+                    return None;
+                }
+                let text = node.text().collect::<Vec<_>>().join(" ");
+                let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                Some(LanguageRegion {
+                    language: language.chars().take(128).collect(),
+                    direction: direction.chars().take(8).collect(),
+                    text: text.chars().take(4096).collect(),
+                })
+            })
+            .take(256)
+            .collect()
+    }
+
+    #[cfg(test)]
     fn walk_tree<'a>(
         node: ego_tree::NodeRef<'a, scraper::node::Node>,
         out: &mut String,
         candidates: &mut Vec<scraper::ElementRef<'a>>,
     ) {
+        Self::walk_tree_with_context(node, out, candidates, "", 0);
+    }
+
+    fn walk_tree_with_context<'a>(
+        node: ego_tree::NodeRef<'a, scraper::node::Node>,
+        out: &mut String,
+        candidates: &mut Vec<scraper::ElementRef<'a>>,
+        base: &str,
+        depth: usize,
+    ) {
         match node.value() {
             scraper::node::Node::Text(text) => {
-                let trimmed = text.trim();
-                if !trimmed.is_empty() {
-                    out.push_str(trimmed);
-                    out.push(' ');
-                }
+                out.push_str(text);
             }
             scraper::node::Node::Element(elem) => {
                 let tag = elem.name();
@@ -418,51 +652,165 @@ impl SemanticPruner {
                     return;
                 }
                 candidates.push(element);
+                if tag == "img" {
+                    let alt = elem.attr("alt").unwrap_or("");
+                    let src = elem
+                        .attr("src")
+                        .and_then(|value| Self::safe_href(value, base))
+                        .unwrap_or_default();
+                    out.push_str(&format!("![{alt}]({src})"));
+                    return;
+                }
+                if tag == "input" {
+                    let kind = elem.attr("type").unwrap_or("text");
+                    let label = elem
+                        .attr("aria-label")
+                        .or_else(|| elem.attr("placeholder"))
+                        .unwrap_or("");
+                    let checked = if elem.attr("checked").is_some() {
+                        " checked"
+                    } else {
+                        ""
+                    };
+                    out.push_str(&format!("[input {kind} {label}{checked}]"));
+                    return;
+                }
                 if tag == "textarea" {
                     out.push_str("[textarea: value omitted]");
                     return;
                 }
                 if matches!(tag, "iframe" | "embed" | "object") {
                     out.push_str("\n[Embedded content inaccessible: ");
-                    out.push_str(elem.attr("title").unwrap_or(tag));
+                    let label = elem
+                        .attr("title")
+                        .or_else(|| elem.attr("aria-label"))
+                        .unwrap_or(tag);
+                    let raw = elem.attr("src").or_else(|| elem.attr("data")).unwrap_or("");
+                    let destination = if raw.is_empty() {
+                        String::new()
+                    } else {
+                        Self::safe_href(raw, base)
+                            .unwrap_or_else(|| "[unsupported destination]".into())
+                    };
+                    out.push_str(label);
+                    out.push(' ');
+                    out.push_str(&destination);
                     out.push_str("]\n");
                     return;
                 }
                 let is_heading = matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6");
-                let is_block = matches!(
+                if tag == "a" {
+                    let label = elem.attr("title").unwrap_or("");
+                    let href = elem
+                        .attr("href")
+                        .and_then(|raw| Self::safe_href(raw, base))
+                        .unwrap_or_default();
+                    let text = Self::label_text(element);
+                    let label = if text.ends_with("...") || text.ends_with('…') {
+                        label
+                    } else {
+                        &text
+                    };
+                    out.push_str(&format!("[{label}]({href})"));
+                    return;
+                }
+                if tag == "br" {
+                    out.push('\n');
+                    return;
+                }
+                if tag == "pre" {
+                    let text = node
+                        .descendants()
+                        .filter_map(|descendant| match descendant.value() {
+                            scraper::node::Node::Text(value) => Some(value.to_string()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>()
+                        .join("");
+                    out.push_str(&format!("\n```\n{}\n```\n", text.trim()));
+                    return;
+                }
+                if tag == "ul" || tag == "ol" {
+                    let items = node
+                        .children()
+                        .filter_map(scraper::ElementRef::wrap)
+                        .filter(|child| child.value().name() == "li")
+                        .collect::<Vec<_>>();
+                    let reverse = tag == "ol" && elem.attr("reversed").is_some();
+                    let mut ordinal = elem
+                        .attr("start")
+                        .and_then(|value| value.parse::<i32>().ok())
+                        .unwrap_or(if reverse { items.len() as i32 } else { 1 });
+                    for item in items {
+                        ordinal = item
+                            .value()
+                            .attr("value")
+                            .and_then(|value| value.parse().ok())
+                            .unwrap_or(ordinal);
+                        let marker = if tag == "ol" {
+                            format!("{ordinal}. ")
+                        } else {
+                            "- ".to_string()
+                        };
+                        let text = item.text().collect::<Vec<_>>().join(" ");
+                        out.push_str(&format!(
+                            "\n{}{}{}\n",
+                            "  ".repeat(depth),
+                            marker,
+                            text.trim()
+                        ));
+                        ordinal += if reverse { -1 } else { 1 };
+                    }
+                    return;
+                }
+                let mut inner = String::new();
+                for child in node.children() {
+                    Self::walk_tree_with_context(
+                        child,
+                        &mut inner,
+                        candidates,
+                        base,
+                        depth + usize::from(tag == "li"),
+                    );
+                }
+                if is_heading {
+                    out.push_str(&format!(
+                        "\n\n{} {}\n\n",
+                        "#".repeat(tag[1..].parse::<usize>().unwrap_or(1)),
+                        inner.trim()
+                    ));
+                } else if tag == "p" || tag == "blockquote" {
+                    out.push_str(&format!("\n{}\n", inner.trim()));
+                } else if tag == "li" {
+                    out.push_str(&format!(
+                        "\n{}- {}\n",
+                        "  ".repeat(depth.saturating_sub(1)),
+                        inner.trim()
+                    ));
+                } else if tag == "td" || tag == "th" {
+                    out.push_str(&format!(" {} |", inner.trim().replace('|', "\\|")));
+                } else if tag == "tr" {
+                    out.push_str(&format!("\n|{}\n", inner));
+                } else if matches!(
                     tag,
                     "div"
+                        | "main"
                         | "section"
                         | "article"
-                        | "tr"
+                        | "table"
+                        | "nav"
+                        | "dialog"
                         | "header"
                         | "footer"
-                        | "p"
-                        | "blockquote"
-                        | "li"
-                );
-
-                if is_heading {
-                    out.push_str("\n\n# ");
-                } else if tag == "p" || tag == "blockquote" {
-                    out.push_str("\n\n");
-                } else if tag == "li" {
-                    out.push_str("\n* ");
-                }
-
-                for child in node.children() {
-                    Self::walk_tree(child, out, candidates);
-                }
-
-                if is_heading || tag == "p" || tag == "blockquote" {
-                    out.push_str("\n\n");
-                } else if is_block && !out.ends_with('\n') {
-                    out.push('\n');
+                ) {
+                    out.push_str(&format!("\n{}\n", inner.trim()));
+                } else {
+                    out.push_str(&inner);
                 }
             }
             _ => {
                 for child in node.children() {
-                    Self::walk_tree(child, out, candidates);
+                    Self::walk_tree_with_context(child, out, candidates, base, depth);
                 }
             }
         }
