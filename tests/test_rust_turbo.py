@@ -2,6 +2,7 @@ import os
 import subprocess
 import sys
 import threading
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
@@ -90,7 +91,8 @@ def test_rust_worker_error_preserves_tokenizer_error(monkeypatch, site):
         "aerobrowse.turbo.find_rust_binary", lambda: "/owned/aerobrowse"
     )
     monkeypatch.setattr("aerobrowse.turbo.RustTurboWorker", FailedWorker)
-    result = TurboEngine().fetch(site)
+    with closing(TurboEngine()) as engine:
+        result = engine.fetch(site)
 
     assert result["error"]["code"] == "TOKENIZER_ERROR"
     assert "extracted_tokens" not in result

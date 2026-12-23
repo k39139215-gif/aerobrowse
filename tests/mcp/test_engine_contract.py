@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+from contextlib import closing
 
 import pytest
 
@@ -30,6 +31,7 @@ BLOCKED = [
 
 
 @pytest.mark.native_contract
+@pytest.mark.usefixtures("python_turbo")
 @pytest.mark.parametrize("url", BLOCKED)
 def test_both_native_and_python_reject_destination(url):
     binary = os.environ.get("AEROBROWSE_NATIVE_BINARY")
@@ -47,7 +49,9 @@ def test_both_native_and_python_reject_destination(url):
         "BLOCKED_DESTINATION",
         "INVALID_URL",
     }
-    python = TurboEngine().fetch(url)
+    with closing(TurboEngine()) as engine:
+        assert engine.backend == "python"
+        python = engine.fetch(url)
     assert python["success"] is False
     assert python["error"]["code"] in {"BLOCKED_DESTINATION", "INVALID_URL"}
 

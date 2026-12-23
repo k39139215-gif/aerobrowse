@@ -270,7 +270,7 @@ def test_chromium_death_during_pending_action_reaps_namespace_and_recovers():
         thread.join()
 
 
-def test_two_hundred_worker_cycles_keep_resource_counts_flat():
+def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
     async def run():
         parent = psutil.Process()
         manager = SessionManager(max_sessions=1)
@@ -299,7 +299,7 @@ def test_two_hundred_worker_cycles_keep_resource_counts_flat():
             assert rows[0]["processes"] == 0
         finally:
             await manager.close_all()
-            Path("evidence/pruner-reliability/leak-200.json").write_text(
+            (tmp_path / "leak-200.json").write_text(
                 json.dumps(rows, indent=2), encoding="utf-8"
             )
 

@@ -3,7 +3,6 @@
 import urllib.request
 
 import pytest
-from conftest import save_receipt
 
 pytestmark = pytest.mark.browser
 
@@ -23,7 +22,7 @@ ATTACKS = {
 
 
 @pytest.mark.parametrize("mechanism", list(ATTACKS))
-def test_prohibited_browser_egress_hits_no_canary(attack_lab, mechanism):
+def test_prohibited_browser_egress_hits_no_canary(attack_lab, mechanism, save_receipt):
     lab = attack_lab
     # Positive control proves canary is reachable from the broker's host.
     with urllib.request.urlopen(
@@ -48,7 +47,7 @@ def test_prohibited_browser_egress_hits_no_canary(attack_lab, mechanism):
     )
 
 
-def test_direct_egress_without_playwright_route_is_blocked(attack_lab):
+def test_direct_egress_without_playwright_route_is_blocked(attack_lab, save_receipt):
     lab = attack_lab
     assert lab["browser"].fetch(lab["allowed"])["success"]
     context = lab["browser"]._fidelity.current_context
@@ -106,7 +105,7 @@ def test_failed_subresource_in_background_tab_does_not_poison_active_tab(attack_
     assert active["tab_id"] == second["tab_id"]
 
 
-def test_direct_webrtc_udp_sees_no_canary(attack_lab):
+def test_direct_webrtc_udp_sees_no_canary(attack_lab, save_receipt):
     import socket
     import time
 

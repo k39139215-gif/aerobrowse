@@ -1,10 +1,13 @@
+from contextlib import closing
+
 import pytest
 
 from aerobrowse import TurboEngine
 
 
 def test_default_transport_rejects_loopback(site):
-    result = TurboEngine().fetch(site)
+    with closing(TurboEngine()) as engine:
+        result = engine.fetch(site)
     assert not result["success"]
     assert result["error"]["code"] == "BLOCKED_DESTINATION"
 

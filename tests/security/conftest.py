@@ -141,11 +141,10 @@ def attack_lab(monkeypatch):
             t.join(timeout=5)
 
 
-def save_receipt(name, evidence):
-    from pathlib import Path
+@pytest.fixture
+def save_receipt(tmp_path):
+    def save(name, evidence):
+        destination = tmp_path / (name + ".json")
+        destination.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
 
-    root = Path("evidence/phase2/runtime")
-    root.mkdir(parents=True, exist_ok=True)
-    destination = root / (name + ".json")
-    # Test evidence includes only controlled fixture addresses, no user data.
-    destination.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+    return save

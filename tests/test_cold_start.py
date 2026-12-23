@@ -115,6 +115,7 @@ def cold(monkeypatch):
         tokens.encoding.cache_clear()
 
 
+@pytest.mark.usefixtures("python_turbo")
 def test_fetch_starts_one_load_before_network_and_shares_with_real_use(
     site, cold, monkeypatch
 ):

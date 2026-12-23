@@ -5,6 +5,12 @@ import pytest
 
 
 @pytest.fixture
+def python_turbo(monkeypatch):
+    """Select the Python implementation for tests of Python-specific behavior."""
+    monkeypatch.setattr("aerobrowse.turbo.find_rust_binary", lambda: None)
+
+
+@pytest.fixture
 def site():
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

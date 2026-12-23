@@ -123,13 +123,19 @@ def run(before, after, out, *, collect_differences=False):
     pages = {"/" + c["id"]: c["html"] for c in held}
     pages["/sponsor"] = "<p>Sponsor copy</p>"
     provenance = {
-        "after_commit": "2d24b851e994716a4f0e9f9d5a287c9b50f180b1",
-        "before_commit": "ebf35b757c43afd9debb46bd428ce7a58cf4d4c0",
         "sources": {"before": source_metadata(before), "after": source_metadata(after)},
         "before": str(before),
         "after": str(after),
         "python": sys.version,
     }
+    configured = os.environ.get("AEROBROWSE_RUST_TURBO_BINARY")
+    if configured:
+        binary = Path(configured).resolve(strict=True)
+        with binary.open("rb") as stream:
+            provenance["configured_rust_turbo_binary"] = {
+                "path": str(binary),
+                "sha256": hashlib.file_digest(stream, "sha256").hexdigest(),
+            }
     (out / "source.json").write_text(json.dumps(provenance, indent=2))
     comparisons = []
     audit_failures = []
@@ -284,4 +290,9 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--collect-differences", action="store_true")
     args = parser.parse_args()
-    run(args.before, args.after, args.output, collect_differences=args.collect_differences)
+    run(
+        args.before,
+        args.after,
+        args.output,
+        collect_differences=args.collect_differences,
+    )

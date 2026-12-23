@@ -1,3 +1,5 @@
+from contextlib import closing
+
 from aerobrowse.engine import AeroBrowser
 from aerobrowse.pruner import SemanticPruner
 from aerobrowse.turbo import TurboEngine
@@ -86,8 +88,10 @@ def test_semantic_pruner_fidelity_and_nested_cards():
 def test_turbo_engine_local(site):
     from aerobrowse.security import NetworkPolicy
 
-    engine = TurboEngine(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
-    res = engine.fetch(site)
+    with closing(
+        TurboEngine(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
+    ) as engine:
+        res = engine.fetch(site)
     assert res["success"] is True
     assert res["engine"] == "turbo"
     assert len(res["markdown"]) > 0

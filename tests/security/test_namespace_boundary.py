@@ -6,12 +6,11 @@ from pathlib import Path
 
 import psutil
 import pytest
-from conftest import save_receipt
 
 pytestmark = pytest.mark.browser
 
 
-def test_browser_descendants_have_private_network_and_mounts(attack_lab):
+def test_browser_descendants_have_private_network_and_mounts(attack_lab, save_receipt):
     lab = attack_lab
     assert lab["browser"].fetch(lab["allowed"])["success"]
     host_net = os.readlink("/proc/self/ns/net")
@@ -80,7 +79,7 @@ def test_browser_cannot_read_host_secret_or_environment(attack_lab):
         secret.unlink()
 
 
-def test_private_workspace_is_not_host_writable_directory(attack_lab):
+def test_private_workspace_is_not_host_writable_directory(attack_lab, save_receipt):
     lab = attack_lab
     assert lab["browser"].fetch(lab["allowed"])["success"]
     checked = []

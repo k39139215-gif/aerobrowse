@@ -155,6 +155,52 @@ fn shared_pruner_vectors() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn quality_node_count_tracks_explicit_source_markup() {
+    // Expected counts are one plus the number of BeautifulSoup descendants
+    // with the Python baseline's html.parser builder.
+    let cases = [
+        ("", 1),
+        ("<p>hello</p>", 3),
+        (" <p>a&amp;b</p> ", 5),
+        ("<!-- <html><head> --><p>a</p>", 4),
+        ("<head><title>X</title></head><p>A</p>", 6),
+        ("<HTML><p>A</p></HTML>", 4),
+        ("<table><tr><td>A</td></tr></table>", 5),
+        ("<table><tbody><tr><td>A</td></tr></tbody></table>", 6),
+        ("<template shadowrootmode='open'><slot></slot><p>Hi</p></template>", 5),
+        (r#"<script>const x = "<html>";</script><title>x <b> &amp;</title>"#, 5),
+        ("left</unknown>right", 3),
+        ("<style/>plain", 3),
+        (
+            "<!doctype html><html><head><title>X</title></head><body><main><p>Hi</p></main><script>x</script></body></html>",
+            12,
+        ),
+    ];
+    for (html, expected) in cases {
+        let result = SemanticPruner::prune_live(html, "", false).unwrap();
+        assert_eq!(result.quality.node_count, expected, "{html}");
+    }
+}
+
+#[test]
+fn both_extraction_and_source_node_limits_are_enforced() {
+    // Browsers discard repeated root tags, so only the source count sees them.
+    let oversized_source = "<html>".repeat(100_000);
+    assert_eq!(
+        SemanticPruner::prune_live(&oversized_source, "", false).unwrap_err(),
+        "HTML_LIMIT_EXCEEDED"
+    );
+
+    // The extraction tree adds html, head, and body to this source fragment.
+    let oversized_tree = "<br>".repeat(99_997);
+    assert_eq!(
+        SemanticPruner::prune_live(&oversized_tree, "", false).unwrap_err(),
+        "HTML_LIMIT_EXCEEDED"
+    );
+}
+
 #[test]
 fn measures_real_tokens_and_rejects_deep_documents() {
     let html = "<h1>Hello Ã¤Â¸â€“Ã§â€¢Å’</h1>";

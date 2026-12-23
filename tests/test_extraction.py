@@ -56,6 +56,7 @@ def test_live_actions_preserve_exact_output_measurement():
     assert result["serialized_output"] == measure_output(result)["serialized_output"]
 
 
+@pytest.mark.usefixtures("python_turbo")
 def test_engine_tokenizes_only_final_envelope(site, monkeypatch):
     from aerobrowse import tokens
     from aerobrowse.engine import AeroBrowser

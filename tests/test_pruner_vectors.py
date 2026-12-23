@@ -6,8 +6,7 @@ from pathlib import Path
 import pytest
 from bs4 import BeautifulSoup
 
-from aerobrowse.pruner import SemanticPruner
-from aerobrowse.turbo import TurboEngine
+from aerobrowse.pruner import SemanticPruner, _static_signals
 
 CASES = json.loads((Path(__file__).parent / "vectors/pruner_cases.json").read_text())
 
@@ -15,7 +14,7 @@ CASES = json.loads((Path(__file__).parent / "vectors/pruner_cases.json").read_te
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
 def test_shared_pruner_vector(case):
     soup = BeautifulSoup(case["html"], "html.parser")
-    assert TurboEngine()._detect_spa_fallback(soup) == case["needs_fidelity"]
+    assert _static_signals(soup)[0] == case["needs_fidelity"]
     result = SemanticPruner()._prune(soup, case["html"], case["base_url"])
     assert result.get("static_incomplete_reasons") == case["static_incomplete_reasons"]
     assert result["needs_fidelity"] is case["needs_fidelity"]

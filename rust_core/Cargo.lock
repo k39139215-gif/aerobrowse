@@ -10,6 +10,7 @@ dependencies = [
  "clap",
  "ego-tree",
  "futures-util",
+ "html5ever",
  "ipnet",
  "jsonschema",
  "reqwest",

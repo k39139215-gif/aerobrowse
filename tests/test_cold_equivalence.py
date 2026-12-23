@@ -36,6 +36,12 @@ def page(harness, encoder):
         "extracted_tokens": extracted,
         "reduction_pct": round((1 - extracted / 500) * 100, 2),
         "token_reduction_pct": round((1 - extracted / 500) * 100, 2),
+        "tokenizer": {
+            "library": "tiktoken",
+            "version": "reference",
+            "name": "cl100k_base",
+        },
+        "quality": {"node_count": 12},
         "actions": [
             {
                 "id": "c" * 32 + ":0",
@@ -111,3 +117,16 @@ def test_static_action_ordinals_and_null_generation_are_preserved(
     other = deepcopy(page)
     other["actions"][0]["id"] = "2"
     assert harness.normalized(other, encoder) != normalized
+
+
+@pytest.mark.parametrize("field", ["library", "version", "name"])
+def test_equality_retains_tokenizer_metadata(harness, encoder, page, field):
+    other = deepcopy(page)
+    other["tokenizer"][field] += "-changed"
+    assert harness.normalized(other, encoder) != harness.normalized(page, encoder)
+
+
+def test_equality_retains_quality_node_count(harness, encoder, page):
+    other = deepcopy(page)
+    other["quality"]["node_count"] += 1
+    assert harness.normalized(other, encoder) != harness.normalized(page, encoder)

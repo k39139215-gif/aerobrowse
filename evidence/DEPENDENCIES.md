@@ -47,3 +47,10 @@ licence is LGPL-2.1-or-later. Component notices are retained in
 `thread-diagnostic/strace-copyright.txt`. Strace uses the installed libunwind
 stack-tracing support. It is an external observation tool and is absent from
 product manifests and lockfiles.
+
+## Rust Turbo source node counting
+
+The Rust pruner now depends directly on html5ever 0.27.0, licensed under
+MIT OR Apache-2.0. Scraper already resolved to the same html5ever release in
+the lockfile. This adds a direct dependency on its tokenizer API. The resolved
+crate version and all other dependency versions remain unchanged.

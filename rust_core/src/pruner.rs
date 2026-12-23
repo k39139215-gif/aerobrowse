@@ -2,7 +2,10 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+mod source_nodes;
 mod tables;
+
+const MAX_HTML_NODES: usize = 100_000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ActionElement {
@@ -106,11 +109,8 @@ impl SemanticPruner {
         }
         let original_chars = html_str.chars().count();
         let document = Html::parse_document(html_str);
-        // BeautifulSoup's compatibility contract counts the source fragment. The
-        // document parser inserts html/head/body nodes for shell-less markup, so
-        // validate and count a fragment while retaining the document for selectors.
-        let source_fragment = Html::parse_fragment(html_str);
-        let node_count = Self::validate_tree(&source_fragment)?;
+        Self::validate_tree(&document)?;
+        let node_count = source_nodes::count(html_str)?;
 
         // 1. Extract Title
         let title_selector = Selector::parse("title").map_err(|_| "PARSER_ERROR")?;
@@ -531,18 +531,18 @@ impl SemanticPruner {
             .to_string()
     }
 
-    fn validate_tree(document: &Html) -> Result<usize, String> {
+    fn validate_tree(document: &Html) -> Result<(), String> {
         let mut stack = vec![(document.tree.root(), 0usize)];
         let mut nodes = 0;
         while let Some((node, depth)) = stack.pop() {
             nodes += 1;
-            if nodes > 100_000 || depth > 128 {
+            if nodes > MAX_HTML_NODES || depth > 128 {
                 return Err("HTML_LIMIT_EXCEEDED".into());
             }
             stack.extend(node.children().map(|n| (n, depth + 1)));
         }
 
-        Ok(nodes)
+        Ok(())
     }
 
     fn landmarks(document: &Html) -> Vec<Landmark> {
