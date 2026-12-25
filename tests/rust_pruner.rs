@@ -12,7 +12,7 @@ fn profile_static_extraction_phases() {
     SemanticPruner::validate_tree(&document).unwrap();
     let validate_ms = begin.elapsed().as_secs_f64() * 1000.0;
     let begin = Instant::now();
-    SemanticPruner::static_signals(&document);
+    SemanticPruner::static_signals(&document, true);
     let signals_ms = begin.elapsed().as_secs_f64() * 1000.0;
     let begin = Instant::now();
     let mut text = String::new();
@@ -117,6 +117,239 @@ fn live_snapshots_omit_static_hints() {
     let result = SemanticPruner::prune_live("<iframe srcdoc></iframe>", "", false).unwrap();
     let json = serde_json::to_value(result).unwrap();
     assert!(json.get("static_incomplete_reasons").is_none());
+}
+
+mod routing {
+    use super::*;
+
+    // Enough visible text to rule out the original short-shell heuristic.
+    const INTRO: &str = "<p>Orders can be returned in their original condition. Please keep the invoice and the name of the person who accepted the delivery. Contact the fulfillment team to ask about completed shipments or to change the destination of a pending shipment.</p>";
+    const EMPTY: &str = "<main id='app'></main>";
+    const WRITE: &str = "document.querySelector('#app').innerHTML='<p>Order 721</p>'";
+
+    fn check(label: &str, html: &str, expected: bool) {
+        let page = SemanticPruner::extract(html, "", true, None).unwrap();
+        assert_eq!(page.needs_fidelity, expected, "{label}");
+        let reasons = page.static_incomplete_reasons.unwrap();
+        assert_eq!(
+            reasons.iter().filter(|r| *r == "javascript_shell").count(),
+            usize::from(expected),
+            "{label}: {reasons:?}"
+        );
+    }
+
+    #[test]
+    fn partial_shell_flags_missing_orders_without_exposing_script_data() {
+        let html = format!(
+            "<title>Customer portal</title>{INTRO}{EMPTY}<p hidden>INTERNAL_LEDGER_NOTE</p>\
+             <script>document.querySelector('#app').innerHTML='<h2>Delivery 721</h2><p>Depot 39</p><button>Track order</button>'</script>"
+        );
+        let page = SemanticPruner::prune(&html, "").unwrap();
+        assert!(page.needs_fidelity);
+        assert_eq!(
+            page.static_incomplete_reasons.unwrap(),
+            ["javascript_shell"]
+        );
+        assert!(page.markdown.contains("Orders can be returned"));
+        for absent in [
+            "Delivery 721",
+            "Depot 39",
+            "Track order",
+            "INTERNAL_LEDGER_NOTE",
+        ] {
+            assert!(!page.markdown.contains(absent));
+        }
+        assert!(page.actions.is_empty());
+        let live = SemanticPruner::prune_live(&html, "", false).unwrap();
+        assert!(!live.needs_fidelity);
+        assert!(live.static_incomplete_reasons.is_none());
+    }
+
+    #[test]
+    fn direct_writes_require_the_matching_empty_mount() {
+        for (label, body) in [
+            ("module-direct", r#"<div id="root"> <!-- slot --> </div><script type="module"> document.getElementById("root").textContent = "Delivery 10"</script>"#),
+            ("next-direct", "<main id='__next'></main><script>document.querySelector('#__next').innerHTML='<p>Order 721</p>'</script>"),
+            ("app-inline-js", "<main id='app'></main><script type='text/javascript'>document.querySelector('#app').innerHTML='<p>Order 721</p>'</script>"),
+        ] {
+            check(label, &format!("{INTRO}{body}"), true);
+        }
+        check("script before mount", &format!("{INTRO}<script type='MODULE'>document.getElementById('app').textContent='Loaded'</script>{EMPTY}"), true);
+        check("whitespace", &format!("{INTRO}{EMPTY}<script type=' Application/JavaScript '>document . querySelector ( '#app' ) . textContent = 'Ready'</script>"), true);
+    }
+
+    #[test]
+    fn static_content_and_unrelated_scripts_keep_the_static_route() {
+        let script = format!("<script>{WRITE}</script>");
+        for (label, body) in [
+            ("populated-main", format!("<main id='app'><h2>Order 721</h2></main>{script}")),
+            ("button-only", format!("<div id='app'><button aria-label='Add'></button></div>{script}")),
+            ("populated-next", "<div id='__next'><article>Depot 39</article></div><script src='/hydrate.js'></script>".into()),
+            ("empty-no-js", EMPTY.into()),
+            ("analytics", format!("{EMPTY}<script>performance.mark('read')</script>")),
+            ("third-party", format!("{EMPTY}<script src='/stats.js'></script>")),
+            ("json", format!("{EMPTY}<script type='application/json'>{WRITE}</script>")),
+            ("wrong-target", format!("{EMPTY}{}", script.replace("#app", "#root"))),
+            ("read-only", format!("{EMPTY}<script>document.querySelector('#app').innerHTML===''</script>")),
+            ("hidden", format!("<aside hidden>{EMPTY}</aside>{script}")),
+            ("inert", format!("<aside inert>{EMPTY}</aside>{script}")),
+            ("aria-hidden", format!("<div aria-hidden='true'>{EMPTY}</div>{script}")),
+            ("template", format!("{EMPTY}<template>{script}</template>")),
+            ("noscript", format!("<noscript>{EMPTY}</noscript>{script}")),
+            ("string", format!("{EMPTY}<script>const example=\"{WRITE}\"</script>")),
+            ("comment", format!("{EMPTY}<script>/* {WRITE} */</script>")),
+            ("populated-hydration", format!("<main id='root'>{INTRO}</main><script>hydrateRoot(document.getElementById('root'),view)</script>")),
+        ] {
+            check(label, &format!("{INTRO}{body}"), false);
+        }
+    }
+
+    #[test]
+    fn only_literal_leading_assignments_in_executable_inline_scripts_count() {
+        for script in [
+            "<script src='app.js'>document.querySelector('#app').innerHTML='external'</script>",
+            "<script nomodule>document.querySelector('#app').textContent='legacy'</script>",
+            "<script language='vbscript'>document.querySelector('#app').textContent='data'</script>",
+            "<script type='importmap'>document.querySelector('#app').innerHTML='data'</script>",
+            "<script>document.getElementById('app').textContent == 'done'</script>",
+            "<script>document.querySelector('#app').innerHTML += 'more'</script>",
+            "<script>document.querySelector('#app').innerHTML = </script>",
+            "<script>document.querySelector('#app button').textContent='done'</script>",
+            "<script>document.getElementById('#app').textContent='wrong id'</script>",
+            "<script>document.querySelector('#app').outerHTML='other'</script>",
+            "<script>fetch('/data').then(r=>{document.querySelector('#app').innerHTML=r})</script>",
+            "<script>const el=document.querySelector('#app'); el.textContent='done'</script>",
+            "<script type='module' src='/dashboard.mjs'></script>",
+        ] {
+            check(script, &format!("{INTRO}{EMPTY}{script}"), false);
+        }
+        check("custom id", &format!("{INTRO}<main id='orders'></main><script>document.querySelector('#orders').innerHTML='new'</script>"), false);
+        check(
+            "populated first match",
+            &format!("{INTRO}<main id='app'>Rendered</main>{EMPTY}<script>{WRITE}</script>"),
+            false,
+        );
+        check("different populated target", &format!("{INTRO}{EMPTY}<div id='root'>Rendered</div><script>document.getElementById('root').textContent='new'</script>"), false);
+    }
+
+    #[test]
+    fn explicit_inline_visibility_applies_to_the_target_and_its_ancestors() {
+        for (mark, expected) in [
+            ("<div id='app' style='display: none'></div>", false),
+            (
+                "<aside style='visibility: HIDDEN !important'><div id='app'></div></aside>",
+                false,
+            ),
+            (
+                "<div id='app' style='display: block; color: red'></div>",
+                true,
+            ),
+        ] {
+            check(
+                mark,
+                &format!("{INTRO}{mark}<script>{WRITE}</script>"),
+                expected,
+            );
+        }
+    }
+
+    #[test]
+    fn held_out_and_static_stress_pages_do_not_request_fidelity() {
+        let held_out: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("compatibility/held_out.json")).unwrap();
+        for case in held_out {
+            check(
+                case["id"].as_str().unwrap(),
+                case["html"].as_str().unwrap(),
+                false,
+            );
+        }
+        // Reduced static fixtures keep only the markup relevant to routing.
+        let invoice =
+            "<main>Invoice 921<button>Download PDF</button><span hidden>Internal</span></main>";
+        for (label, body) in [
+            ("invoice", invoice),
+            ("start-redirect", invoice),
+            ("multilingual", "<p>東京支店 배송 완료 📦✅</p><template>Hidden</template>"),
+            ("malformed", "<p>Dock A<p>Late shipment <b>BK-019</b><ul><li>Crate 8<li>Crate 9"),
+            ("expanded-links", "<main><a href='/p/000'>R000</a><a href='/p/001'>R001</a></main>"),
+            ("large-ledger", "<main><p>Shipment 0000 清点完毕</p><button>Print manifest</button></main>"),
+            ("nano-faq", "<h1>FAQ</h1><a href='#app'>App</a>"),
+            ("gcc-news", "<article><h1>News</h1><pre>document.querySelector('#app').innerHTML='example'</pre></article>"),
+            ("expat-reference", "<article><h2>Parser</h2><code>&lt;div id='app'&gt;</code></article>"),
+            ("orders-1000", "<table><tr><th>Order</th></tr><tr><td>PO-1000</td></tr></table>"),
+            ("json-catalog", "<h1>Public catalog</h1><script type='application/json'>[{\"sku\":\"P000750\"}]</script>"),
+        ] {
+            check(label, body, false);
+        }
+        for bytes in [8191, 8192, 8193] {
+            let mut html = String::from("<main>Parcel 292</main><!--");
+            html.push_str(&".".repeat(bytes - html.len() - 3));
+            html.push_str("-->");
+            check(&format!("html-{bytes}"), &html, false);
+        }
+    }
+
+    #[test]
+    fn short_dynamic_shells_and_rendered_framework_pages_keep_their_routes() {
+        // Only the routing-relevant fragments are needed here. No JS runtime is involved.
+        for (label, body) in [
+            (
+                "react",
+                "<div id='app'></div><script src='/app.js'></script>",
+            ),
+            (
+                "vue",
+                "<div id='app' data-v-app></div><script src='/app.js'></script>",
+            ),
+            (
+                "angular",
+                "<app-root></app-root><script src='/app.js'></script>",
+            ),
+            (
+                "async-stock",
+                "<main id='app'></main><script>fetch('/inventory.json')</script>",
+            ),
+            (
+                "module-stock",
+                "<main id='app'></main><script type='module' src='/dashboard.mjs'></script>",
+            ),
+        ] {
+            check(label, body, true);
+        }
+        check(
+            "nextjs",
+            &format!("<main id='__next'>{INTRO}</main><script src='/hydrate.js'></script>"),
+            false,
+        );
+        for (label, fragment) in [
+            ("same-frame", "<iframe src='/frame'></iframe>"),
+            (
+                "cross-frame",
+                "<iframe src='https://other.example/foreign'></iframe>",
+            ),
+            (
+                "shadow",
+                "<template shadowrootmode='open'>Balance 73</template>",
+            ),
+            (
+                "forms",
+                "<form><input required><button>Send</button></form>",
+            ),
+            ("lazy", "<div id='late'></div>"),
+            ("routing", "<a href='/details'>Open details</a>"),
+            ("tables", "<table><tr><td>42</td></tr></table>"),
+        ] {
+            let payload = format!("<main>{fragment}{INTRO}</main>");
+            check(label, &payload, false);
+            let js = serde_json::to_string(&payload).unwrap();
+            check(
+                label,
+                &format!("{EMPTY}<script>document.querySelector('#app').innerHTML={js}</script>"),
+                true,
+            );
+        }
+    }
 }
 
 #[test]

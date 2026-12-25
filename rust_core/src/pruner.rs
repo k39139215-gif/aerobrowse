@@ -134,7 +134,7 @@ impl SemanticPruner {
             .map(|t| t.text().collect::<String>().trim().to_string())
             .unwrap_or_else(|| "Untitled Page".to_string());
 
-        let (needs_fidelity, reasons) = Self::static_signals(&document);
+        let (needs_fidelity, reasons) = Self::static_signals(&document, static_actions);
         let embedded_content_inaccessible = document
             .select(&Selector::parse("iframe,embed,object").map_err(|_| "PARSER_ERROR")?)
             .filter(|element| Self::included(*element))
@@ -297,7 +297,74 @@ impl SemanticPruner {
                     .is_some_and(|v| v.eq_ignore_ascii_case("hidden")))
     }
 
-    fn static_signals(document: &Html) -> (bool, Vec<String>) {
+    // Only recognize a leading, literal DOM assignment. Searching the script body
+    // would also match examples in strings, comments and deferred callbacks.
+    fn inline_write_target(script: scraper::ElementRef<'_>) -> Option<&str> {
+        let element = script.value();
+        if element.attr("src").is_some() || element.attr("nomodule").is_some() {
+            return None;
+        }
+        let executable = match element.attr("type") {
+            Some(kind) => ["", "module", "text/javascript", "application/javascript"]
+                .iter()
+                .any(|js| kind.trim().eq_ignore_ascii_case(js)),
+            None => element
+                .attr("language")
+                .is_none_or(|lang| lang.is_empty() || lang.eq_ignore_ascii_case("javascript")),
+        };
+        if !executable {
+            return None;
+        }
+
+        fn member(s: &str) -> Option<&str> {
+            Some(s.trim_start().strip_prefix('.')?.trim_start())
+        }
+        let source = script.text().next()?.trim_start();
+        let code = member(source.strip_prefix("document")?)?;
+        let (args, prefix) = if let Some(args) = code.strip_prefix("querySelector") {
+            (args, "#")
+        } else {
+            (code.strip_prefix("getElementById")?, "")
+        };
+        let args = args.trim_start().strip_prefix('(')?.trim_start();
+        let quote @ ('\'' | '"') = args.chars().next()? else {
+            return None;
+        };
+        let (literal, rest) = args.strip_prefix(quote)?.split_once(quote)?;
+        let id = literal.strip_prefix(prefix)?;
+        let property = member(rest.trim_start().strip_prefix(')')?)?;
+        let tail = property
+            .strip_prefix("innerHTML")
+            .or_else(|| property.strip_prefix("textContent"))?;
+        let rhs = tail.trim_start().strip_prefix('=')?.trim_start();
+        (!rhs.is_empty() && !rhs.starts_with(['=', '>', ';'])).then_some(id)
+    }
+
+    fn empty_visible_mount(node: ego_tree::NodeRef<'_, scraper::Node>) -> bool {
+        // The walk already skips hidden/inert subtrees. Check explicit inline
+        // hiding only on matched mounts, without trying to compute CSS layout.
+        let hidden = std::iter::once(node)
+            .chain(node.ancestors())
+            .filter_map(|n| n.value().as_element()?.attr("style"))
+            .flat_map(|style| style.split(';'))
+            .filter_map(|rule| rule.split_once(':'))
+            .any(|(key, value)| {
+                let key = key.trim();
+                let value = value.split('!').next().unwrap_or_default().trim();
+                (key.eq_ignore_ascii_case("display") && value.eq_ignore_ascii_case("none"))
+                    || (key.eq_ignore_ascii_case("visibility")
+                        && value.eq_ignore_ascii_case("hidden"))
+            });
+        !hidden
+            && node.children().all(|child| match child.value() {
+                scraper::Node::Text(t) => t.trim().is_empty(),
+                scraper::Node::Comment(_) => true,
+                _ => false,
+            })
+    }
+
+    fn static_signals(document: &Html, static_page: bool) -> (bool, Vec<String>) {
+        const MOUNT_IDS: [&str; 3] = ["app", "root", "__next"];
         const RESERVED: &[&str] = &[
             "font-face",
             "font-face-src",
@@ -311,13 +378,27 @@ impl SemanticPruner {
         let mut text = String::new();
         let mut words = 0;
         let (mut mount, mut iframe, mut custom, mut shadow) = (false, false, false, false);
+        // A module can precede its target. Match by ID regardless of document order.
+        let mount_index = |id: &str| MOUNT_IDS.iter().position(|&key| key == id);
+        let mut targets = [None; MOUNT_IDS.len()];
+        let mut written = [false; MOUNT_IDS.len()];
         let mut stack = vec![(document.tree.root(), false)];
         while let Some((node, mut noscript)) = stack.pop() {
             if let scraper::node::Node::Element(value) = node.value() {
                 let name = value.name();
-                if Self::hidden(value)
-                    || matches!(name, "script" | "style" | "svg" | "path" | "meta" | "link")
+                if Self::hidden(value) || matches!(name, "style" | "svg" | "path" | "meta" | "link")
                 {
+                    continue;
+                }
+                if name == "script" {
+                    if static_page && !noscript {
+                        if let Some(i) = scraper::ElementRef::wrap(node)
+                            .and_then(Self::inline_write_target)
+                            .and_then(mount_index)
+                        {
+                            written[i] = true;
+                        }
+                    }
                     continue;
                 }
                 if name == "template" {
@@ -328,8 +409,12 @@ impl SemanticPruner {
                 }
                 noscript |= name == "noscript";
                 if !noscript {
-                    mount |= matches!(value.attr("id"), Some("root" | "app" | "__next"))
-                        || name == "app-root"
+                    if let Some(i) = value.attr("id").and_then(mount_index) {
+                        mount = true;
+                        // Both DOM lookups select the first matching element.
+                        targets[i].get_or_insert(node);
+                    }
+                    mount |= name == "app-root"
                         || value.attr("ng-version").is_some()
                         || value.attr("data-v-app").is_some();
                     iframe |= name == "iframe"
@@ -358,7 +443,11 @@ impl SemanticPruner {
         ]
         .iter()
         .any(|phrase| text.contains(phrase));
-        let shell = mount && words < 30;
+        let partial_shell = targets
+            .into_iter()
+            .zip(written)
+            .any(|(target, assigned)| assigned && target.is_some_and(Self::empty_visible_mount));
+        let shell = (mount && words < 30) || partial_shell;
         let reasons = [
             ("javascript_notice", notice),
             ("javascript_shell", shell),
