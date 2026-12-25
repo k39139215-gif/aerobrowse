@@ -69,13 +69,15 @@ def main(output: str) -> int:
         "hidden_leaks": sum(len(row["score"]["leaked_strings"]) for row in rows),
         "network_requests": sum(len(row["network"]) for row in rows),
         "token_audits": len(rows),
-        "source_revision": __import__("subprocess").run(
+        "source_revision": __import__("subprocess")
+        .run(
             ["git", "rev-parse", "HEAD"],
             cwd=ROOT,
             check=True,
             capture_output=True,
             text=True,
-        ).stdout.strip(),
+        )
+        .stdout.strip(),
         "source_sha256": hashlib.sha256(
             b"".join(
                 (ROOT / path).read_bytes()

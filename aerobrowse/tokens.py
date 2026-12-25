@@ -15,6 +15,17 @@ from typing import Any
 from aerobrowse.errors import AeroError
 
 _defer_output = ContextVar("aero_defer_output_measurement", default=False)
+_indexed_worker = ContextVar("aero_indexed_worker", default=False)
+
+
+@contextmanager
+def indexed_worker():
+    """Use the bounded indexed tokenizer path for short worker measurements."""
+    token = _indexed_worker.set(True)
+    try:
+        yield
+    finally:
+        _indexed_worker.reset(token)
 
 
 @contextmanager
@@ -71,8 +82,21 @@ class _Encodings:
         self.cache_info = self._load.cache_info
         self._lock = threading.Lock()
         self._started = False
+        self._indexed: Any | None = None
+        self._indexed_failed = False
 
     def __call__(self, name: str) -> Any:
+        if _indexed_worker.get() and name == "cl100k_base":
+            with self._lock:
+                if self._indexed is None and not self._indexed_failed:
+                    try:
+                        from aerobrowse.indexed_tokens import IndexedEncoding
+
+                        self._indexed = IndexedEncoding(lambda: self._load(name))
+                    except Exception:  # noqa: BLE001 - tokenizer data is an optional worker optimization
+                        self._indexed_failed = True
+                if self._indexed is not None:
+                    return self._indexed
         with self._lock:
             encoder = self._load(name)
             if name == "cl100k_base":
@@ -83,6 +107,8 @@ class _Encodings:
         with self._lock:
             self._load.cache_clear()
             self._started = False
+            self._indexed = None
+            self._indexed_failed = False
 
     def _warm(self) -> None:
         # Only successful loads are cached. Real use retries and reports errors.

@@ -1,9 +1,12 @@
 import json
+import sys
 from contextlib import contextmanager
-from pathlib import Path
 
-from experiments.engine_spike import m4_measure
+import pytest
+
 from aerobrowse.errors import AeroError
+from experiments.engine_spike import m4_measure
+from experiments.engine_spike.runtime import LIBRARY
 
 
 def test_measurement_schedule_is_three_ordered_rounds_of_registered_cases():
@@ -83,6 +86,7 @@ def test_m4_compliance_rejects_failed_scores_and_incomplete_process_samples():
     assert m4_measure.compliant(valid)
     for changed in (
         {**valid, "returncode": 1},
+        {**valid, "process_samples": []},
         {**valid, "incomplete_sampling_count": 1},
         {**valid, "cold_event": {"score": {**score, "leaked_strings": ["hidden"]}}},
         {**valid, "warm_pages": [warm] * 19},
@@ -102,6 +106,114 @@ def test_m4_matrix_gate_requires_all_registered_cells_to_pass():
 def test_m4_spread_rule_uses_overlapping_ranges_and_median_gap():
     assert m4_measure.compare([10, 11, 12], [12, 13, 14]) == "noise"
     assert m4_measure.compare([20, 21, 22], [10, 11, 12]) == "loss"
+
+
+def test_sampling_failure_is_never_replaced_by_retry(monkeypatch):
+    calls = []
+
+    def missing(parent):
+        calls.append(parent)
+        raise ProcessLookupError("exited")
+
+    monkeypatch.setattr(m4_measure, "_snapshot_members", missing)
+    monkeypatch.setattr(m4_measure.psutil, "Process", lambda pid: object())
+    assert m4_measure.process_snapshot(123) == {
+        "complete": False,
+        "reason": "ProcessLookupError",
+    }
+    assert len(calls) == 1
+
+
+def test_malformed_pss_invalidates_observation(monkeypatch):
+    class Process:
+        pid = 123
+
+        def create_time(self):
+            return 1.0
+
+        def children(self, recursive):
+            return []
+
+    monkeypatch.setattr(m4_measure.psutil, "Process", lambda pid: Process())
+    monkeypatch.setattr(m4_measure.Path, "read_text", lambda path: "Pss: 100 bytes")
+    assert m4_measure.process_snapshot(123) == {
+        "complete": False,
+        "reason": "ValueError",
+    }
+
+
+def test_cold_breakdown_includes_spawn_and_parent_receipt():
+    event = {
+        "module_start_ns": 4_000_000,
+        "fetched_ns": 15_000_000,
+        "emit_ns": 17_000_000,
+        "profile_ms": {"imports_ms": 6, "network_ms": 5},
+    }
+    profile = m4_measure._breakdown(1_000_000, 2_000_000, 20_000_000, event)
+    assert profile["python_spawn_ms"] == 1
+    assert profile["interpreter_ms"] == 2
+    assert profile["score_and_record_ms"] == 2
+    assert profile["json_ipc_read_ms"] == 3
+    assert sum(profile.values()) == 19
+    assert m4_measure._breakdown(1, 2, None, {}) == {}
+
+
+def test_cold_sampling_includes_final_warm_response():
+    if sys.platform != "linux" or not LIBRARY.is_file():
+        pytest.skip("requires Linux and the QuickJS spike build")
+    with m4_measure.fixture_servers() as base:
+        row = m4_measure.measure_case("forms-ssr", base)
+    assert row["returncode"] == 0, row["stderr"]
+    assert row["incomplete_sampling_count"] == 0
+    assert row["process_samples"][0]["phase"] == "cold"
+    assert row["process_samples"][-1]["phase"] == "final"
+    assert len(row["warm_pages"]) == 20
+    assert all(p["success"] for p in row["warm_pages"])
+    assert row["cold_profile"]["tokenizer_init_ms"] > 0
+    assert row["cold_profile"]["network_ms"] > 0
+    assert min(row["cold_profile"].values()) >= 0
+    assert sum(row["cold_profile"].values()) == pytest.approx(
+        row["latency_ms"], abs=1e-6
+    )
+    assert "cold_profile" not in row["page"]
+    assert row["page"] == row["cold_event"]["page"]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="M4 samples Linux smaps_rollup")
+def test_failed_read_invalidates_pss_even_when_final_sample_succeeds(monkeypatch):
+    # A tiny stand-in exercises the real pipes and acknowledgement without QuickJS.
+    launch = m4_measure.subprocess.Popen
+
+    def worker(command, **kwargs):
+        script = (
+            "import sys, time\n"
+            'print(\'{"phase":"cold"}\', flush=True)\n'
+            "time.sleep(0.05)\n"
+            "print('{}', flush=True)\n"
+            "sys.stdin.buffer.read(1)\n"
+        )
+        return launch([command[0], "-c", script], **kwargs)
+
+    snapshot = m4_measure.process_snapshot
+    first = True
+
+    def miss_once(pid):
+        nonlocal first
+        if first:
+            first = False
+            return {"complete": False, "reason": "PermissionError"}
+        return snapshot(pid)
+
+    monkeypatch.setattr(m4_measure.subprocess, "Popen", worker)
+    monkeypatch.setattr(m4_measure, "process_snapshot", miss_once)
+    row = m4_measure.measure_case("forms-ssr", "http://127.0.0.1")
+    assert row["returncode"] == 0
+    assert row["process_samples"][-1]["phase"] == "final"
+    assert row["incomplete_sampling_count"] == 1
+    assert row["sampling_failures"][0]["reason"] == "PermissionError"
+    assert row["peak"]["pss_bytes"] > 0
+    assert row["peak_pss_bytes"] is None
+    assert not row["compliant"]
 
 
 def test_ssrf_gate_creates_missing_output_directory(tmp_path, monkeypatch):

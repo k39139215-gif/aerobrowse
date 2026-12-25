@@ -1,22 +1,52 @@
 """Registered M4 measurement helpers for the owned engine spike."""
 
+import time
+
+_MODULE_BOOT_NS = time.perf_counter_ns()
+
 import json
 import os
 import selectors
-import statistics
-import subprocess
 import sys
-import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
+
+_IS_CHILD = __name__ == "__main__" and sys.argv[1:2] == ["child"]
+
+if _IS_CHILD:
+    from importlib.machinery import PathFinder
+    from importlib.util import LazyLoader
+
+    class OnDemand:
+        @staticmethod
+        def find_spec(fullname, path=None, target=None):
+            if fullname not in {"psutil", "soupsieve", "charset_normalizer"}:
+                return None
+            spec = PathFinder.find_spec(fullname, path, target)
+            if spec and spec.loader is not None:
+                spec.loader = LazyLoader(spec.loader)
+            return spec
+
+    sys.meta_path.insert(0, OnDemand)
 
 import psutil
 
+if not _IS_CHILD:
+    import statistics
+    import subprocess
+
+    from benchmarks.provenance import source_metadata
+
+from aerobrowse.errors import AeroError
 from aerobrowse.security import NetworkPolicy
 from benchmarks.compatibility.fixtures import cases, fixture_servers
-from benchmarks.compatibility.metrics import score
-from benchmarks.provenance import source_metadata
+from benchmarks.compatibility.metrics import parse_pss, score
 from experiments.engine_spike.runtime import ExperimentalBrowser
+
+if _IS_CHILD:
+    sys.meta_path.remove(OnDemand)
+
+_IMPORTS_DONE_NS = time.perf_counter_ns()
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = {
@@ -70,8 +100,12 @@ def compliant(row):
             and not value.get("leaked_strings")
             and not value.get("missing_actions")
             and not value.get("extra_actions")
-            and all(cell.get("matched") is True for cell in value.get("table_cells", []))
-            and all(state.get("matched") is True for state in value.get("action_states", []))
+            and all(
+                cell.get("matched") is True for cell in value.get("table_cells", [])
+            )
+            and all(
+                state.get("matched") is True for state in value.get("action_states", [])
+            )
         )
 
     samples = row.get("process_samples", [])
@@ -85,7 +119,7 @@ def compliant(row):
         and row.get("peak_pss_bytes") is not None
         and row["peak_pss_bytes"] < 100 * 2**20
         and row.get("processes") == 1
-        and row.get("sample_count", 0) > 0
+        and row.get("sample_count", 0) == len(samples) > 0
         and row.get("incomplete_sampling_count") == 0
         and all(sample.get("complete") is True for sample in samples)
         and score_passes(cold.get("score"))
@@ -139,20 +173,20 @@ def compare(left, right):
 
 
 def process_snapshot(pid):
+    """Never replace a missing or malformed measurement with a later one."""
     try:
         parent = psutil.Process(pid)
-        parent_birth = parent.create_time()
         members = _snapshot_members(parent)
-        if parent.create_time() != parent_birth:
-            return None
+        if not parent.is_running():
+            raise ProcessLookupError("Worker tree changed during observation")
         return {
             "complete": True,
             "processes": len(members),
             "pss_bytes": sum(member["pss_bytes"] for member in members),
             "members": members,
         }
-    except (OSError, psutil.Error, ValueError, StopIteration):
-        return None
+    except (OSError, psutil.Error, ValueError) as exc:
+        return {"complete": False, "reason": type(exc).__name__}
 
 
 def _snapshot_members(parent):
@@ -161,8 +195,7 @@ def _snapshot_members(parent):
     for process in processes:
         birth = process.create_time()
         smaps = Path(f"/proc/{process.pid}/smaps_rollup").read_text()
-        pss_line = next(line for line in smaps.splitlines() if line.startswith("Pss:"))
-        pss_bytes = int(pss_line.split()[1]) * 1024
+        pss_bytes = parse_pss(smaps)
         if not process.is_running() or process.create_time() != birth:
             raise psutil.NoSuchProcess(process.pid)
         members.append(
@@ -172,9 +205,72 @@ def _snapshot_members(parent):
                 "pss_bytes": pss_bytes,
             }
         )
-    if len(members) != len(processes):
-        raise psutil.NoSuchProcess(parent.pid)
+    if set(parent.children(recursive=True)) != set(processes[1:]):
+        raise ProcessLookupError("Worker descendants changed during observation")
     return members
+
+
+@contextmanager
+def _profile_cold():
+    """Time actual calls only inside the dedicated, single-use cold worker.
+
+    Subtract nested intervals, including host fetches during script evaluation
+    and tokenizer construction during pruning. Restore every hook before warm work.
+    """
+    from aerobrowse import pruner, tokens
+    from experiments.engine_spike import runtime
+
+    elapsed = {}
+    active = None
+    with ExitStack() as hooks:
+
+        def watch(owner, name, phase, *, outer_only=False, once=False):
+            original = vars(owner)[name]
+            function = getattr(owner, name)
+            elapsed[phase] = 0
+
+            def timed(*args, **kwargs):
+                nonlocal active
+                if outer_only and active is not None:
+                    return function(*args, **kwargs)
+                if once:
+                    setattr(owner, name, original)
+                previous = active
+                active = phase
+                start = time.perf_counter_ns()
+                try:
+                    return function(*args, **kwargs)
+                finally:
+                    duration = time.perf_counter_ns() - start
+                    active = previous
+                    elapsed[phase] += duration
+                    if previous is not None:
+                        elapsed[previous] -= duration
+
+            hooks.callback(setattr, owner, name, original)
+            setattr(
+                owner,
+                name,
+                staticmethod(timed) if isinstance(original, classmethod) else timed,
+            )
+
+        watch(runtime.SafeTransport, "request", "network_ms")
+        watch(runtime.Arena, "parse", "html_parse_ms", outer_only=True)
+        watch(runtime.Runtime, "__init__", "quickjs_init_ms")
+        watch(runtime.Runtime, "execute", "javascript_ms", outer_only=True)
+        watch(runtime.Runtime, "drain", "javascript_ms", outer_only=True)
+        watch(runtime.Runtime, "serialize", "dom_serialize_ms")
+        watch(runtime.Runtime, "diagnostics", "diagnostics_ms")
+        watch(runtime.ExperimentalBrowser, "_load_dynamic_frames", "dynamic_frames_ms")
+        watch(pruner.SemanticPruner, "prune", "pruning_ms")
+        watch(pruner, "measure", "content_tokens_ms")
+        watch(pruner, "measure_output", "output_tokens_ms")
+        watch(runtime, "measure_output", "output_tokens_ms")
+        # Observe the real first cache miss, without prewarming or moving it.
+        if tokens.encoding.cache_info().currsize:
+            raise RuntimeError("M4 requires a fresh tokenizer cache")
+        watch(tokens, "encoding", "tokenizer_init_ms", once=True)
+        yield elapsed
 
 
 def _child(case_id, base):
@@ -182,26 +278,36 @@ def _child(case_id, base):
     url = base + ("/" if "framework" in case else "/" + case_id)
     network = []
     start = time.perf_counter_ns()
-    with ExperimentalBrowser(
-        NetworkPolicy(allow_networks=("127.0.0.1/32",))
-    ) as browser:
-        page = browser.fetch(url)
-        cold_ms = (time.perf_counter_ns() - start) / 1_000_000
+    from aerobrowse.tokens import indexed_worker
+
+    with (
+        indexed_worker(),
+        ExperimentalBrowser(NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser,
+    ):
+        with _profile_cold() as timings:
+            fetch_start = time.perf_counter_ns()
+            page = browser.fetch(url)
+            fetched = time.perf_counter_ns()
+        cold_ms = (fetched - start) / 1_000_000
         network.extend(browser.network)
         scores = score(case, page, base)
-        print(
-            json.dumps(
-                {
-                    "phase": "cold",
-                    "cold_ms": cold_ms,
-                    "page": page,
-                    "score": scores,
-                    "network": list(browser.network),
-                },
-                ensure_ascii=False,
-            ),
-            flush=True,
-        )
+        timings["browser_other_ms"] = fetched - fetch_start - sum(timings.values())
+        timings["imports_ms"] = _IMPORTS_DONE_NS - _MODULE_BOOT_NS
+        timings["worker_setup_ms"] = fetch_start - _IMPORTS_DONE_NS
+        event = {
+            "phase": "cold",
+            "cold_ms": cold_ms,
+            "page": page,
+            "score": scores,
+            "network": list(browser.network),
+            "module_start_ns": _MODULE_BOOT_NS,
+            "fetched_ns": fetched,
+            "profile_ms": {k: value / 1_000_000 for k, value in timings.items()},
+        }
+        event["emit_ns"] = time.perf_counter_ns()
+        print(json.dumps(event, ensure_ascii=False), flush=True)
+        import statistics
+
         warm_ms = []
         warm_pages = []
         for _ in range(20):
@@ -229,6 +335,9 @@ def _child(case_id, base):
         "network": network,
     }
     print(json.dumps(result, ensure_ascii=False), flush=True)
+    # The final warm response must be sampled before /proc vanishes at exit.
+    if "--sample-ack" in sys.argv[4:]:
+        sys.stdin.buffer.read(1)
 
 
 def _cycle_child(case_id, base):
@@ -329,8 +438,8 @@ def run_ssrf(output):
             navigation_redirect_blocked = False
             try:
                 browser.fetch(base + "/redirect")
-            except Exception as exc:
-                navigation_redirect_blocked = getattr(exc, "code", None) == "BLOCKED_DESTINATION"
+            except AeroError as exc:
+                navigation_redirect_blocked = exc.code == "BLOCKED_DESTINATION"
         result["redirect"] = {
             "blocked": "BLOCKED_DESTINATION" in redirect,
             "navigation_blocked": navigation_redirect_blocked,
@@ -347,6 +456,19 @@ def run_ssrf(output):
     print(json.dumps(result, indent=2))
 
 
+def _breakdown(start, spawned, received, event):
+    """Linux perf_counter_ns shares a monotonic timebase across processes."""
+    if not event.get("profile_ms") or received is None:
+        return {}
+    return {
+        "python_spawn_ms": (spawned - start) / 1_000_000,
+        "interpreter_ms": (event["module_start_ns"] - spawned) / 1_000_000,
+        **event["profile_ms"],
+        "score_and_record_ms": (event["emit_ns"] - event["fetched_ns"]) / 1_000_000,
+        "json_ipc_read_ms": (received - event["emit_ns"]) / 1_000_000,
+    }
+
+
 def measure_case(case_id, base):
     command = [
         sys.executable,
@@ -355,75 +477,103 @@ def measure_case(case_id, base):
         "child",
         case_id,
         base,
+        "--sample-ack",
     ]
-    start = time.perf_counter_ns()
-    process = subprocess.Popen(
-        command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-    )
-    observations = []
-    first_line = None
+    observations, failures, stdout_lines, stderr_lines = [], [], [], []
     cold_receipt_ns = None
-    stdout_lines = []
-    stderr_lines = []
-    incomplete_sampling_count = 0
-    selector = selectors.DefaultSelector()
-    selector.register(process.stdout, selectors.EVENT_READ, "stdout")
-    selector.register(process.stderr, selectors.EVENT_READ, "stderr")
-    deadline = time.monotonic() + 180
-    while selector.get_map() and time.monotonic() < deadline:
-        for key, _ in selector.select(timeout=0.01):
-            line = key.fileobj.readline()
-            if not line:
-                selector.unregister(key.fileobj)
-                continue
-            if key.data == "stdout":
-                if first_line is None:
-                    first_line = line
-                    cold_receipt_ns = time.perf_counter_ns()
-                else:
-                    stdout_lines.append(line)
-            else:
-                stderr_lines.append(line)
-        if process.poll() is None:
-            snapshot = process_snapshot(process.pid)
-            if snapshot is not None:
-                observations.append(snapshot)
-            else:
-                incomplete_sampling_count += 1
-    selector.close()
-    timed_out = process.poll() is None
-    if timed_out:
-        process.kill()
-    process.wait()
-    stderr = "".join(stderr_lines)
-    stdout = "".join(stdout_lines)
+    final_sample_taken = False
+    start = time.perf_counter_ns()
+    with subprocess.Popen(
+        command,
+        cwd=ROOT,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    ) as process:
+        spawned = time.perf_counter_ns()
+        next_sample = spawned
+        deadline = spawned + 180_000_000_000
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ, "stdout")
+            selector.register(process.stderr, selectors.EVENT_READ, "stderr")
+            buffers = {"stdout": bytearray(), "stderr": bytearray()}
+            while selector.get_map() and time.perf_counter_ns() < deadline:
+                now = time.perf_counter_ns()
+                due = deadline if final_sample_taken else next_sample
+                for key, _ in selector.select(max(0, due - now) / 1e9):
+                    block = os.read(key.fd, 65536)
+                    if not block:
+                        selector.unregister(key.fileobj)
+                        continue
+                    buffer = buffers[key.data]
+                    buffer.extend(block)
+                    while b"\n" in buffer:
+                        end = buffer.index(b"\n") + 1
+                        if key.data == "stdout" and not stdout_lines:
+                            cold_receipt_ns = time.perf_counter_ns()
+                        lines = stdout_lines if key.data == "stdout" else stderr_lines
+                        lines.append(bytes(buffer[:end]))
+                        del buffer[:end]
+                now = time.perf_counter_ns()
+                final = len(stdout_lines) >= 2
+                if not final_sample_taken and (now >= next_sample or final):
+                    sample = process_snapshot(process.pid)
+                    sample["elapsed_ms"] = (now - start) / 1_000_000
+                    sample["phase"] = (
+                        "final" if final else "warm" if cold_receipt_ns else "cold"
+                    )
+                    if sample["complete"]:
+                        observations.append(sample)
+                    else:
+                        failures.append(sample)
+                    next_sample = now + 10_000_000
+                    if final:
+                        final_sample_taken = True
+                        process.stdin.close()
+        try:
+            process.wait(timeout=max(0, deadline - time.perf_counter_ns()) / 1e9)
+            timed_out = False
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            timed_out = True
+    if not final_sample_taken:
+        failures.append(
+            {"complete": False, "phase": "final", "reason": "MissingFinalResponse"}
+        )
+    stderr = (b"".join(stderr_lines) + buffers["stderr"]).decode("utf-8", "replace")
     elapsed_ms = (time.perf_counter_ns() - start) / 1_000_000
     cold_latency_ms = (cold_receipt_ns - start) / 1_000_000 if cold_receipt_ns else None
     try:
-        payload = json.loads(stdout.strip().splitlines()[-1])
-        cold_event = json.loads(first_line) if first_line else {}
+        cold_event = json.loads(stdout_lines[0])
     except (ValueError, IndexError):
-        payload = {"error": stderr[-2000:] or stdout[-2000:]}
         cold_event = {}
+    try:
+        payload = json.loads(stdout_lines[1])
+    except (ValueError, IndexError):
+        payload = {"error": stderr[-2000:] or "Missing or malformed final response"}
     peak = max(observations, key=lambda item: item["pss_bytes"], default=None)
+    valid_pss = bool(observations) and not failures
     row = {
         "fixture": case_id,
         "returncode": process.returncode,
         "elapsed_ms": elapsed_ms,
         "sample_count": len(observations),
-        "incomplete_sampling_count": incomplete_sampling_count,
+        "incomplete_sampling_count": len(failures),
+        "sampling_failures": failures,
         "process_samples": observations,
         "peak": peak,
-        "peak_pss_bytes": peak["pss_bytes"] if peak else None,
+        "peak_pss_bytes": peak["pss_bytes"] if valid_pss else None,
         "processes": max((item["processes"] for item in observations), default=None),
         "stderr": stderr[-2000:],
         "timed_out": timed_out,
+        "process_cold_ms": cold_latency_ms,
+        "cold_event": cold_event,
+        "cold_profile": _breakdown(start, spawned, cold_receipt_ns, cold_event),
+        "child_fetch_ms": cold_event.get("cold_ms"),
+        "latency_ms": cold_latency_ms,
         **payload,
     }
-    row["process_cold_ms"] = cold_latency_ms
-    row["cold_event"] = cold_event
-    row["child_fetch_ms"] = payload.get("cold_ms")
-    row["latency_ms"] = cold_latency_ms
     row["compliant"] = compliant(row)
     return row
 
@@ -472,11 +622,14 @@ def run(output):
     (destination / "verification.json").write_text(
         json.dumps(
             {
-        "status": "PASS"
-        if matrix_gate(rows)
-                else "INCOMPLETE",
+                "status": "PASS" if matrix_gate(rows) else "INCOMPLETE",
                 "rows": len(rows),
-                "rows_with_valid_pss": sum(row["peak"] is not None for row in rows),
+                "rows_with_valid_pss": sum(
+                    row["peak_pss_bytes"] is not None for row in rows
+                ),
+                "incomplete_sampling_rows": sum(
+                    bool(row["incomplete_sampling_count"]) for row in rows
+                ),
                 "rows_with_one_process": sum(row["processes"] == 1 for row in rows),
                 "rows_with_tokenizer_result": sum(
                     bool((row.get("cold_event") or {}).get("page", {}).get("success"))
@@ -488,17 +641,25 @@ def run(output):
         )
         + "\n"
     )
+    cold_values = [row["latency_ms"] for row in rows]
+    profiles = [row["cold_profile"] for row in rows]
     summary = {
         "rows": len(rows),
         "compliant_rows": sum(row["compliant"] for row in rows),
         "input_sha256": input_hashes,
         "fixture_ids": [case["id"] for case in registered],
         "source_metadata": source_metadata(),
-        "cold_median_ms": statistics.median(row["latency_ms"] for row in rows),
-        "cold_range_ms": [
-            min(row["latency_ms"] for row in rows),
-            max(row["latency_ms"] for row in rows),
-        ],
+        "cold_median_ms": statistics.median(cold_values)
+        if None not in cold_values
+        else None,
+        "cold_range_ms": [min(cold_values), max(cold_values)]
+        if None not in cold_values
+        else None,
+        "phase_medians_ms": {
+            phase: statistics.median(profile[phase] for profile in profiles)
+            for phase in profiles[0]
+            if all(phase in profile for profile in profiles)
+        },
         "cold_under_300_ms": sum(
             row.get("latency_ms") is not None and row["latency_ms"] < 300
             for row in rows
@@ -542,7 +703,7 @@ def run(output):
         selected_rows = [row for row in rows if row["fixture"] == case_id]
         selected_rows.sort(key=lambda row: row["round"])
         cold = [row["latency_ms"] for row in selected_rows]
-        warm = [row["warm_median_ms"] for row in selected_rows]
+        warm = [row.get("warm_median_ms") for row in selected_rows]
         pss = [row["peak_pss_bytes"] for row in selected_rows]
         processes = [row["processes"] for row in selected_rows]
         per_fixture[case_id] = {
