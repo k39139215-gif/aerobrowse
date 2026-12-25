@@ -1,6 +1,7 @@
 //! Bounded, DNS-pinned HTTP. No environment proxy, cookies or automatic redirects.
 use crate::pruner::{PrunedResult, SemanticPruner};
 use crate::security::{self, DEADLINE, MAX_BYTES};
+use crate::tokenizer::TokenCounter;
 use ipnet::IpNet;
 use reqwest::redirect::Policy;
 use serde::Serialize;
@@ -63,6 +64,7 @@ impl PinnedClientPool {
 pub struct TurboEngine {
     clients: PinnedClientPool,
     allowed: Vec<IpNet>,
+    tokens: TokenCounter,
 }
 
 pub async fn run_stdio_session() -> io::Result<()> {
@@ -86,8 +88,10 @@ where
                 .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "INVALID_RUNTIME_CONFIG"))
         })
         .collect::<io::Result<Vec<_>>>()?;
-    let engine = TurboEngine::with_allowlist(allowed);
-    crate::tokenizer::prewarm();
+    let engine = TurboEngine {
+        allowed,
+        ..TurboEngine::default()
+    };
     let mut line = Vec::new();
     loop {
         line.clear();
@@ -290,18 +294,22 @@ fn identity_encoding(value: &reqwest::header::HeaderValue) -> bool {
     value.as_bytes().eq_ignore_ascii_case(b"identity")
 }
 
-impl TurboEngine {
-    pub fn new() -> Self {
+impl Default for TurboEngine {
+    fn default() -> Self {
         Self {
             clients: PinnedClientPool::default(),
             allowed: Vec::new(),
+            tokens: TokenCounter::indexed(),
         }
     }
+}
 
-    pub fn with_allowlist(allowed: Vec<IpNet>) -> Self {
+impl TurboEngine {
+    pub(crate) fn for_python(allowed: Vec<IpNet>) -> Self {
         Self {
             clients: PinnedClientPool::default(),
             allowed,
+            tokens: TokenCounter::Full,
         }
     }
 
@@ -366,9 +374,11 @@ impl TurboEngine {
         let parsed = security::parse_url_with_allowlist(input, &self.allowed);
         stages.record_url_validation(validation_started);
         let mut url = parsed?;
-        let prewarm_started = profile.then(Instant::now);
-        crate::tokenizer::prewarm();
-        stages.record_tokenizer_prewarm_dispatch(prewarm_started);
+        if matches!(self.tokens, TokenCounter::Full) {
+            let prewarm_started = profile.then(Instant::now);
+            crate::tokenizer::prewarm();
+            stages.record_tokenizer_prewarm_dispatch(prewarm_started);
+        }
         for hop in 0..=5 {
             let dns_started = profile.then(Instant::now);
             let resolved = security::resolve_with_allowlist(&url, &self.allowed).await;
@@ -418,7 +428,8 @@ impl TurboEngine {
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
             let html = String::from_utf8_lossy(&bytes);
             let extraction_started = profile.then(Instant::now);
-            let pruned_result = SemanticPruner::prune(&html, url.as_str());
+            let pruned_result =
+                SemanticPruner::prune_with_tokens(&html, url.as_str(), &self.tokens);
             stages.record_extraction(extraction_started);
             let pruned = pruned_result?;
             let needs_fidelity = pruned.needs_fidelity;
@@ -539,7 +550,7 @@ mod tests {
             "BLOCKED_DESTINATION"
         );
         let mut stages = FetchStageDurations::default();
-        let engine = TurboEngine::new();
+        let engine = TurboEngine::default();
         let response = engine
             .request_with_pinned_addresses(&url, &[address], &mut stages, true, None)
             .await

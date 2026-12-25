@@ -1,7 +1,7 @@
 //! Native CDP pipe transport with correlation, bounded frames and an isolated process.
 use crate::native_network::NetworkPolicy;
-use crate::pruner::SemanticPruner;
 use crate::security::MAX_BYTES;
+use aerobrowse::cli::SemanticPruner;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
@@ -285,7 +285,7 @@ impl FidelitySession {
 
     #[cfg(target_os = "linux")]
     pub async fn launch() -> Result<Self, String> {
-        crate::tokenizer::prewarm();
+        aerobrowse::cli::prewarm();
         let browser =
             std::env::var_os("AEROBROWSE_CHROMIUM").ok_or("NETWORK_ISOLATION_UNAVAILABLE")?;
         let browser = tokio::fs::canonicalize(std::path::PathBuf::from(browser))

@@ -1,3 +1,4 @@
+use crate::tokenizer::TokenCounter;
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -87,7 +88,15 @@ pub struct SemanticPruner;
 
 impl SemanticPruner {
     pub fn prune(html_str: &str, _base_url: &str) -> Result<PrunedResult, String> {
-        Self::extract(html_str, _base_url, true, true)
+        Self::prune_with_tokens(html_str, _base_url, &TokenCounter::Full)
+    }
+
+    pub(crate) fn prune_with_tokens(
+        html_str: &str,
+        base_url: &str,
+        tokens: &TokenCounter,
+    ) -> Result<PrunedResult, String> {
+        Self::extract(html_str, base_url, true, Some(tokens))
     }
 
     pub fn prune_live(
@@ -95,14 +104,19 @@ impl SemanticPruner {
         base_url: &str,
         token_metrics: bool,
     ) -> Result<PrunedResult, String> {
-        Self::extract(html_str, base_url, false, token_metrics)
+        Self::extract(
+            html_str,
+            base_url,
+            false,
+            token_metrics.then_some(&TokenCounter::Full),
+        )
     }
 
     fn extract(
         html_str: &str,
         _base_url: &str,
         static_actions: bool,
-        token_metrics: bool,
+        token_metrics: Option<&TokenCounter>,
     ) -> Result<PrunedResult, String> {
         if html_str.len() > crate::security::MAX_BYTES {
             return Err("HTML_TOO_LARGE".into());
@@ -218,10 +232,8 @@ impl SemanticPruner {
         }
 
         let pruned_chars = markdown.chars().count();
-        let metrics = if token_metrics {
-            let enc = crate::tokenizer::exact()?;
-            let original_tokens = enc.encode_ordinary(html_str).len();
-            let extracted_tokens = enc.encode_ordinary(&markdown).len();
+        let metrics = if let Some(tokens) = token_metrics {
+            let (original_tokens, extracted_tokens) = tokens.counts(html_str, &markdown)?;
             let token_reduction = if original_tokens > 0 {
                 (1.0 - extracted_tokens as f64 / original_tokens as f64) * 100.0
             } else {

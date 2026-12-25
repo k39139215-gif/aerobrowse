@@ -1,4 +1,6 @@
-//! One exact tokenizer shared by prewarming and every real extraction.
+//! The standalone CLI can count short inputs without initializing the full encoder.
+mod indexed;
+
 use std::sync::{Once, OnceLock};
 use tiktoken_rs::CoreBPE;
 
@@ -43,8 +45,39 @@ impl Tokenizer {
 static TOKENIZER: Tokenizer =
     Tokenizer::new(|| tiktoken_rs::cl100k_base().map_err(|_| "TOKENIZER_ERROR".into()));
 
-pub fn exact() -> Result<&'static CoreBPE, String> {
-    TOKENIZER.get()
+pub(crate) enum TokenCounter {
+    Full,
+    Indexed(indexed::Session),
+}
+
+impl TokenCounter {
+    pub(crate) fn indexed() -> Self {
+        Self::Indexed(indexed::Session::default())
+    }
+
+    pub(crate) fn counts(&self, html: &str, markdown: &str) -> Result<(usize, usize), String> {
+        self.counts_with(html, markdown, &TOKENIZER)
+    }
+
+    fn counts_with(
+        &self,
+        html: &str,
+        markdown: &str,
+        full: &Tokenizer,
+    ) -> Result<(usize, usize), String> {
+        let reduced = match self {
+            Self::Indexed(session) => session.encoder(html, markdown),
+            Self::Full => None,
+        };
+        let enc = match reduced.as_deref() {
+            Some(enc) => enc,
+            None => full.get()?,
+        };
+        Ok((
+            enc.encode_ordinary(html).len(),
+            enc.encode_ordinary(markdown).len(),
+        ))
+    }
 }
 
 pub fn prewarm() {

@@ -4,15 +4,11 @@ mod mcp;
 mod native_browser;
 mod native_mcp;
 mod native_network;
-mod pruner;
-mod security;
-mod tokenizer;
-mod turbo;
 
+use aerobrowse::cli::{run_stdio_session, security, TurboEngine};
 use clap::{Parser, Subcommand};
 use serde_json::json;
 use std::process::ExitCode;
-use turbo::TurboEngine;
 
 #[derive(Parser)]
 #[command(
@@ -65,7 +61,7 @@ async fn main() -> ExitCode {
                     }),
                 }
             } else {
-                TurboEngine::new().fetch(&url).await.and_then(|value| {
+                TurboEngine::default().fetch(&url).await.and_then(|value| {
                     if value.needs_fidelity {
                         return Err("FIDELITY_REQUIRED: use the isolated Python engine".into());
                     }
@@ -74,7 +70,7 @@ async fn main() -> ExitCode {
             }
         }
         Commands::TurboSession => {
-            return if turbo::run_stdio_session().await.is_ok() {
+            return if run_stdio_session().await.is_ok() {
                 ExitCode::SUCCESS
             } else {
                 eprintln!("TURBO_SESSION_FAILED");

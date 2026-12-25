@@ -3,6 +3,18 @@ mod security;
 mod tokenizer;
 mod turbo;
 
+// The binary shares the library's implementation and process-local tokenizer.
+#[doc(hidden)]
+pub mod cli {
+    pub use crate::pruner::SemanticPruner;
+    pub use crate::tokenizer::prewarm;
+    pub use crate::turbo::{run_stdio_session, TurboEngine};
+
+    pub mod security {
+        pub use crate::security::{parse_url, public_ip, DEADLINE, MAX_BYTES};
+    }
+}
+
 use ipnet::IpNet;
 use serde_json::json;
 use std::collections::HashMap;
@@ -22,7 +34,7 @@ impl TurboSession {
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
-            engine: turbo::TurboEngine::with_allowlist(allowed),
+            engine: turbo::TurboEngine::for_python(allowed),
         })
     }
 
