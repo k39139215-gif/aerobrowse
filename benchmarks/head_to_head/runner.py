@@ -103,6 +103,12 @@ def send(proc, request):
     proc.stdin.flush()
 
 
+def write_result(stream, row):
+    stream.write(json.dumps(row, separators=(",", ":")) + "\n")
+    stream.flush()
+    os.fsync(stream.fileno())
+
+
 def cleanup(proc, grace=5):
     proc.stdin.close()
     for sig in (signal.SIGTERM, signal.SIGKILL):
@@ -117,7 +123,7 @@ def cleanup(proc, grace=5):
 
 
 def request(proc, engine, url, index, deadline, row):
-    if engine in ("S", "B"):
+    if engine in ("S", "P", "T", "B"):
         send(proc, url)
         return read_line(proc.stdout, deadline)
     if engine in ("N", "A"):
@@ -202,9 +208,14 @@ def run_cell(
             sys.executable,
             "-m",
             "benchmarks.head_to_head.worker",
-            {"S": "turbo", "B": "fidelity"}[engine],
+            {
+                "S": "turbo",
+                "P": "turbo-python",
+                "T": "turbo-native",
+                "B": "fidelity",
+            }[engine],
         ]
-        if engine in ("S", "B")
+        if engine in ("S", "P", "T", "B")
         else (
             [str(native_before if engine == "N" else native_after), "native-session"]
             if engine in ("N", "A")
@@ -224,6 +235,10 @@ def run_cell(
     ]
     env = {k: os.environ[k] for k in ("PATH", "LANG") if k in os.environ}
     env.update(HOME="/home/kartik", PYTHONNOUSERSITE="1")
+    if engine == "P":
+        env["AEROBROWSE_RUST_TURBO_BINARY"] = "/aerobrowse-python-fallback-disabled"
+    if engine == "T":
+        env["AEROBROWSE_EXPERIMENTAL_NATIVE_TURBO"] = "1"
     if engine in ("N", "A"):
         if not native_chromium:
             raise ValueError("Native cold rows require an explicit Chromium binary")
@@ -339,9 +354,9 @@ def main():
     if (
         not args.engines
         or len(set(args.engines)) != len(args.engines)
-        or set(args.engines) - set("SBDJNA")
+        or set(args.engines) - set("SBDJNAPT")
     ):
-        parser.error("Engines must be unique letters from S, B, D, J, N and A")
+        parser.error("Engines must be unique letters from S, B, D, J, N, A, P and T")
     if "N" in args.engines and not args.native_before:
         parser.error("Engine N requires --native-before")
     if "A" in args.engines and not args.native_after:
@@ -369,6 +384,14 @@ def main():
         "cold_only": args.cold_only,
         "requests_per_cell": 1 if args.cold_only else 21,
         "engines": args.engines,
+        "engine_labels": {
+            engine: {
+                "S": "registered AeroBrowse Turbo",
+                "P": "Python Turbo fallback, enforced",
+                "T": "opt-in native PyO3 Turbo",
+            }.get(engine, engine)
+            for engine in args.engines
+        },
     }
     (args.output / "source.json").write_text(json.dumps(meta, indent=2))
     held = json.loads(HELD_OUT.read_bytes())
@@ -397,8 +420,7 @@ def main():
                         native_after=native_after,
                         native_chromium=native_chromium,
                     )
-                    stream.write(json.dumps(row, separators=(",", ":")) + "\n")
-                    stream.flush()
+                    write_result(stream, row)
                     print(
                         r + 1,
                         case["id"],

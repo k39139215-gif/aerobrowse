@@ -15,6 +15,8 @@ from aerobrowse.errors import AeroError
 from aerobrowse.security import Limits, NetworkPolicy, SafeTransport
 from aerobrowse.tokens import measure_output, prewarm
 
+_NATIVE_TURBO_FLAG = "AEROBROWSE_EXPERIMENTAL_NATIVE_TURBO"
+
 if TYPE_CHECKING:
     from bs4 import BeautifulSoup
 
@@ -85,6 +87,23 @@ class RustTurboWorker:
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+
+
+class NativeTurboWorker:
+    """Opt-in in-process wrapper around the Rust Turbo session."""
+
+    def __init__(self, allow_networks: tuple[str, ...] = ()) -> None:
+        from aerobrowse._native import NativeTurbo
+
+        self._engine = NativeTurbo(list(allow_networks))
+
+    def fetch(self, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+        if self._engine is None:
+            raise RuntimeError("Native Turbo worker is closed")
+        return json.loads(self._engine.fetch_json(url, headers or {}))
+
+    def close(self) -> None:
+        self._engine = None
 
 
 def _rust_result(envelope: dict[str, Any]) -> dict[str, Any]:
@@ -173,7 +192,18 @@ class TurboEngine:
         self.policy = policy or NetworkPolicy(limits=Limits(timeout=timeout))
         self.backend = "python"
         self._rust: RustTurboWorker | None = None
-        binary = find_rust_binary()
+        self._native: NativeTurboWorker | None = None
+        native_requested = os.environ.get(_NATIVE_TURBO_FLAG) == "1"
+        if native_requested:
+            try:
+                self._native = NativeTurboWorker(
+                    tuple(str(network) for network in self.policy.allow_networks)
+                )
+            except (ImportError, OSError, RuntimeError, ValueError):
+                self._native = None
+            else:
+                self.backend = "rust-native"
+        binary = None if native_requested else find_rust_binary()
         if binary:
             try:
                 self._rust = RustTurboWorker(
@@ -195,6 +225,33 @@ class TurboEngine:
     def fetch(self, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
         start = time.monotonic()
         prewarm()
+        if self._native is not None:
+            try:
+                result = _rust_result(self._native.fetch(url, headers))
+                result.setdefault(
+                    "elapsed_ms", round((time.monotonic() - start) * 1000, 2)
+                )
+                if result.get("success"):
+                    result.update(measure_output(result))
+                return result
+            except (OSError, RuntimeError, ValueError, json.JSONDecodeError):
+                return {
+                    "success": False,
+                    "error": {
+                        "code": "RUST_NATIVE_FAILED",
+                        "message": "In-process Rust Turbo did not return a valid response",
+                    },
+                    "markdown": "",
+                    "actions": [],
+                    "title": "",
+                    "original_chars": 0,
+                    "pruned_chars": 0,
+                    "reduction_pct": None,
+                    "engine": "turbo-rust-native",
+                    "needs_fidelity": False,
+                    "status_code": 0,
+                    "elapsed_ms": round((time.monotonic() - start) * 1000, 2),
+                }
         if self._rust is not None:
             try:
                 result = _rust_result(self._rust.fetch(url, headers))
@@ -277,6 +334,9 @@ class TurboEngine:
         return _static_signals(soup)[0]
 
     def close(self) -> None:
+        if self._native is not None:
+            self._native.close()
+            self._native = None
         if self._rust is not None:
             self._rust.close()
             self._rust = None

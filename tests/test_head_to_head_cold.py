@@ -16,8 +16,13 @@ from benchmarks.head_to_head import runner
     sys.platform != "linux" or getattr(os, "geteuid", lambda: -1)() != 1000,
     reason="Linux workload account for real benchmark subprocesses",
 )
+@pytest.mark.parametrize("engine", ["S", "P", "T"])
 @pytest.mark.parametrize("cold_only, expected", [(True, 1), (False, 21)])
-def test_real_worker_request_count_and_cleanup(monkeypatch, cold_only, expected):
+def test_real_worker_request_count_and_cleanup(
+    monkeypatch, cold_only, expected, engine
+):
+    if engine == "T":
+        pytest.importorskip("aerobrowse._native")
     seen = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -66,7 +71,7 @@ def test_real_worker_request_count_and_cleanup(monkeypatch, cold_only, expected)
         row = runner.run_cell(
             case,
             f"http://127.0.0.1:{httpd.server_port}",
-            "S",
+            engine,
             Path("/unused"),
             1,
             **options,
@@ -75,7 +80,7 @@ def test_real_worker_request_count_and_cleanup(monkeypatch, cold_only, expected)
         httpd.shutdown()
         httpd.server_close()
         thread.join()
-    assert seen == ["/cold-control"] * expected
+    assert seen == ["/cold-control"] * expected, row
     assert len(row["requests"]) == expected
     assert all(r["raw"]["success"] for r in row["requests"])
     assert all(r["metrics"]["found_strings"] == 1 for r in row["requests"])

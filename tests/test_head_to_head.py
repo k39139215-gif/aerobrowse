@@ -52,6 +52,8 @@ def test_missing_controls_distinct_from_empty_or_failed_output():
     raw["navigate"]["isError"] = True
     assert evaluate(CASE, BASE, "D", raw) is None
     assert evaluate(CASE, BASE, "S", {"success": False}) is None
+    assert evaluate(CASE, BASE, "T", {"success": False}) is None
+    assert evaluate(CASE, BASE, "P", {"success": False}) is None
 
 
 def test_ambiguous_href_not_inferred_from_truth():
@@ -69,6 +71,37 @@ def test_spread_and_incomplete_warm_samples():
     assert compare([1, 2, None], [4, 5, 6]) == "n/a"
     assert summarize([1] + list(range(1, 21))) == (1, 10.5)
     assert summarize([1] + [2] * 19 + [None]) == (1, None)
+
+
+def test_result_rows_are_flushed_and_synced(tmp_path, monkeypatch):
+    from benchmarks.head_to_head import runner
+
+    path = tmp_path / "results.jsonl"
+    synced = []
+
+    def check_sync(fd):
+        assert fd == stream.fileno()
+        synced.append(path.read_text(encoding="utf-8"))
+
+    monkeypatch.setattr(runner.os, "fsync", check_sync)
+    with path.open("w", encoding="utf-8") as stream:
+        runner.write_result(stream, {"engine": "P"})
+        runner.write_result(stream, {"engine": "T"})
+    assert synced == ['{"engine":"P"}\n', '{"engine":"P"}\n{"engine":"T"}\n']
+
+
+def test_result_sync_failure_stops_the_run(tmp_path, monkeypatch):
+    from benchmarks.head_to_head import runner
+
+    def fail_sync(fd):
+        raise OSError("sync failed")
+
+    monkeypatch.setattr(runner.os, "fsync", fail_sync)
+    with (
+        (tmp_path / "results.jsonl").open("x") as stream,
+        pytest.raises(OSError, match="sync failed"),
+    ):
+        runner.write_result(stream, {"engine": "D"})
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux observer")

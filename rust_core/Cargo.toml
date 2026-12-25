@@ -9,6 +9,11 @@ repository = "https://github.com/k39139215-gif/aerobrowse"
 keywords = ["ai-browser", "mcp", "headless-browser", "token-optimizer", "web-scraping"]
 categories = ["web-programming", "command-line-utilities"]
 
+[workspace]
+members = ["python_ext"]
+default-members = ["."]
+resolver = "2"
+
 [dependencies]
 tokio = { version = "1.38", features = ["full"] }
 futures-util = { version = "0.3", features = ["sink"] }
