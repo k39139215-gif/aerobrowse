@@ -460,13 +460,16 @@ def _breakdown(start, spawned, received, event):
     """Linux perf_counter_ns shares a monotonic timebase across processes."""
     if not event.get("profile_ms") or received is None:
         return {}
-    return {
+    breakdown = {
         "python_spawn_ms": (spawned - start) / 1_000_000,
         "interpreter_ms": (event["module_start_ns"] - spawned) / 1_000_000,
         **event["profile_ms"],
         "score_and_record_ms": (event["emit_ns"] - event["fetched_ns"]) / 1_000_000,
         "json_ipc_read_ms": (received - event["emit_ns"]) / 1_000_000,
     }
+    residual_ms = (received - start) / 1_000_000 - sum(breakdown.values())
+    breakdown["stage_residual_ms"] = 0.0 if abs(residual_ms) <= 1e-6 else residual_ms
+    return breakdown
 
 
 def measure_case(case_id, base):

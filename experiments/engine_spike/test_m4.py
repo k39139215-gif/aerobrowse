@@ -154,7 +154,15 @@ def test_cold_breakdown_includes_spawn_and_parent_receipt():
     assert profile["interpreter_ms"] == 2
     assert profile["score_and_record_ms"] == 2
     assert profile["json_ipc_read_ms"] == 3
+    assert profile["stage_residual_ms"] == 0
     assert sum(profile.values()) == 19
+    gap = m4_measure._breakdown(
+        1_000_000,
+        2_000_000,
+        20_000_000,
+        {**event, "profile_ms": {"imports_ms": 6, "network_ms": 4}},
+    )
+    assert gap["stage_residual_ms"] == pytest.approx(1)
     assert m4_measure._breakdown(1, 2, None, {}) == {}
 
 
