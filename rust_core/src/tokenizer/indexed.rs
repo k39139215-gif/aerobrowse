@@ -5,7 +5,8 @@ use sha2::{Digest, Sha256};
 use std::sync::{Arc, Mutex, OnceLock};
 use tiktoken_rs::CoreBPE;
 
-const MAX_BYTES: usize = 8192;
+// Bound trie scanning per UTF-8 input. If either exceeds this, use the full encoder.
+const MAX_BYTES: usize = 256 * 1024;
 // Share one backing allocation across checksum verification and trie lookups.
 static INDEX: &[u8] = include_bytes!("../../../aerobrowse/vocabulary.bin");
 const METADATA: &str = include_str!("../../../aerobrowse/vocabulary.json");
@@ -183,10 +184,25 @@ mod tests {
     }
 
     #[test]
+    fn larger_documents_match_full_ids_through_256_kib() {
+        let session = Session::default();
+        let full = TOKENIZER.get().unwrap();
+        let html = format!("{}!", "<p>x</p>".repeat(1024));
+        let markdown = "東京 📦 42!\n".repeat(16 * 1024);
+        assert_eq!(html.len(), 8193);
+        assert_eq!(markdown.len(), 256 * 1024);
+        let indexed = session.encoder(&html, &markdown).unwrap();
+        for text in [&html, &markdown] {
+            assert_eq!(indexed.encode_ordinary(text), full.encode_ordinary(text));
+        }
+    }
+
+    #[test]
     fn limit_is_per_utf8_input_and_full_initialization_is_lazy() {
         let counter = TokenCounter::indexed();
         let fallback = Tokenizer::new(|| tiktoken_rs::cl100k_base().map_err(|_| "failed".into()));
-        let at_limit = "🌏".repeat(MAX_BYTES / 4);
+        let at_limit = "🌏 1!\n".repeat(256 * 1024 / 8);
+        assert_eq!(at_limit.len(), 256 * 1024);
         let over = format!("{at_limit}x");
         let reference = TOKENIZER.get().unwrap();
         let n = reference.encode_ordinary(&at_limit).len();
