@@ -123,6 +123,9 @@ def cleanup(proc, grace=5):
 
 
 def request(proc, engine, url, index, deadline, row):
+    if engine == "R":
+        send(proc, {"url": url})
+        return read_line(proc.stdout, deadline)
     if engine in ("S", "P", "T", "B"):
         send(proc, url)
         return read_line(proc.stdout, deadline)
@@ -201,10 +204,15 @@ def run_cell(
     native_before=None,
     native_after=None,
     native_chromium=None,
+    rust_binary=None,
 ):
     url = base + ("/" if "framework" in case else "/" + case["id"])
-    args = (
-        [
+    if engine == "R":
+        if rust_binary is None:
+            raise ValueError("Engine R requires --rust-binary")
+        args = [str(rust_binary), "turbo-session"]
+    elif engine in ("S", "P", "T", "B"):
+        args = [
             sys.executable,
             "-m",
             "benchmarks.head_to_head.worker",
@@ -215,13 +223,10 @@ def run_cell(
                 "B": "fidelity",
             }[engine],
         ]
-        if engine in ("S", "P", "T", "B")
-        else (
-            [str(native_before if engine == "N" else native_after), "native-session"]
-            if engine in ("N", "A")
-            else [str(binary), "mcp", "--allow-private-network"]
-        )
-    )
+    elif engine in ("N", "A"):
+        args = [str(native_before if engine == "N" else native_after), "native-session"]
+    else:
+        args = [str(binary), "mcp", "--allow-private-network"]
     # One pre-exec handshake removes cgroup setup from cold time on every side.
     command = [
         "bash",
@@ -235,6 +240,8 @@ def run_cell(
     ]
     env = {k: os.environ[k] for k in ("PATH", "LANG") if k in os.environ}
     env.update(HOME="/home/kartik", PYTHONNOUSERSITE="1")
+    if engine == "R":
+        env["AEROBROWSE_ALLOW_NETWORKS"] = "127.0.0.1/32"
     if engine == "P":
         env["AEROBROWSE_RUST_TURBO_BINARY"] = "/aerobrowse-python-fallback-disabled"
     if engine == "T":
@@ -293,6 +300,12 @@ def run_cell(
                         break
                     elapsed = (time.monotonic() - start) * 1000
                     monitor.observe(i)
+                    if engine == "R" and not i:
+                        # Inspect the process after exec, outside the cold interval.
+                        exe, argv = child.exe(), child.cmdline()
+                        if not os.path.samefile(exe, rust_binary) or argv != args:
+                            raise RuntimeError("Unexpected Rust CLI workload")
+                        row["rust_cli"] = {"pid": pid, "exe": exe, "argv": argv}
                     metrics = evaluate(case, base, engine, raw)
                     row["requests"].append(
                         {"ms": elapsed, "raw": raw, "metrics": metrics}
@@ -314,7 +327,7 @@ def run_cell(
     return row
 
 
-def inputs(binary, native_before=None, native_after=None):
+def inputs(binary, native_before=None, native_after=None, rust_binary=None):
     files = [binary, binary.with_name("obscura-worker"), TRUTH, HELD_OUT]
     expected = [
         "60854148589163010259b991b2170c56413bb8f8a97420ac429ab6005fe4a2da",
@@ -327,7 +340,7 @@ def inputs(binary, native_before=None, native_after=None):
         fixtures / name / "dist" / "app.js" for name in ("react", "vue", "angular")
     )
     files.append(fixtures / "nextjs" / ".next" / "BUILD_ID")
-    files.extend(path for path in (native_before, native_after) if path is not None)
+    files.extend(p for p in (native_before, native_after, rust_binary) if p is not None)
     digests = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     if list(digests.values())[:4] != expected:
         raise RuntimeError("Binary or ground truth differs from registration")
@@ -340,6 +353,11 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--cold-only", action="store_true")
     parser.add_argument("--engines", default="SBDJ")
+    parser.add_argument(
+        "--rust-binary",
+        type=Path,
+        help="Release aerobrowse executable for R (turbo-session)",
+    )
     parser.add_argument("--native-before", type=Path)
     parser.add_argument("--native-after", type=Path)
     parser.add_argument("--native-chromium", type=Path)
@@ -354,9 +372,19 @@ def main():
     if (
         not args.engines
         or len(set(args.engines)) != len(args.engines)
-        or set(args.engines) - set("SBDJNAPT")
+        or set(args.engines) - set("SBDJNAPTR")
     ):
-        parser.error("Engines must be unique letters from S, B, D, J, N, A, P and T")
+        parser.error("Engines must be unique letters from S, B, D, J, N, A, P, T and R")
+    rust_binary = None
+    if "R" in args.engines:
+        if not args.rust_binary:
+            parser.error("Engine R requires --rust-binary")
+        rust_binary = args.rust_binary.resolve()
+        if not rust_binary.is_file() or not os.access(rust_binary, os.X_OK):
+            parser.error("--rust-binary must be an executable file")
+        with rust_binary.open("rb") as executable:
+            if executable.read(4) != b"\x7fELF":
+                parser.error("Engine R requires a compiled Linux ELF executable")
     if "N" in args.engines and not args.native_before:
         parser.error("Engine N requires --native-before")
     if "A" in args.engines and not args.native_after:
@@ -367,7 +395,7 @@ def main():
     native_before = args.native_before.resolve() if args.native_before else None
     native_after = args.native_after.resolve() if args.native_after else None
     native_chromium = args.native_chromium.resolve() if args.native_chromium else None
-    paths = inputs(binary, native_before, native_after)
+    paths = inputs(binary, native_before, native_after, rust_binary)
     sys.path.insert(0, str(TRUTH.parent))
     from test_frameworks import server
 
@@ -389,10 +417,16 @@ def main():
                 "S": "registered AeroBrowse Turbo",
                 "P": "Python Turbo fallback, enforced",
                 "T": "opt-in native PyO3 Turbo",
+                "R": "standalone Rust CLI (turbo-session)",
             }.get(engine, engine)
             for engine in args.engines
         },
     }
+    if rust_binary is not None:
+        meta["binary_bytes"] = {
+            str(p): p.stat().st_size
+            for p in (rust_binary, binary, binary.with_name("obscura-worker"))
+        }
     (args.output / "source.json").write_text(json.dumps(meta, indent=2))
     held = json.loads(HELD_OUT.read_bytes())
     pages = {"/" + c["id"]: c["html"] for c in held}
@@ -419,6 +453,7 @@ def main():
                         native_before=native_before,
                         native_after=native_after,
                         native_chromium=native_chromium,
+                        rust_binary=rust_binary,
                     )
                     write_result(stream, row)
                     print(
@@ -435,7 +470,7 @@ def main():
                     if row["survivors"] or row["wrapper_cgroup_left"]:
                         raise RuntimeError("Unresolved cleanup, see raw row")
     if (
-        paths != inputs(binary, native_before, native_after)
+        paths != inputs(binary, native_before, native_after, rust_binary)
         or source_metadata() != meta["source"]
     ):
         raise RuntimeError("Changed inputs")

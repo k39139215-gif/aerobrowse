@@ -64,6 +64,56 @@ def test_ambiguous_href_not_inferred_from_truth():
     assert evaluate(CASE, BASE, "D", raw)["correct_actions"] is None
 
 
+def test_rust_cli_scores_the_raw_envelope_without_changing_it():
+    from copy import deepcopy
+
+    case = {
+        **CASE,
+        "actions": [*CASE["actions"], {"label": "Name", "href": "", "required": True}],
+    }
+    pruned = {
+        "title": "unlisted",
+        "markdown": "Stock list",
+        "actions": [
+            {"label": "Item", "href": BASE + "/item"},
+            {"label": "Name", "href": None, "required": True},
+        ],
+        "tables": [{"rows": [[{"text": "Cost", "colspan": "2"}], [{"text": "2"}]]}],
+    }
+    raw = {"success": True, "result": {"status_code": 200, "pruned": pruned}}
+    original = deepcopy(raw)
+    metrics = evaluate(case, BASE, "R", raw)
+    assert raw == original
+    assert metrics["found_strings"] == 1 and metrics["leaked_strings"] == ["unlisted"]
+    assert metrics["correct_actions"] == 2 and metrics["action_states"][0]["matched"]
+    assert metrics["table_cell_fidelity"] == 1
+    for failure in (
+        {"success": False, "error": {"code": "NETWORK_ERROR"}},
+        {"success": True, "result": {"status_code": 404, "pruned": pruned}},
+        {"success": True, "result": {"status_code": 200}},
+        {"success": True, "result": {"pruned": pruned}},
+    ):
+        assert evaluate(case, BASE, "R", failure) is None
+
+
+def test_rust_cli_requires_an_explicit_compiled_binary(tmp_path, monkeypatch, capsys):
+    from benchmarks.head_to_head import runner
+
+    argv = ["runner", "obscura", str(tmp_path / "output"), "--engines", "RD"]
+    monkeypatch.setattr(sys, "argv", argv)
+    with pytest.raises(SystemExit, match="2"):
+        runner.main()
+    assert "requires --rust-binary" in capsys.readouterr().err
+    shim = tmp_path / "shim"
+    shim.write_text("#!/usr/bin/env python3\n")
+    shim.chmod(0o755)
+    monkeypatch.setattr(sys, "argv", [*argv, "--rust-binary", str(shim)])
+    with pytest.raises(SystemExit, match="2"):
+        runner.main()
+    assert "compiled Linux ELF" in capsys.readouterr().err
+    assert not (tmp_path / "output").exists()
+
+
 def test_spread_and_incomplete_warm_samples():
     assert compare([4, 5, 6], [1, 2, 3]) == "loss"
     assert compare([8, 11, 14], [5, 6, 7]) == "noise"

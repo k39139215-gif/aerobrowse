@@ -74,6 +74,24 @@ def tables(markdown):
 
 def evaluate(case, base, engine, raw):
     oracle = {"table_cells": [], **case}
+    if engine == "R":
+        # Unwrap turbo-session after timing. Preserve the unmodified wire reply
+        # in the receipt, including the CLI's nullable href and flat form flags.
+        result = raw.get("result") or {}
+        if not raw.get("success") or not 200 <= result.get("status_code", 0) < 400:
+            return None
+        pruned = result.get("pruned")
+        if not isinstance(pruned, dict) or not isinstance(pruned.get("markdown"), str):
+            return None
+        controls = [
+            {
+                **action,
+                "href": action.get("href") or "",
+                "attributes": {"required": action.get("required")},
+            }
+            for action in pruned.get("actions", [])
+        ]
+        return score(oracle, {**pruned, "actions": controls, "success": True}, base)
     if engine in ("S", "P", "T", "B", "N", "A"):
         return score(oracle, raw, base) if raw.get("success") else None
     if not raw or any(v.get("isError") or "error" in v for v in raw.values()):

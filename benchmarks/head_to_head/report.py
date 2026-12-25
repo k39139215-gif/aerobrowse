@@ -47,14 +47,14 @@ def resources(row):
     )
 
 
-def replay(path, fixtures):
+def replay(path, fixtures, engines=ENGINES):
     rows = {}
     sequence: list[tuple[int, str, str]] = []
     for r in range(3):
         for j, case in enumerate(fixtures):
-            offset = (r + j) % 4
+            offset = (r + j) % len(engines)
             sequence.extend(
-                (r + 1, case["id"], e) for e in ENGINES[offset:] + ENGINES[:offset]
+                (r + 1, case["id"], e) for e in engines[offset:] + engines[:offset]
             )
     with gzip.open(path, "rt") if path.suffix == ".gz" else path.open() as stream:
         for line, expected in zip(stream, sequence, strict=True):
@@ -120,20 +120,30 @@ def scores_for(row):
     )
 
 
-def report(rows, fixtures):
+def report(rows, fixtures, engines=ENGINES):
     lines = [
         "# All four configurations by fixture",
         "",
         "S = AeroBrowse static, B = AeroBrowse browser, D = Obscura default, J = Obscura networkidle0. The held-out fixtures are article-ad, light-ui and long-report. A dash indicates no expectation or no usable observation. See [the protocol](CRITERIA.md) for exact definitions.",
     ]
+    if "R" in engines:
+        lines = [
+            "# Standalone Rust CLI and Obscura default by fixture",
+            "",
+            (
+                "R = AeroBrowse turbo-session, D = Obscura 0.2.9 default. "
+                "The held-out fixtures are article-ad, light-ui and long-report. "
+                "A dash indicates no expectation or no usable observation."
+            ),
+        ]
     groups = {
-        c["id"]: {e: [rows[r, c["id"], e] for r in (1, 2, 3)] for e in ENGINES}
+        c["id"]: {e: [rows[r, c["id"], e] for r in (1, 2, 3)] for e in engines}
         for c in fixtures
     }
     scores = {
         (name, e): [s for r in group[e] for s in scores_for(r)]
         for name, group in groups.items()
-        for e in ENGINES
+        for e in engines
     }
     for i, field in enumerate(
         ("must_appear", "must_not_appear", "actions", "table_cells")
@@ -146,7 +156,7 @@ def report(rows, fixtures):
                 "Each entry gives matches/expected × number of responses across 63 attempts. The round detail below separates the cold result from the 20 warm calls and includes actual action counts.",
             ]
         )
-        table(lines, ["Fixture", *ENGINES])
+        table(lines, ["Fixture", *engines])
         for c in fixtures:
             n = len(c.get(field, []))
             if n:
@@ -155,7 +165,7 @@ def report(rows, fixtures):
                     c["id"],
                     *(
                         frequencies([s[i] for s in scores[c["id"], e]], n)
-                        for e in ENGINES
+                        for e in engines
                     ),
                 )
     for i, label in enumerate(RESOURCES):
@@ -167,12 +177,12 @@ def report(rows, fixtures):
                 "Median in bold, then rounds 1 / 2 / 3. Warm entries are medians of 20. Process count is the largest observed, including the parent.",
             ]
         )
-        table(lines, ["Fixture", *ENGINES])
+        table(lines, ["Fixture", *engines])
         for name, g in groups.items():
             add(
                 lines,
                 name,
-                *(distribution([resources(r)[i] for r in g[e]]) for e in ENGINES),
+                *(distribution([resources(r)[i] for r in g[e]]) for e in engines),
             )
     lines.extend(
         [
@@ -182,8 +192,8 @@ def report(rows, fixtures):
             "Quality cells give AeroBrowse win/loss/tie/unavailable counts, pairing requests by round and index. Resource cells classify three-round medians using the registered range rule. For gaps within noise the arrow shows the raw direction for AeroBrowse (↓ lower cost, ↑ higher cost). A tie indicates equal medians. Exact values are in the raw stream.",
         ]
     )
-    for a in "SB":
-        for b in "DJ":
+    for a in (e for e in engines if e in "SBR"):
+        for b in (e for e in engines if e in "DJ"):
             lines.extend(["", f"### {a} vs {b}"])
             table(lines, ["Fixture", *QUALITY, *RESOURCES])
             for name, g in groups.items():
@@ -228,7 +238,7 @@ def report(rows, fixtures):
             ],
         )
         for name, g in groups.items():
-            for e in ENGINES:
+            for e in engines:
                 row = g[e][r - 1]
                 first, *rest = scores_for(row)
                 warm = ", ".join(f"{vector(k)} ×{n}" for k, n in Counter(rest).items())
@@ -251,11 +261,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("data", type=Path)
     parser.add_argument("matrix", type=Path)
+    parser.add_argument("--engines", choices=(ENGINES, "RD", "DR"), default=ENGINES)
     args = parser.parse_args()
     fixtures = cases() + json.loads(HELD_OUT.read_bytes())
-    rows = replay(args.data, fixtures)
+    rows = replay(args.data, fixtures, args.engines)
     with args.matrix.open("x", encoding="utf-8", newline="\n") as stream:
-        stream.write(report(rows, fixtures))
+        stream.write(report(rows, fixtures, args.engines))
 
 
 if __name__ == "__main__":

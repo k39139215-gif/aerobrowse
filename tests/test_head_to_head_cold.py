@@ -16,13 +16,19 @@ from benchmarks.head_to_head import runner
     sys.platform != "linux" or getattr(os, "geteuid", lambda: -1)() != 1000,
     reason="Linux workload account for real benchmark subprocesses",
 )
-@pytest.mark.parametrize("engine", ["S", "P", "T"])
+@pytest.mark.parametrize("engine", ["S", "P", "T", "R"])
 @pytest.mark.parametrize("cold_only, expected", [(True, 1), (False, 21)])
 def test_real_worker_request_count_and_cleanup(
     monkeypatch, cold_only, expected, engine
 ):
     if engine == "T":
         pytest.importorskip("aerobrowse._native")
+    rust_binary = None
+    if engine == "R":
+        binary = os.environ.get("AEROBROWSE_RUST_TURBO_BINARY")
+        if not binary:
+            pytest.skip("Set AEROBROWSE_RUST_TURBO_BINARY to a release CLI")
+        rust_binary = Path(binary).resolve(strict=True)
     seen = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -44,6 +50,10 @@ def test_real_worker_request_count_and_cleanup(
         # This unit test runs inside the delegated workload already. Replace only
         # its root-owned outer wrapper, retaining the real barrier and worker.
         assert command[:3] == ["bash", "scripts/run-portable-linux.sh", "--"]
+        if engine == "R":
+            assert command[7:] == [str(rust_binary), "turbo-session"]
+            assert kwargs["env"]["AEROBROWSE_ALLOW_NETWORKS"] == "127.0.0.1/32"
+            assert "AEROBROWSE_EXPERIMENTAL_NATIVE_TURBO" not in kwargs["env"]
         return real_popen(
             [
                 "bash",
@@ -74,6 +84,7 @@ def test_real_worker_request_count_and_cleanup(
             engine,
             Path("/unused"),
             1,
+            rust_binary=rust_binary,
             **options,
         )
     finally:
@@ -89,3 +100,10 @@ def test_real_worker_request_count_and_cleanup(
     assert row["exit"] == 0
     assert row["survivors"] == [] and not row["wrapper_cgroup_left"]
     assert row["memory"]["valid"]
+    if engine == "R":
+        cli = row["rust_cli"]
+        assert cli["exe"] == str(rust_binary)
+        assert cli["argv"] == [str(rust_binary), "turbo-session"]
+        assert row["memory"]["processes"] == 1
+        assert row["memory"]["peak"]["members"][0]["pid"] == cli["pid"]
+        assert all(r["raw"]["result"]["url"] == row["url"] for r in row["requests"])
