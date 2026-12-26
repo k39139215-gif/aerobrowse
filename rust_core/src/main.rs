@@ -1,4 +1,4 @@
-//! Structured CLI output. Native browser commands fail closed, never report a fallback success.
+//! Native browser commands fail closed. Markdown is the plain-text CLI output.
 mod fidelity;
 mod mcp;
 mod native_browser;
@@ -8,6 +8,7 @@ mod native_network;
 use aerobrowse::cli::{run_stdio_session, security, TurboEngine};
 use clap::{Parser, Subcommand};
 use serde_json::json;
+use std::io::{self, Write};
 use std::process::ExitCode;
 
 #[derive(Parser)]
@@ -26,6 +27,13 @@ enum Commands {
         url: String,
         #[arg(short, long)]
         fidelity: bool,
+    },
+    /// Fetch a page and write only its extracted Markdown.
+    Markdown {
+        url: String,
+        /// Report original and extracted cl100k_base token counts on stderr.
+        #[arg(long)]
+        tokens: bool,
     },
     /// Persistent bounded HTTP retrieval over newline-delimited JSON.
     TurboSession,
@@ -73,6 +81,15 @@ async fn main() -> ExitCode {
                     serde_json::to_value(value).map_err(|_| "SERIALIZATION_ERROR".into())
                 })
             }
+        }
+        Commands::Markdown { url, tokens } => {
+            return match markdown(&url, tokens).await {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(code) => {
+                    eprintln!("{code}");
+                    ExitCode::FAILURE
+                }
+            };
         }
         Commands::TurboSession => {
             return if run_stdio_session().await.is_ok() {
@@ -146,4 +163,21 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+async fn markdown(url: &str, tokens: bool) -> Result<(), String> {
+    let engine = TurboEngine::from_env().map_err(|error| error.to_string())?;
+    let page = engine.fetch_markdown(url, tokens).await?;
+    if page.needs_fidelity {
+        return Err("FIDELITY_REQUIRED: use the isolated Python engine".into());
+    }
+    let mut stdout = io::stdout().lock();
+    stdout
+        .write_all(page.markdown.as_bytes())
+        .and_then(|_| stdout.flush())
+        .map_err(|_| "OUTPUT_ERROR")?;
+    if let (Some(original), Some(extracted)) = (page.original_tokens, page.extracted_tokens) {
+        eprintln!("cl100k_base original_tokens={original} extracted_tokens={extracted}");
+    }
+    Ok(())
 }

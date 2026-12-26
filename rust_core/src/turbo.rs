@@ -29,20 +29,20 @@ const MAX_SESSION_FRAME_BYTES: usize = 16 * 1024;
 
 #[derive(Default)]
 struct PinnedClientPool {
-    clients: Mutex<HashMap<(String, Vec<SocketAddr>), reqwest::Client>>,
+    clients: Mutex<HashMap<(url::Origin, Vec<SocketAddr>), reqwest::Client>>,
 }
 
 impl PinnedClientPool {
     fn get_or_create<F>(
         &self,
-        host: &str,
+        origin: url::Origin,
         addresses: &[SocketAddr],
         create: F,
     ) -> Result<reqwest::Client, String>
     where
         F: FnOnce() -> Result<reqwest::Client, String>,
     {
-        let key = (host.to_owned(), addresses.to_vec());
+        let key = (origin, addresses.to_vec());
         let mut clients = self.clients.lock().map_err(|_| "TRANSPORT_ERROR")?;
         if let Some(client) = clients.get(&key) {
             return Ok(client.clone());
@@ -64,6 +64,11 @@ impl PinnedClientPool {
     }
 }
 
+enum FetchMode<'a> {
+    Structured(Option<&'a HashMap<String, String>>),
+    Markdown { tokens: bool },
+}
+
 pub struct TurboEngine {
     clients: PinnedClientPool,
     allowed: Vec<IpNet>,
@@ -83,20 +88,7 @@ where
     R: AsyncBufRead + Unpin,
     W: AsyncWrite + Unpin,
 {
-    let allowed = std::env::var("AEROBROWSE_ALLOW_NETWORKS")
-        .unwrap_or_default()
-        .split(',')
-        .filter(|value| !value.is_empty())
-        .map(|value| {
-            value
-                .parse::<IpNet>()
-                .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "INVALID_RUNTIME_CONFIG"))
-        })
-        .collect::<io::Result<Vec<_>>>()?;
-    let engine = TurboEngine {
-        allowed,
-        ..TurboEngine::default()
-    };
+    let engine = TurboEngine::from_env()?;
     let mut line = Vec::new();
     loop {
         line.clear();
@@ -323,6 +315,23 @@ impl Default for TurboEngine {
 }
 
 impl TurboEngine {
+    pub fn from_env() -> io::Result<Self> {
+        let allowed = std::env::var("AEROBROWSE_ALLOW_NETWORKS")
+            .unwrap_or_default()
+            .split(',')
+            .filter(|value| !value.is_empty())
+            .map(|value| {
+                value.parse::<IpNet>().map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidInput, "INVALID_RUNTIME_CONFIG")
+                })
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        Ok(Self {
+            allowed,
+            ..Self::default()
+        })
+    }
+
     pub(crate) fn for_python(allowed: Vec<IpNet>) -> Self {
         Self {
             clients: PinnedClientPool::default(),
@@ -337,10 +346,25 @@ impl TurboEngine {
         self.fetch_with_headers(input, None).await
     }
 
+    pub async fn fetch_markdown(&self, input: &str, tokens: bool) -> Result<PrunedResult, String> {
+        self.fetch_bounded(input, FetchMode::Markdown { tokens })
+            .await
+            .map(|page| page.pruned)
+    }
+
     pub async fn fetch_with_headers(
         &self,
         input: &str,
         headers: Option<&HashMap<String, String>>,
+    ) -> Result<TurboResponse, String> {
+        self.fetch_bounded(input, FetchMode::Structured(headers))
+            .await
+    }
+
+    async fn fetch_bounded(
+        &self,
+        input: &str,
+        mode: FetchMode<'_>,
     ) -> Result<TurboResponse, String> {
         let profile = stage_timing_requested();
         let total_started = profile.then(Instant::now);
@@ -355,7 +379,7 @@ impl TurboEngine {
                 profile,
                 &mut redirect_hops,
                 &mut response_bytes,
-                headers,
+                mode,
             ),
         )
         .await
@@ -387,14 +411,18 @@ impl TurboEngine {
         profile: bool,
         redirect_hops: &mut usize,
         response_bytes: &mut usize,
-        headers: Option<&HashMap<String, String>>,
+        mode: FetchMode<'_>,
     ) -> Result<TurboResponse, String> {
         let start = Instant::now();
         let validation_started = profile.then(Instant::now);
         let parsed = security::parse_url_with_allowlist(input, &self.allowed);
         stages.record_url_validation(validation_started);
         let mut url = parsed?;
-        if matches!(self.tokens, TokenCounter::Full) {
+        let headers = match mode {
+            FetchMode::Structured(headers) => headers,
+            FetchMode::Markdown { .. } => None,
+        };
+        if matches!(mode, FetchMode::Structured(_)) && matches!(self.tokens, TokenCounter::Full) {
             let prewarm_started = profile.then(Instant::now);
             crate::tokenizer::prewarm();
             stages.record_tokenizer_prewarm_dispatch(prewarm_started);
@@ -445,13 +473,23 @@ impl TurboEngine {
                 return Err("RESPONSE_TOO_LARGE".into());
             }
             #[cfg(all(feature = "native-js", target_os = "linux"))]
-            let try_js = self.native_js && native_js::eligible_response(&response);
+            let try_js = matches!(mode, FetchMode::Structured(_))
+                && self.native_js
+                && native_js::eligible_response(&response);
             let bytes = read_bounded_body(response, stages, profile).await?;
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
             let html = String::from_utf8_lossy(&bytes);
             let extraction_started = profile.then(Instant::now);
-            let pruned_result =
-                SemanticPruner::prune_with_tokens(&html, url.as_str(), &self.tokens);
+            let pruned_result = match mode {
+                FetchMode::Structured(_) => {
+                    SemanticPruner::prune_with_tokens(&html, url.as_str(), &self.tokens)
+                }
+                FetchMode::Markdown { tokens } => SemanticPruner::prune_markdown(
+                    &html,
+                    url.as_str(),
+                    tokens.then_some(&self.tokens),
+                ),
+            };
             stages.record_extraction(extraction_started);
             let pruned = pruned_result?;
             #[cfg(all(feature = "native-js", target_os = "linux"))]
@@ -485,8 +523,11 @@ impl TurboEngine {
             .ok_or("INVALID_URL")?
             .trim_matches(['[', ']']);
         let client_started = profile.then(Instant::now);
-        let client_result = self.clients.get_or_create(host, addresses, || {
+        let client_result = self.clients.get_or_create(url.origin(), addresses, || {
+            // Automatic redirects are off. Re-select by origin (including scheme)
+            // on every hop, even when the host and pinned port stay the same.
             reqwest::Client::builder()
+                .tls_built_in_root_certs(url.scheme() == "https")
                 .no_proxy()
                 .redirect(Policy::none())
                 .timeout(DEADLINE)
@@ -623,20 +664,26 @@ mod tests {
                 .map_err(|_| "TRANSPORT_ERROR".to_string())
         };
 
+        let origin = |url| url::Url::parse(url).unwrap().origin();
         let _first = pool
-            .get_or_create("example.test", &[address], make)
+            .get_or_create(origin("https://example.test"), &[address], make)
             .unwrap();
         let _same_route = pool
-            .get_or_create("example.test", &[address], make)
+            .get_or_create(origin("https://example.test"), &[address], make)
             .unwrap();
         let changed_route: SocketAddr = "203.0.113.9:443".parse().unwrap();
         let _new_route = pool
-            .get_or_create("example.test", &[changed_route], make)
+            .get_or_create(origin("https://example.test"), &[changed_route], make)
             .unwrap();
-        let _different_host = pool.get_or_create("other.test", &[address], make).unwrap();
+        let _different_host = pool
+            .get_or_create(origin("https://other.test"), &[address], make)
+            .unwrap();
 
-        assert_eq!(builds.load(Ordering::SeqCst), 3);
-        assert_eq!(pool.len(), 3);
+        let _http_same_port = pool
+            .get_or_create(origin("http://example.test:443"), &[address], make)
+            .unwrap();
+        assert_eq!(builds.load(Ordering::SeqCst), 4);
+        assert_eq!(pool.len(), 4);
     }
 
     #[test]
@@ -644,11 +691,15 @@ mod tests {
         let pool = PinnedClientPool::default();
         for index in 0..(MAX_CACHED_CLIENTS + 8) {
             let address: SocketAddr = format!("203.0.113.{}:443", index + 1).parse().unwrap();
-            pool.get_or_create("bounded.test", &[address], || {
-                reqwest::Client::builder()
-                    .build()
-                    .map_err(|_| "TRANSPORT_ERROR".to_string())
-            })
+            pool.get_or_create(
+                url::Url::parse("https://bounded.test").unwrap().origin(),
+                &[address],
+                || {
+                    reqwest::Client::builder()
+                        .build()
+                        .map_err(|_| "TRANSPORT_ERROR".to_string())
+                },
+            )
             .unwrap();
         }
         assert_eq!(pool.len(), MAX_CACHED_CLIENTS);

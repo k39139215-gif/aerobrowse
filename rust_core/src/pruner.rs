@@ -30,7 +30,7 @@ pub struct ActionElement {
     pub readonly: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct PrunedResult {
     pub title: String,
     pub markdown: String,
@@ -114,16 +114,76 @@ impl SemanticPruner {
         )
     }
 
+    fn parse_document(html: &str) -> Result<Html, String> {
+        if html.len() > crate::security::MAX_BYTES {
+            return Err("HTML_TOO_LARGE".into());
+        }
+        Ok(Html::parse_document(html))
+    }
+
+    fn validate_document(html: &str, document: &Html) -> Result<usize, String> {
+        Self::validate_tree(document)?;
+        source_nodes::count(html)
+    }
+
+    pub(crate) fn prune_markdown(
+        html: &str,
+        base_url: &str,
+        tokens: Option<&TokenCounter>,
+    ) -> Result<PrunedResult, String> {
+        let document = Self::parse_document(html)?;
+        Self::validate_document(html, &document)?;
+        let (needs_fidelity, _) = Self::static_signals(&document, true);
+        let markdown = Self::render_markdown(&document, base_url, None);
+        let (original_tokens, extracted_tokens) = if let Some(counter) = tokens {
+            let (original, extracted) = counter.counts(html, &markdown)?;
+            (Some(original), Some(extracted))
+        } else {
+            (None, None)
+        };
+        Ok(PrunedResult {
+            markdown,
+            needs_fidelity,
+            original_tokens,
+            extracted_tokens,
+            ..PrunedResult::default()
+        })
+    }
+
+    fn render_markdown<'a>(
+        document: &'a Html,
+        base_url: &str,
+        candidates: Option<&mut Vec<scraper::ElementRef<'a>>>,
+    ) -> String {
+        let mut raw_markdown = String::new();
+        Self::walk_tree_with_context(
+            document.tree.root(),
+            &mut raw_markdown,
+            candidates,
+            base_url,
+            0,
+        );
+        // Normalize whitespace and multiple newlines
+        let normalized_lines = raw_markdown
+            .lines()
+            .map(str::trim)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let mut markdown = normalized_lines.trim().to_string();
+        while markdown.contains("\n\n\n") {
+            markdown = markdown.replace("\n\n\n", "\n\n");
+        }
+
+        markdown
+    }
+
     fn extract(
         html_str: &str,
         _base_url: &str,
         static_actions: bool,
         token_metrics: Option<&TokenCounter>,
     ) -> Result<PrunedResult, String> {
-        if html_str.len() > crate::security::MAX_BYTES {
-            return Err("HTML_TOO_LARGE".into());
-        }
-        let document = Html::parse_document(html_str);
+        let document = Self::parse_document(html_str)?;
         Self::extract_document(html_str, _base_url, static_actions, token_metrics, document)
     }
 
@@ -136,8 +196,7 @@ impl SemanticPruner {
         document: Html,
     ) -> Result<PrunedResult, String> {
         let original_chars = html_str.chars().count();
-        Self::validate_tree(&document)?;
-        let node_count = source_nodes::count(html_str)?;
+        let node_count = Self::validate_document(html_str, &document)?;
 
         // 1. Extract Title
         let title_selector = Selector::parse("title").map_err(|_| "PARSER_ERROR")?;
@@ -171,15 +230,8 @@ impl SemanticPruner {
                 .take(8)
                 .collect(),
         };
-        let mut raw_markdown = String::new();
         let mut candidates = Vec::new();
-        Self::walk_tree_with_context(
-            document.tree.root(),
-            &mut raw_markdown,
-            &mut candidates,
-            _base_url,
-            0,
-        );
+        let markdown = Self::render_markdown(&document, _base_url, Some(&mut candidates));
         let tables = tables::extract(&candidates);
 
         let mut actions = Vec::new();
@@ -231,17 +283,6 @@ impl SemanticPruner {
                     readonly: val.attr("readonly").is_some(),
                 });
             }
-        }
-
-        // Normalize whitespace and multiple newlines
-        let normalized_lines = raw_markdown
-            .lines()
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join("\n");
-        let mut markdown = normalized_lines.trim().to_string();
-        while markdown.contains("\n\n\n") {
-            markdown = markdown.replace("\n\n\n", "\n\n");
         }
 
         let pruned_chars = markdown.chars().count();
@@ -751,13 +792,13 @@ impl SemanticPruner {
         out: &mut String,
         candidates: &mut Vec<scraper::ElementRef<'a>>,
     ) {
-        Self::walk_tree_with_context(node, out, candidates, "", 0);
+        Self::walk_tree_with_context(node, out, Some(candidates), "", 0);
     }
 
     fn walk_tree_with_context<'a>(
         node: ego_tree::NodeRef<'a, scraper::node::Node>,
         out: &mut String,
-        candidates: &mut Vec<scraper::ElementRef<'a>>,
+        mut candidates: Option<&mut Vec<scraper::ElementRef<'a>>>,
         base: &str,
         depth: usize,
     ) {
@@ -771,7 +812,9 @@ impl SemanticPruner {
                 if !Self::included(element) {
                     return;
                 }
-                candidates.push(element);
+                if let Some(nodes) = &mut candidates {
+                    nodes.push(element);
+                }
                 if tag == "img" {
                     let alt = elem.attr("alt").unwrap_or("");
                     let src = elem
@@ -888,7 +931,7 @@ impl SemanticPruner {
                     Self::walk_tree_with_context(
                         child,
                         &mut inner,
-                        candidates,
+                        candidates.as_deref_mut(),
                         base,
                         depth + usize::from(tag == "li"),
                     );
@@ -930,7 +973,13 @@ impl SemanticPruner {
             }
             _ => {
                 for child in node.children() {
-                    Self::walk_tree_with_context(child, out, candidates, base, depth);
+                    Self::walk_tree_with_context(
+                        child,
+                        out,
+                        candidates.as_deref_mut(),
+                        base,
+                        depth,
+                    );
                 }
             }
         }
