@@ -122,7 +122,7 @@ pub async fn resolve_with_allowlist(
         .ok_or("INVALID_URL")?
         .trim_matches(['[', ']']);
     let port = url.port_or_known_default().ok_or("INVALID_URL")?;
-    let addresses: Vec<_> = match url.host().ok_or("INVALID_URL")? {
+    let addresses = match url.host().ok_or("INVALID_URL")? {
         Host::Ipv4(a) => vec![SocketAddr::new(IpAddr::V4(a), port)],
         Host::Ipv6(a) => vec![SocketAddr::new(IpAddr::V6(a), port)],
         Host::Domain(_) => tokio::net::lookup_host((host, port))
@@ -130,6 +130,13 @@ pub async fn resolve_with_allowlist(
             .map_err(|_| "DNS_ERROR")?
             .collect(),
     };
+    validate_resolution(addresses, allowed)
+}
+
+fn validate_resolution(
+    addresses: Vec<SocketAddr>,
+    allowed: &[ipnet::IpNet],
+) -> Result<Vec<SocketAddr>, String> {
     if addresses.is_empty() {
         return Err("DNS_ERROR".into());
     }
@@ -138,6 +145,9 @@ pub async fn resolve_with_allowlist(
     }
     Ok(addresses)
 }
+
+#[cfg(test)]
+mod corpus;
 
 #[cfg(test)]
 mod tests {

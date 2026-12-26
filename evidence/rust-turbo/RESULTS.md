@@ -61,3 +61,38 @@ the registered 21-page Obscura head-to-head workload, and it does not establish
 a general comparison with Obscura. Full Rust gates and the single-route smoke
 check passed. The Python SDK has not been routed through this persistent Rust
 session, and Rust/Python fixture equivalence was not measured in this change.
+
+## Later local fixture comparisons
+
+These historical WSL Ubuntu runs measured different workloads. Neither supports
+a general claim about browser speed or JavaScript coverage.
+
+### Turbo session and Obscura (December 25, 2026)
+
+The [head-to-head runner](../../benchmarks/head_to_head/runner.py) rotated
+both engines over 21 local fixtures for three rounds (126 cells). Each cell
+started a fresh process for one cold request and reused it for 20 warm requests.
+Cold time included startup and the first result, including Obscura's MCP
+handshake. Warm time is the median of the 63 per-cell medians for each engine.
+
+| Engine | Cold median | Warm median | Median sampled peak process-tree PSS | Required strings found | Exclusions passed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R, Rust `turbo-session` (`e456212`) | 12.96 ms | 1.33 ms | 16.02 MiB | 2,520/5,418 | 6,111/6,111 |
+| D, Obscura 0.2.9 default | 28.76 ms | 12.19 ms | 36.91 MiB | 4,914/5,418 | 3,150/6,111 |
+
+Rust returned fewer required strings. An independent 63-cell Rust repeat
+measured 14.31 ms cold, 1.63 ms warm and 16.13 MiB median peak PSS.
+
+### Markdown invoice and Blood Browser (December 26, 2026)
+
+Both CLIs ran `markdown` seven times each against the same 246-byte local HTTP
+`static_invoice` fixture with warm filesystem caches. Timing ran from process
+launch through output and exit. Linux `wait4` supplied per-process peak RSS.
+
+| CLI | Cold median | Median peak RSS | Reversed-order repeat, cold median |
+| --- | ---: | ---: | ---: |
+| AeroBrowse (`ecf17b9`) | 4.104991 ms | 9,836 KiB (9.6 MiB) | 4.970577 ms |
+| Blood Browser 0.1.1 | 8.471863 ms | 13,320 KiB (13.0 MiB) | 8.582481 ms |
+
+Both CLIs returned all four required strings without prohibited markers in
+every invoice run. These RSS values are separate from the Turbo PSS samples.

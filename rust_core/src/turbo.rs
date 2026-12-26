@@ -447,11 +447,7 @@ impl TurboEngine {
                     .ok_or("INVALID_REDIRECT")?
                     .to_str()
                     .map_err(|_| "INVALID_REDIRECT")?;
-                let next = url.join(location).map_err(|_| "INVALID_REDIRECT")?;
-                let validation_started = profile.then(Instant::now);
-                let parsed = security::parse_url_with_allowlist(next.as_str(), &self.allowed);
-                stages.record_url_validation(validation_started);
-                url = parsed?;
+                url = self.redirect_target(&url, location, stages, profile)?;
                 *redirect_hops += 1;
                 continue;
             }
@@ -508,6 +504,20 @@ impl TurboEngine {
             });
         }
         Err("TOO_MANY_REDIRECTS".into())
+    }
+
+    fn redirect_target(
+        &self,
+        base: &url::Url,
+        location: &str,
+        stages: &mut FetchStageDurations,
+        profile: bool,
+    ) -> Result<url::Url, String> {
+        let next = base.join(location).map_err(|_| "INVALID_REDIRECT")?;
+        let validation_started = profile.then(Instant::now);
+        let parsed = security::parse_url_with_allowlist(next.as_str(), &self.allowed);
+        stages.record_url_validation(validation_started);
+        parsed
     }
 
     async fn request_with_pinned_addresses(
@@ -586,6 +596,80 @@ async fn read_bounded_body(
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn redirect_revalidates_scheme_host_port_and_userinfo() {
+        let engine = TurboEngine::default();
+        let base = security::parse_url("http://example.test/start").unwrap();
+        let target = |location| {
+            engine.redirect_target(&base, location, &mut FetchStageDurations::default(), false)
+        };
+        for (location, expected) in [
+            ("https://example.test/", "https://example.test/"),
+            ("//cdn.example.test/files", "http://cdn.example.test/files"),
+            ("http://example.test:8080/", "http://example.test:8080/"),
+        ] {
+            assert_eq!(target(location).unwrap().as_str(), expected, "{location}");
+        }
+        for (location, code) in [
+            ("ftp://example.test/file", "INVALID_URL"),
+            ("//service.internal/", "BLOCKED_DESTINATION"),
+            ("https://[::1]:8443/", "BLOCKED_DESTINATION"),
+            ("http://example.test:65536/", "INVALID_REDIRECT"),
+            ("https://user@example.test/", "INVALID_URL"),
+            ("//user:password@example.test/", "INVALID_URL"),
+        ] {
+            assert_eq!(target(location).unwrap_err(), code, "{location}");
+        }
+    }
+
+    #[test]
+    fn redirect_reapplies_the_configured_network_allowlist_on_each_hop() {
+        let engine = TurboEngine {
+            allowed: vec!["127.0.0.1/32".parse().unwrap()],
+            ..TurboEngine::default()
+        };
+        let mut stages = FetchStageDurations::default();
+        let start = security::parse_url("https://example.test/").unwrap();
+        let allowed = "https://127.0.0.1:8443/page";
+        let next = engine
+            .redirect_target(&start, allowed, &mut stages, false)
+            .unwrap();
+        assert_eq!(next.as_str(), allowed);
+        assert_eq!(
+            engine
+                .redirect_target(&next, "//127.0.0.2:8443/", &mut stages, false)
+                .unwrap_err(),
+            "BLOCKED_DESTINATION"
+        );
+    }
+
+    #[test]
+    fn redirect_normalizes_each_hop_and_keeps_encoded_path_and_query() {
+        let engine = TurboEngine::default();
+        let mut current = security::parse_url("https://example.test/docs/start").unwrap();
+        for (location, expected) in [
+            ("../a%20b?q=%2B#part", "https://example.test/a%20b?q=%2B"),
+            (
+                "HTTPS://BÜCHER.example:443/./a/",
+                "https://xn--bcher-kva.example/a/",
+            ),
+            (
+                "%E2%82%AC#price",
+                "https://xn--bcher-kva.example/a/%E2%82%AC",
+            ),
+        ] {
+            current = engine
+                .redirect_target(
+                    &current,
+                    location,
+                    &mut FetchStageDurations::default(),
+                    false,
+                )
+                .unwrap();
+            assert_eq!(current.as_str(), expected, "{location}");
+        }
+    }
 
     #[tokio::test]
     async fn timing_hook_measures_an_owned_delayed_response_and_redacts_it() {
