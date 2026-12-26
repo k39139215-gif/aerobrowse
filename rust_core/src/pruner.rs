@@ -3,6 +3,8 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+#[cfg(all(feature = "native-js", target_os = "linux"))]
+pub(crate) mod mount;
 mod source_nodes;
 mod tables;
 
@@ -121,8 +123,19 @@ impl SemanticPruner {
         if html_str.len() > crate::security::MAX_BYTES {
             return Err("HTML_TOO_LARGE".into());
         }
-        let original_chars = html_str.chars().count();
         let document = Html::parse_document(html_str);
+        Self::extract_document(html_str, _base_url, static_actions, token_metrics, document)
+    }
+
+    // The original response remains the denominator for token and character metrics.
+    fn extract_document(
+        html_str: &str,
+        _base_url: &str,
+        static_actions: bool,
+        token_metrics: Option<&TokenCounter>,
+        document: Html,
+    ) -> Result<PrunedResult, String> {
+        let original_chars = html_str.chars().count();
         Self::validate_tree(&document)?;
         let node_count = source_nodes::count(html_str)?;
 
@@ -297,9 +310,7 @@ impl SemanticPruner {
                     .is_some_and(|v| v.eq_ignore_ascii_case("hidden")))
     }
 
-    // Only recognize a leading, literal DOM assignment. Searching the script body
-    // would also match examples in strings, comments and deferred callbacks.
-    fn inline_write_target(script: scraper::ElementRef<'_>) -> Option<&str> {
+    fn inline_javascript(script: scraper::ElementRef<'_>) -> Option<&str> {
         let element = script.value();
         if element.attr("src").is_some() || element.attr("nomodule").is_some() {
             return None;
@@ -315,11 +326,19 @@ impl SemanticPruner {
         if !executable {
             return None;
         }
+        script.text().next().map(str::trim_start)
+    }
 
+    // Only recognize a leading, literal DOM assignment. Searching the script body
+    // would also match examples in strings, comments and deferred callbacks.
+    fn inline_write_target(script: scraper::ElementRef<'_>) -> Option<&str> {
+        Self::literal_write_target(Self::inline_javascript(script)?)
+    }
+
+    fn literal_write_target(source: &str) -> Option<&str> {
         fn member(s: &str) -> Option<&str> {
             Some(s.trim_start().strip_prefix('.')?.trim_start())
         }
-        let source = script.text().next()?.trim_start();
         let code = member(source.strip_prefix("document")?)?;
         let (args, prefix) = if let Some(args) = code.strip_prefix("querySelector") {
             (args, "#")

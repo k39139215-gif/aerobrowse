@@ -12,6 +12,9 @@ use std::sync::Mutex;
 use std::time::Instant;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncWrite, AsyncWriteExt};
 
+#[cfg(all(feature = "native-js", target_os = "linux"))]
+pub(crate) mod native_js;
+
 #[derive(Serialize)]
 pub struct TurboResponse {
     pub pruned: PrunedResult,
@@ -65,6 +68,8 @@ pub struct TurboEngine {
     clients: PinnedClientPool,
     allowed: Vec<IpNet>,
     tokens: TokenCounter,
+    #[cfg(all(feature = "native-js", target_os = "linux"))]
+    native_js: bool,
 }
 
 pub async fn run_stdio_session() -> io::Result<()> {
@@ -300,6 +305,9 @@ impl Default for TurboEngine {
             clients: PinnedClientPool::default(),
             allowed: Vec::new(),
             tokens: TokenCounter::indexed(),
+            #[cfg(all(feature = "native-js", target_os = "linux"))]
+            native_js: std::env::var_os("AEROBROWSE_EXPERIMENTAL_NATIVE_JS").as_deref()
+                == Some(std::ffi::OsStr::new("1")),
         }
     }
 }
@@ -310,6 +318,8 @@ impl TurboEngine {
             clients: PinnedClientPool::default(),
             allowed,
             tokens: TokenCounter::Full,
+            #[cfg(all(feature = "native-js", target_os = "linux"))]
+            native_js: false,
         }
     }
 
@@ -424,6 +434,8 @@ impl TurboEngine {
             {
                 return Err("RESPONSE_TOO_LARGE".into());
             }
+            #[cfg(all(feature = "native-js", target_os = "linux"))]
+            let try_js = self.native_js && native_js::eligible_response(&response);
             let bytes = read_bounded_body(response, stages, profile).await?;
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
             let html = String::from_utf8_lossy(&bytes);
@@ -432,6 +444,12 @@ impl TurboEngine {
                 SemanticPruner::prune_with_tokens(&html, url.as_str(), &self.tokens);
             stages.record_extraction(extraction_started);
             let pruned = pruned_result?;
+            #[cfg(all(feature = "native-js", target_os = "linux"))]
+            let pruned = if try_js && matches!(html, std::borrow::Cow::Borrowed(_)) {
+                native_js::render(self, &url, &addresses, &html, pruned).await
+            } else {
+                pruned
+            };
             let needs_fidelity = pruned.needs_fidelity;
             return Ok(TurboResponse {
                 pruned,

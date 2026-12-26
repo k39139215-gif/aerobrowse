@@ -29,6 +29,9 @@ enum Commands {
     },
     /// Persistent bounded HTTP retrieval over newline-delimited JSON.
     TurboSession,
+    #[cfg(all(feature = "native-js", target_os = "linux"))]
+    #[command(hide = true)]
+    JsWorker,
     Click {
         url: String,
         action_id: usize,
@@ -52,6 +55,8 @@ enum Commands {
 #[tokio::main]
 async fn main() -> ExitCode {
     let result = match Cli::parse().command {
+        #[cfg(all(feature = "native-js", target_os = "linux"))]
+        Commands::JsWorker => return aerobrowse::cli::run_worker(),
         Commands::Fetch { url, fidelity } => {
             if fidelity {
                 match fidelity::FidelitySession::launch().await {

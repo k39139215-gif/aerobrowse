@@ -8,6 +8,8 @@ mod turbo;
 pub mod cli {
     pub use crate::pruner::SemanticPruner;
     pub use crate::tokenizer::prewarm;
+    #[cfg(all(feature = "native-js", target_os = "linux"))]
+    pub use crate::turbo::native_js::run_worker;
     pub use crate::turbo::{run_stdio_session, TurboEngine};
 
     pub mod security {
