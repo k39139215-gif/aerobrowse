@@ -7,9 +7,11 @@ mod native_network;
 
 use aerobrowse::cli::{run_stdio_session, security, TurboEngine};
 use clap::{Parser, Subcommand};
+use futures_util::{stream, StreamExt};
 use serde_json::json;
 use std::io::{self, Write};
 use std::process::ExitCode;
+use tokio::runtime::Builder;
 
 #[derive(Parser)]
 #[command(
@@ -28,9 +30,11 @@ enum Commands {
         #[arg(short, long)]
         fidelity: bool,
     },
-    /// Fetch a page and write only its extracted Markdown.
+    /// Fetch up to four pages at once. Write successful pages in input order,
+    /// separated by a horizontal rule. Any failed URL makes the command exit 1.
     Markdown {
-        url: String,
+        #[arg(required = true, value_name = "URL")]
+        urls: Vec<String>,
         /// Report original and extracted cl100k_base token counts on stderr.
         #[arg(long)]
         tokens: bool,
@@ -60,9 +64,25 @@ enum Commands {
     Mcp,
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
-    let result = match Cli::parse().command {
+fn main() -> ExitCode {
+    let command = Cli::parse().command;
+    // A short-lived Markdown command can multiplex its HTTP requests on the
+    // calling thread. Keep the existing multi-thread runtime for every session.
+    let mut builder = match command {
+        Commands::Markdown { .. } => Builder::new_current_thread(),
+        _ => Builder::new_multi_thread(),
+    };
+    match builder.enable_all().build() {
+        Ok(runtime) => runtime.block_on(run(command)),
+        Err(_) => {
+            eprintln!("RUNTIME_ERROR");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run(command: Commands) -> ExitCode {
+    let result = match command {
         #[cfg(all(feature = "native-js", target_os = "linux"))]
         Commands::JsWorker => return aerobrowse::cli::run_worker(),
         Commands::Fetch { url, fidelity } => {
@@ -82,9 +102,9 @@ async fn main() -> ExitCode {
                 })
             }
         }
-        Commands::Markdown { url, tokens } => {
-            return match markdown(&url, tokens).await {
-                Ok(()) => ExitCode::SUCCESS,
+        Commands::Markdown { urls, tokens } => {
+            return match markdown(&urls, tokens).await {
+                Ok(status) => status,
                 Err(code) => {
                     eprintln!("{code}");
                     ExitCode::FAILURE
@@ -165,19 +185,47 @@ async fn main() -> ExitCode {
     }
 }
 
-async fn markdown(url: &str, tokens: bool) -> Result<(), String> {
+const MARKDOWN_CONCURRENCY: usize = 4;
+
+async fn markdown(urls: &[String], tokens: bool) -> Result<ExitCode, String> {
     let engine = TurboEngine::from_env().map_err(|error| error.to_string())?;
-    let page = engine.fetch_markdown(url, tokens).await?;
-    if page.needs_fidelity {
-        return Err("FIDELITY_REQUIRED: use the isolated Python engine".into());
+    // Ordered buffering bounds both in-flight requests and completed pages
+    // waiting for a slow earlier URL. Each fetch validates every redirect.
+    let mut pages = stream::iter(urls)
+        .map(|url| engine.fetch_markdown(url, tokens))
+        .buffered(MARKDOWN_CONCURRENCY)
+        .enumerate();
+    let mut status = ExitCode::SUCCESS;
+    let mut separator = "";
+    while let Some((index, result)) = pages.next().await {
+        let prefix = if urls.len() > 1 {
+            format!("[{}] ", index + 1)
+        } else {
+            String::new()
+        };
+        let page = match result {
+            Ok(page) if !page.needs_fidelity => page,
+            other => {
+                let code = other
+                    .err()
+                    .unwrap_or_else(|| "FIDELITY_REQUIRED: use the isolated Python engine".into());
+                eprintln!("{prefix}{code}");
+                status = ExitCode::FAILURE;
+                continue;
+            }
+        };
+        let mut stdout = io::stdout().lock();
+        stdout
+            .write_all(separator.as_bytes())
+            .and_then(|_| stdout.write_all(page.markdown.as_bytes()))
+            .and_then(|_| stdout.flush())
+            .map_err(|_| "OUTPUT_ERROR")?;
+        separator = "\n\n---\n\n";
+        if let (Some(original), Some(extracted)) = (page.original_tokens, page.extracted_tokens) {
+            eprintln!(
+                "{prefix}cl100k_base original_tokens={original} extracted_tokens={extracted}"
+            );
+        }
     }
-    let mut stdout = io::stdout().lock();
-    stdout
-        .write_all(page.markdown.as_bytes())
-        .and_then(|_| stdout.flush())
-        .map_err(|_| "OUTPUT_ERROR")?;
-    if let (Some(original), Some(extracted)) = (page.original_tokens, page.extracted_tokens) {
-        eprintln!("cl100k_base original_tokens={original} extracted_tokens={extracted}");
-    }
-    Ok(())
+    Ok(status)
 }

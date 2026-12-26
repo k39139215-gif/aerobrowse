@@ -3,6 +3,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+mod markdown;
 #[cfg(all(feature = "native-js", target_os = "linux"))]
 pub(crate) mod mount;
 mod source_nodes;
@@ -131,9 +132,8 @@ impl SemanticPruner {
         base_url: &str,
         tokens: Option<&TokenCounter>,
     ) -> Result<PrunedResult, String> {
-        let document = Self::parse_document(html)?;
-        Self::validate_document(html, &document)?;
-        let (needs_fidelity, _) = Self::static_signals(&document, true);
+        let document = markdown::parse(html)?;
+        let needs_fidelity = markdown::needs_fidelity(&document);
         let markdown = Self::render_markdown(&document, base_url, None);
         let (original_tokens, extracted_tokens) = if let Some(counter) = tokens {
             let (original, extracted) = counter.counts(html, &markdown)?;
@@ -814,6 +814,9 @@ impl SemanticPruner {
                 }
                 if let Some(nodes) = &mut candidates {
                     nodes.push(element);
+                } else if tag == "table" {
+                    markdown::write_table(element, out, base, depth);
+                    return;
                 }
                 if tag == "img" {
                     let alt = elem.attr("alt").unwrap_or("");
