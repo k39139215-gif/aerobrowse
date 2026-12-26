@@ -66,12 +66,33 @@ For reproducible development, install uv and run `uv sync --locked --extra dev`.
 cargo build --locked --release --manifest-path rust_core/Cargo.toml
 ```
 
+For plain Markdown, pass one or more URLs to the release binary.
+
+```sh
+rust_core/target/release/aerobrowse markdown https://example.org/ https://example.com/
+```
+
+The command fetches up to four URLs concurrently through one bounded client
+pool. It checks each destination and redirect against the Turbo network policy,
+including `AEROBROWSE_ALLOW_NETWORKS`. Successful documents go to stdout in input
+order with a Markdown horizontal rule between them. A page that requires
+JavaScript reports `FIDELITY_REQUIRED`. If any URL fails, the command keeps
+the successful documents and exits with status 1. Batch errors and optional
+`--tokens` counts go to stderr with one-based input indexes.
+
 Turbo works on supported Python platforms. Fidelity requires Linux with Bubblewrap and permission to create user/network/mount
 namespaces. Fidelity through either public SDK or MCP additionally requires delegated cgroup v2 memory/CPU/PID
 controllers configured through `AEROBROWSE_CGROUP_ROOT`. Windows/macOS Fidelity returns
 `NETWORK_ISOLATION_UNAVAILABLE`. Do not bypass this restriction. Chromium is
 launched with no network interfaces and host-brokered, validated HTTP requests.
 The public synchronous SDK, CLI and MCP runtime own supervised process workers.
+The Rust Turbo engine also exposes a persistent newline-delimited JSON session.
+After building, run the executable at rust_core/target/release/aerobrowse with
+the turbo-session command and send one JSON request containing a URL per line.
+It returns one JSON result per line. Repeated requests in that process reuse a
+bounded HTTP client pool after fresh DNS resolution and destination validation
+for each request. The Python SDK continues to construct its Python TurboEngine
+by default.
 Low-level engine classes remain trusted internal embedding APIs. See [SECURITY.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/SECURITY.md).
 The CI browser job provisions namespace permissions on its disposable Ubuntu
 runner; production hosts must provision their own restricted execution environment.

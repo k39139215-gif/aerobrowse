@@ -50,6 +50,20 @@ For reproducible development, install uv and run `uv sync --locked --extra dev`.
 cargo build --locked --release --manifest-path rust_core/Cargo.toml
 ```
 
+For plain Markdown, pass one or more URLs to the release binary.
+
+```sh
+rust_core/target/release/aerobrowse markdown https://example.org/ https://example.com/
+```
+
+The command fetches up to four URLs concurrently through one bounded client
+pool. It checks each destination and redirect against the Turbo network policy,
+including `AEROBROWSE_ALLOW_NETWORKS`. Successful documents go to stdout in input
+order with a Markdown horizontal rule between them. A page that requires
+JavaScript reports `FIDELITY_REQUIRED`. If any URL fails, the command keeps
+the successful documents and exits with status 1. Batch errors and optional
+`--tokens` counts go to stderr with one-based input indexes.
+
 Turbo works on supported Python platforms. Fidelity requires Linux with Bubblewrap and permission to create user/network/mount
 namespaces. Fidelity through either public SDK or MCP additionally requires delegated cgroup v2 memory/CPU/PID
 controllers configured through `AEROBROWSE_CGROUP_ROOT`. Windows/macOS Fidelity returns
