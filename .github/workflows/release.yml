@@ -3,6 +3,7 @@ name: Rust release binaries
 'on':
   push:
     tags: ['v*']
+    branches: ['ci/test-release-builds']
   workflow_dispatch:
 
 permissions:
