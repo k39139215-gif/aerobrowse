@@ -164,7 +164,7 @@ class WebSocketBroker:
                     writer.cancel()
                     await asyncio.gather(writer, return_exceptions=True)
         except asyncio.CancelledError:
-            pass
+            raise
         except (AeroError, OSError, ValueError, WebSocketException, TimeoutError):
             pass
         finally:
