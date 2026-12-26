@@ -370,12 +370,91 @@ impl SemanticPruner {
         script.text().next().map(str::trim_start)
     }
 
-    // Only recognize a leading, literal DOM assignment. Searching the script body
-    // would also match examples in strings, comments and deferred callbacks.
-    fn inline_write_target(script: scraper::ElementRef<'_>) -> Option<&str> {
-        Self::literal_write_target(Self::inline_javascript(script)?)
+    // Keep strings opaque. Stop on comments, regexes and template literals, whose
+    // contents might otherwise look like executable statements.
+    fn record_tokens(mut source: &str) -> impl Iterator<Item = &str> {
+        std::iter::from_fn(move || {
+            source = source.trim_start();
+            let mut chars = source.chars();
+            let first = chars.next()?;
+            let ident = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$');
+            let len = match first {
+                '/' | '`' => return None,
+                '\'' | '"' => {
+                    loop {
+                        match chars.next()? {
+                            '\\' => {
+                                chars.next()?;
+                            }
+                            c if c == first => break,
+                            _ => {}
+                        }
+                    }
+                    source.len() - chars.as_str().len()
+                }
+                c if ident(c) => source.find(|c| !ident(c)).unwrap_or(source.len()),
+                _ => first.len_utf8(),
+            };
+            let (token, rest) = source.split_at(len);
+            source = rest;
+            Some(token)
+        })
+        .fuse()
     }
 
+    // Some sparse listings write records directly into the document without a
+    // mount. Require a leading array and an immediate loop over that same binding.
+    fn writes_inline_records(source: &str) -> bool {
+        if !source.contains("document") || !source.contains("write") {
+            return false;
+        }
+        let mut tokens = Self::record_tokens(source);
+        if !matches!(tokens.next(), Some("var" | "let" | "const")) {
+            return false;
+        }
+        let Some(name) = tokens.next() else {
+            return false;
+        };
+        if !tokens.by_ref().take(3).eq(["=", "[", "{"]) {
+            return false;
+        }
+        let mut brackets = 1;
+        for token in tokens.by_ref() {
+            match token {
+                "[" => brackets += 1,
+                "]" if brackets == 1 => break,
+                "]" => brackets -= 1,
+                _ => {}
+            }
+        }
+        if tokens.find(|&t| t != ";") != Some("for")
+            || tokens.next() != Some("(")
+            || !matches!(tokens.next(), Some("var" | "let" | "const"))
+            || tokens.next().is_none()
+            || !matches!(tokens.next(), Some("in" | "of"))
+            || !tokens.by_ref().take(3).eq([name, ")", "{"])
+        {
+            return false;
+        }
+        let mut depth = 1;
+        let mut statement_start = true;
+        while let Some(token) = tokens.next() {
+            match token {
+                "{" => depth += 1,
+                "}" if depth == 1 => break,
+                "}" => depth -= 1,
+                "document" if depth == 1 && statement_start => {
+                    return tokens.take(3).eq([".", "write", "("]);
+                }
+                _ => {}
+            }
+            statement_start = token == ";";
+        }
+        false
+    }
+
+    // Only recognize a leading, literal DOM assignment. Searching the script body
+    // would also match examples in strings, comments and deferred callbacks.
     fn literal_write_target(source: &str) -> Option<&str> {
         fn member(s: &str) -> Option<&str> {
             Some(s.trim_start().strip_prefix('.')?.trim_start())
@@ -424,6 +503,7 @@ impl SemanticPruner {
     }
 
     fn static_signals(document: &Html, static_page: bool) -> (bool, Vec<String>) {
+        const SHELL_WORD_LIMIT: usize = 30;
         const MOUNT_IDS: [&str; 3] = ["app", "root", "__next"];
         const RESERVED: &[&str] = &[
             "font-face",
@@ -442,6 +522,7 @@ impl SemanticPruner {
         let mount_index = |id: &str| MOUNT_IDS.iter().position(|&key| key == id);
         let mut targets = [None; MOUNT_IDS.len()];
         let mut written = [false; MOUNT_IDS.len()];
+        let mut record_write = false;
         let mut stack = vec![(document.tree.root(), false)];
         while let Some((node, mut noscript)) = stack.pop() {
             if let scraper::node::Node::Element(value) = node.value() {
@@ -452,11 +533,16 @@ impl SemanticPruner {
                 }
                 if name == "script" {
                     if static_page && !noscript {
-                        if let Some(i) = scraper::ElementRef::wrap(node)
-                            .and_then(Self::inline_write_target)
-                            .and_then(mount_index)
+                        if let Some(source) =
+                            scraper::ElementRef::wrap(node).and_then(Self::inline_javascript)
                         {
-                            written[i] = true;
+                            if let Some(i) =
+                                Self::literal_write_target(source).and_then(mount_index)
+                            {
+                                written[i] = true;
+                            } else if words < SHELL_WORD_LIMIT && !record_write {
+                                record_write = Self::writes_inline_records(source);
+                            }
                         }
                     }
                     continue;
@@ -507,7 +593,7 @@ impl SemanticPruner {
             .into_iter()
             .zip(written)
             .any(|(target, assigned)| assigned && target.is_some_and(Self::empty_visible_mount));
-        let shell = (mount && words < 30) || partial_shell;
+        let shell = ((mount || record_write) && words < SHELL_WORD_LIMIT) || partial_shell;
         let reasons = [
             ("javascript_notice", notice),
             ("javascript_shell", shell),

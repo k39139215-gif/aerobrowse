@@ -141,6 +141,33 @@ async fn mixed_batch_keeps_successes_and_reports_only_indexed_errors() {
 }
 
 #[tokio::test]
+async fn inline_records_require_fidelity_instead_of_printing_only_navigation() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        let mut socket = BufReader::new(listener.accept().await.unwrap().0);
+        request(&mut socket).await;
+        reply(
+            &mut socket,
+            r#"<h1>Directory</h1><script>
+            var data = [{"text":"First","tags":["one"]},{"text":"Second","tags":[]}];
+            for (var i in data) {
+                var d = data[i];
+                var tags = d.tags.map(function(t) { return '<a>' + t + '</a>'; });
+                document.write("<div>" + d['text'] + "</div>" + tags);
+            }
+        </script><nav>Next page</nav>"#,
+        )
+        .await;
+    });
+    let out = run(cli().arg(url)).await;
+    server.await.unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty());
+    assert!(out.stderr.starts_with(b"FIDELITY_REQUIRED:"));
+}
+
+#[tokio::test]
 async fn single_url_tokens_do_not_change_markdown_or_add_a_batch_prefix() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}/", listener.local_addr().unwrap());

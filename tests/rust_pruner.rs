@@ -130,12 +130,97 @@ mod routing {
     fn check(label: &str, html: &str, expected: bool) {
         let page = SemanticPruner::extract(html, "", true, None).unwrap();
         assert_eq!(page.needs_fidelity, expected, "{label}");
+        let plain = SemanticPruner::prune_markdown(html, "", None).unwrap();
+        assert_eq!(plain.needs_fidelity, expected, "Markdown: {label}");
         let reasons = page.static_incomplete_reasons.unwrap();
         assert_eq!(
             reasons.iter().filter(|r| *r == "javascript_shell").count(),
             usize::from(expected),
             "{label}: {reasons:?}"
         );
+    }
+
+    #[test]
+    fn inline_record_writes_need_fidelity_on_sparse_static_pages() {
+        let script = r#"<script>
+            var records = [{"tags":["one"],"text":"First"},{"text":"Second"}];
+            for (var i in records) {
+                var row = records[i];
+                document.write("<div class='record'>" + row.text + "</div>");
+            }
+        </script>"#;
+        let html = format!("<h1>Directory</h1>{script}<footer>Next page</footer>");
+        check("inline records without a mount", &html, true);
+        assert!(
+            !SemanticPruner::prune_live(&html, "", false)
+                .unwrap()
+                .needs_fidelity
+        );
+        check(
+            "substantial server content",
+            &format!("{script}{INTRO}"),
+            false,
+        );
+        check(
+            "compact loop",
+            r#"<script>const items=[{name:'A'}];for(let item of items){document.write(item.name)}</script>"#,
+            true,
+        );
+        for (label, body) in [
+            (
+                "non-executable",
+                script.replace("<script>", "<script type='application/json'>"),
+            ),
+            ("template", format!("<template>{script}</template>")),
+            ("hidden", format!("<div hidden>{script}</div>")),
+            (
+                "external",
+                script.replace("<script>", "<script src='/stats.js'>"),
+            ),
+            (
+                "comment",
+                script.replace("document.write", "// document.write"),
+            ),
+            (
+                "block comment",
+                script.replace("document.write", "/* document.write('X') */ console.log"),
+            ),
+            (
+                "example string",
+                script.replace(
+                    "document.write",
+                    "const sample = 'document.write(row.text)'; console.log",
+                ),
+            ),
+            (
+                "different binding",
+                script.replace("in records", "in other"),
+            ),
+            (
+                "deferred loop",
+                script
+                    .replace("for (", "function later() { for (")
+                    .replace("</script>", "}</script>"),
+            ),
+            (
+                "deferred write",
+                script.replace("document.write", "const later = () => document.write"),
+            ),
+            (
+                "unrelated object",
+                script.replace("document.write", "preview.document.write"),
+            ),
+            (
+                "write after loop",
+                script.replace("document.write", "} if (ready) { document.write"),
+            ),
+            (
+                "footer",
+                "<script>document.write(new Date().getFullYear())</script>".into(),
+            ),
+        ] {
+            check(label, &format!("<h1>Directory</h1>{body}"), false);
+        }
     }
 
     #[test]

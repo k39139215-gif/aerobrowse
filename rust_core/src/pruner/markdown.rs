@@ -21,7 +21,7 @@ pub(super) fn needs_fidelity(document: &Html) -> bool {
     // for possible markers before normalizing all the text of a large document.
     let possible = document.tree.values().any(|node| match node {
         Node::Element(elem) => {
-            elem.name() == "app-root"
+            matches!(elem.name(), "app-root" | "script")
                 || elem
                     .attrs()
                     .any(|(name, _)| matches!(name, "id" | "ng-version" | "data-v-app"))
