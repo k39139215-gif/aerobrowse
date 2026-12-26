@@ -537,6 +537,13 @@ impl TurboEngine {
             // Automatic redirects are off. Re-select by origin (including scheme)
             // on every hop, even when the host and pinned port stay the same.
             reqwest::Client::builder()
+                .user_agent(concat!(
+                    "AeroBrowse/",
+                    env!("CARGO_PKG_VERSION"),
+                    " (+",
+                    env!("CARGO_PKG_REPOSITORY"),
+                    ")"
+                ))
                 .tls_built_in_root_certs(url.scheme() == "https")
                 .no_proxy()
                 .redirect(Policy::none())
@@ -669,6 +676,61 @@ mod tests {
                 .unwrap();
             assert_eq!(current.as_str(), expected, "{location}");
         }
+    }
+
+    #[tokio::test]
+    async fn user_agent_is_a_per_request_default_on_a_pooled_client() {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut stream = BufReader::new(stream);
+            let mut agents = Vec::new();
+            for _ in 0..3 {
+                let mut request = String::new();
+                while !request.ends_with("\r\n\r\n") {
+                    assert!(stream.read_line(&mut request).await.unwrap() > 0);
+                }
+                agents.push(
+                    request
+                        .lines()
+                        .filter_map(|line| {
+                            let (name, value) = line.split_once(':')?;
+                            name.eq_ignore_ascii_case("user-agent")
+                                .then(|| value.trim().to_owned())
+                        })
+                        .collect::<Vec<_>>(),
+                );
+                stream
+                    .get_mut()
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK")
+                    .await
+                    .unwrap();
+            }
+            agents
+        });
+        let engine = TurboEngine {
+            allowed: vec!["127.0.0.1/32".parse().unwrap()],
+            ..TurboEngine::default()
+        };
+        let headers = HashMap::from([("uSeR-aGeNt".into(), "ExampleReader/1".into())]);
+        engine.fetch_markdown(&url, false).await.unwrap();
+        engine
+            .fetch_with_headers(&url, Some(&headers))
+            .await
+            .unwrap();
+        engine.fetch(&url).await.unwrap();
+        let default = concat!(
+            "AeroBrowse/",
+            env!("CARGO_PKG_VERSION"),
+            " (+https://github.com/k39139215-gif/aerobrowse)"
+        );
+        assert_eq!(
+            server.await.unwrap(),
+            [[default], ["ExampleReader/1"], [default]]
+        );
     }
 
     #[tokio::test]
