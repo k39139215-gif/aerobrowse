@@ -104,7 +104,7 @@ where
             return Ok(());
         };
         let response = if !frame_is_valid {
-            session_error("REQUEST_TOO_LARGE")
+            Err("REQUEST_TOO_LARGE".into())
         } else {
             match serde_json::from_slice::<serde_json::Value>(&line) {
                 Ok(request) => match request.get("url").and_then(serde_json::Value::as_str) {
@@ -120,32 +120,42 @@ where
                                     })
                                     .collect::<HashMap<_, _>>()
                             });
-                        match engine.fetch_with_headers(url, headers.as_ref()).await {
-                            Ok(value) => match serde_json::to_value(value) {
-                                Ok(result) => {
-                                    serde_json::json!({"success": true, "result": result})
-                                }
-                                Err(_) => session_error("SERIALIZATION_ERROR"),
-                            },
-                            Err(code) => session_error(&code),
-                        }
+                        engine.fetch_with_headers(url, headers.as_ref()).await
                     }
-                    None => session_error("INVALID_REQUEST"),
+                    None => Err("INVALID_REQUEST".into()),
                 },
-                Err(_) => session_error("INVALID_REQUEST"),
+                Err(_) => Err("INVALID_REQUEST".into()),
             }
         };
-        writer.write_all(&serde_json::to_vec(&response)?).await?;
-        writer.write_all(b"\n").await?;
+        writer.write_all(&encode_session_line(response)?).await?;
         writer.flush().await?;
     }
 }
 
-fn session_error(code: &str) -> serde_json::Value {
-    serde_json::json!({
-        "success": false,
-        "error": {"code": code, "message": "Operation failed"}
-    })
+fn encode_session_line(response: Result<TurboResponse, String>) -> serde_json::Result<Vec<u8>> {
+    // Serialize large tables directly, without building and copying a JSON value tree.
+    #[derive(Serialize)]
+    struct Success {
+        success: bool,
+        result: TurboResponse,
+    }
+
+    let error = |code: &str| {
+        serde_json::to_vec(&serde_json::json!({
+            "success": false,
+            "error": {"code": code, "message": "Operation failed"}
+        }))
+    };
+    let mut line = match response {
+        Ok(result) => serde_json::to_vec(&Success {
+            success: true,
+            result,
+        })
+        .or_else(|_| error("SERIALIZATION_ERROR")),
+        Err(code) => error(&code),
+    }?;
+    line.push(b'\n');
+    Ok(line)
 }
 
 async fn read_bounded_line<R>(reader: &mut R, line: &mut Vec<u8>) -> io::Result<Option<bool>>
@@ -642,6 +652,33 @@ mod tests {
             .unwrap();
         }
         assert_eq!(pool.len(), MAX_CACHED_CLIENTS);
+    }
+
+    #[test]
+    fn session_success_preserves_the_full_table_and_json_line_framing() {
+        let url = "https://example.org/orders";
+        let html = r#"<table><tr><th>Order</th><th>Note</th></tr>
+            <tr><td>PO-1000</td><td>"東京" 📦</td></tr></table>"#;
+        let pruned =
+            SemanticPruner::prune_with_tokens(html, url, &TokenCounter::indexed()).unwrap();
+        assert!(pruned.markdown.contains('\n'));
+        let response = TurboResponse {
+            needs_fidelity: pruned.needs_fidelity,
+            pruned,
+            elapsed_ms: 123,
+            url: url.into(),
+            status_code: 200,
+        };
+        let expected = serde_json::json!({"success": true, "result": &response});
+        let line = encode_session_line(Ok(response)).unwrap();
+        assert_eq!(line.last(), Some(&b'\n'));
+        assert!(!line[..line.len() - 1].contains(&b'\n'));
+        let actual: serde_json::Value = serde_json::from_slice(&line).unwrap();
+        assert_eq!(
+            actual["result"]["pruned"]["tables"][0]["rows"][1][1]["text"],
+            "\"東京\" 📦"
+        );
+        assert_eq!(actual, expected);
     }
 
     #[tokio::test]
