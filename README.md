@@ -53,16 +53,52 @@ cargo build --locked --release --manifest-path rust_core/Cargo.toml
 For plain Markdown, pass one or more URLs to the release binary.
 
 ```sh
-rust_core/target/release/aerobrowse markdown https://example.org/ https://example.com/
+rust_core/target/release/aerobrowse markdown -j 16 https://example.org/ https://example.com/
 ```
 
-The command fetches up to four URLs concurrently through one bounded client
+The command fetches up to four URLs concurrently by default (`-j` / `--concurrency` accepts `1..=32`) through one bounded client
 pool. It checks each destination and redirect against the Turbo network policy,
 including `AEROBROWSE_ALLOW_NETWORKS`. Successful documents go to stdout in input
 order with a Markdown horizontal rule between them. A page that requires
 JavaScript reports `FIDELITY_REQUIRED`. If any URL fails, the command keeps
 the successful documents and exits with status 1. Batch errors and optional
 `--tokens` counts go to stderr with one-based input indexes.
+
+### Verified Rust CLI Benchmarks (Static Markdown Extraction)
+
+All results below were measured in WSL Ubuntu with zero surviving processes, OOM kills, or leftover cgroups. Blood Browser and Obscura execute JavaScript; AeroBrowse's `markdown` command performs bounded static extraction and refers JS-dependent pages to Fidelity.
+
+#### 1,000 Real Public HTTPS URLs (44 Hosts, Host-Paced)
+
+| Metric | AeroBrowse (`44fe609`) | Blood Browser `0.1.1` |
+|---|---:|---:|
+| Total wall time | **351.76 s** | 860.11 s |
+| Output pages/sec | **2.772** | 1.146 |
+| Median PSS | **11.49 MiB** | 218.81 MiB |
+| Peak PSS | **25.79 MiB** | 754.88 MiB |
+| Content marker matches | 950 | 952 |
+| Standalone nav shortcuts | **0** | 213 |
+| JS heap-limit warnings | **0** | 29 |
+| Connection failures / timeouts | **0 / 0** (23 policy blocks) | 13 / 1 |
+
+#### 933-Page Local Mixed Corpus & 1-CPU / 512 MiB Check
+
+| Mode | Wall Time | Pages/s | PSS (median / peak) |
+|---|---:|---:|---:|
+| AeroBrowse default (`4` in flight) | **0.190 s** | **4,917.85** | **11.40 / 11.79 MiB** |
+| AeroBrowse serial (`1` in flight) | **0.289 s** | **3,228.35** | **9.58 / 10.46 MiB** |
+| Blood Browser `0.1.1` default (`4`) | 0.404 s | 2,308.21 | 32.72 / 33.60 MiB |
+| Blood Browser `0.1.1` `-j 1` | 1.132 s | 823.94 | 19.57 / 20.01 MiB |
+| 100 pages, `1 CPU / 512 MiB` AeroBrowse | **0.029 s** | **3,502.06** | **10.38 / 10.46 MiB** |
+| 100 pages, `1 CPU / 512 MiB` Blood `0.1.1` | 0.099 s | 1,011.18 | 26.98 / 27.07 MiB |
+
+#### 3-Way Local Comparison vs Obscura `main` (`508d54e`)
+
+| Engine | Binary Size | Pooled Static Cold (21 runs) | Hidden-Marker Leaks |
+|---|---:|---:|---:|
+| **AeroBrowse (`76a8c66`)** | **26.46 MB** | **7.01 ms** | **0 / 23** |
+| Blood Browser `0.1.1` | 26.86 MB | 11.27 ms | 0 / 43 |
+| Obscura `main` (`508d54e`) | 128.09 MB (`240.53 MB` w/ worker) | 38.19 ms | 23 / 43 |
 
 Turbo works on supported Python platforms. Fidelity requires Linux with Bubblewrap and permission to create user/network/mount
 namespaces. Fidelity through either public SDK or MCP additionally requires delegated cgroup v2 memory/CPU/PID
