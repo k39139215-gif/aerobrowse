@@ -9,17 +9,13 @@ pub const DEADLINE: Duration = Duration::from_secs(20);
 pub fn public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(a) => {
-            let [x, y, z, _] = a.octets();
-            !(x == 0
+            let [x, y, _, _] = a.octets();
+            !(non_overridable(ip)
                 || x == 10
                 || x == 127
-                || x >= 224
                 || (x == 100 && (64..=127).contains(&y))
-                || (x == 169 && y == 254)
                 || (x == 172 && (16..=31).contains(&y))
-                || (x == 192 && (y == 168 || y == 0 || (y == 88 && z == 99)))
-                || (x == 198 && (y == 18 || y == 19 || (y == 51 && z == 100)))
-                || (x == 203 && y == 0 && z == 113))
+                || (x == 192 && y == 168))
         }
         IpAddr::V6(a) => {
             // Conservative public unicast only, excluding transition/documentation ranges.
@@ -86,7 +82,8 @@ fn non_overridable(ip: IpAddr) -> bool {
             x == 0
                 || (x == 169 && y == 254)
                 || x >= 224
-                || (x == 192 && (y == 0 || y == 88 && z == 99))
+                // IETF protocol assignments and TEST-NET-1 are separate /24s.
+                || (x == 192 && matches!((y, z), (0, 0 | 2) | (88, 99)))
                 || (x == 198 && (y == 18 || y == 19 || y == 51 && z == 100))
                 || (x == 203 && y == 0 && z == 113)
         }

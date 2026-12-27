@@ -73,6 +73,7 @@ impl Page<'_> {
                 &mut FetchStageDurations::default(),
                 false,
                 None,
+                "identity",
             )
             .await
             .ok()?;
@@ -80,11 +81,8 @@ impl Page<'_> {
         if response.status() != 200
             || !(mime.eq_ignore_ascii_case("application/json")
                 || mime.eq_ignore_ascii_case("text/plain"))
-            || response
-                .headers()
-                .get_all("content-encoding")
-                .iter()
-                .any(|v| !super::identity_encoding(v))
+            || super::ContentEncoding::from_headers(response.headers())
+                != Ok(super::ContentEncoding::Identity)
             || response
                 .content_length()
                 .is_some_and(|n| n > MAX_FETCH as u64)

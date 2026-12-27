@@ -68,6 +68,35 @@ fn ipv4_special_purpose_prefixes() {
 }
 
 #[test]
+fn ipv4_special_use_blocks_do_not_cover_the_whole_192_0_prefix() {
+    assert_prefixes(
+        &[
+            "192.0.1.0/24",
+            "192.0.3.0/24",
+            "192.0.66.0/24",
+            "192.0.78.0/24",
+            "192.0.255.0/24",
+        ],
+        true,
+    );
+    let public = "192.0.66.42:443".parse().unwrap();
+    let answers = vec![public, "[2606:4700::1111]:443".parse().unwrap()];
+    assert_eq!(validate_resolution(answers.clone(), &[]).unwrap(), answers);
+
+    // Neither protocol assignments nor TEST-NET-1 can be opted into.
+    let broad = ["0.0.0.0/0".parse().unwrap()];
+    for blocked in ["192.0.0.9:443", "192.0.2.1:443"] {
+        let mixed = vec![public, blocked.parse().unwrap()];
+        for allowed in [&[][..], &broad[..]] {
+            assert_eq!(
+                validate_resolution(mixed.clone(), allowed).unwrap_err(),
+                "BLOCKED_DESTINATION"
+            );
+        }
+    }
+}
+
+#[test]
 fn ipv6_special_purpose_prefixes() {
     assert_prefixes(
         &[
