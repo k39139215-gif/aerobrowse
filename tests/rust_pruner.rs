@@ -82,6 +82,91 @@ fn structured_tables_preserve_spans_headers_and_nested_ownership() {
 }
 
 #[test]
+fn list_items_keep_citations_and_numbering_without_non_content_text() {
+    let html = r#"<ol start="7"><li>First<span><style>.CSS_SECRET{display:none}</style>
+        <a href="/ref">citation</a><script>JS_SECRET()</script></span>here</li>
+        <li value="10"><noscript>FALLBACK_SECRET</noscript>Second</li>
+        <li><span hidden>HIDDEN_SECRET</span><em>Third</em></li></ol>
+        <ul><li><script>JS_SECRET()</script><style>CSS_SECRET</style></li>
+        <li hidden>HIDDEN_SECRET</li><li>Visible <strong>entry</strong></li></ul>"#;
+    for result in [
+        SemanticPruner::prune_markdown(html, "", None).unwrap(),
+        SemanticPruner::prune_live(html, "", false).unwrap(),
+        SemanticPruner::prune(html, "").unwrap(),
+    ] {
+        assert!(!serde_json::to_string(&result).unwrap().contains("SECRET"));
+        assert_eq!(
+            result
+                .markdown
+                .lines()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>(),
+            [
+                "7. First citation here",
+                "10. Second",
+                "11. Third",
+                "- Visible entry"
+            ]
+        );
+    }
+}
+
+#[test]
+fn list_items_in_pre_keep_literal_code_but_exclude_real_styles_and_scripts() {
+    let html = "<pre>  example:\n  &lt;style&gt;<ul><li>note<style>CSS_SECRET</style>\
+                <script>JS_SECRET</script><noscript>FALLBACK_SECRET</noscript></li></ul></pre>";
+    for result in [
+        SemanticPruner::prune_markdown(html, "", None).unwrap(),
+        SemanticPruner::prune_live(html, "", false).unwrap(),
+    ] {
+        assert!(result.markdown.contains("example:\n<style>note"));
+        assert!(!serde_json::to_string(&result).unwrap().contains("SECRET"));
+    }
+}
+
+#[test]
+fn list_items_filter_non_content_from_structured_text_fields() {
+    let html = r#"<main aria-labelledby="notes"><table><tr><td><div lang="en">
+        <ul id="notes"><li>Notes<span><style>CSS_SECRET</style>on</span>
+        <script>JS_SECRET()</script><noscript>FALLBACK_SECRET</noscript>Rust</li></ul>
+        </div></td></tr></table></main>"#;
+    for result in [
+        SemanticPruner::prune_live(html, "", false).unwrap(),
+        SemanticPruner::prune(html, "").unwrap(),
+    ] {
+        let value = serde_json::to_value(result).unwrap();
+        assert_eq!(value["landmarks"][0]["label"], "Notes on Rust");
+        assert_eq!(value["language_regions"][0]["text"], "Notes on Rust");
+        assert_eq!(value["tables"][0]["rows"][0][0]["text"], "Notes on Rust");
+        assert!(!value.to_string().contains("SECRET"));
+    }
+}
+
+#[test]
+fn list_items_and_links_trim_only_same_page_content_shortcuts() {
+    let html = r##"<a href="#bodyContent">Jump to content</a>
+        <nav><ul><li><a href="#start-of-content">Skip to content</a></li>
+        <li><a href="#examples">Examples</a></li></ul></nav>
+        <a href="#main"><span>Skip to</span> main content</a>
+        <p>Jump to content is a useful shortcut.</p>
+        <a href="/guide">Skip to content</a>
+        <a href="#section">Jump to content settings</a>"##;
+    for result in [
+        SemanticPruner::prune_markdown(html, "https://example.org/", None).unwrap(),
+        SemanticPruner::prune_live(html, "https://example.org/", false).unwrap(),
+    ] {
+        let text = result.markdown;
+        assert!(!text.contains("[Jump to content]"));
+        assert!(!text.contains("Skip to main content"));
+        assert!(!text.contains("- Skip to content"));
+        assert!(text.contains("- Examples"));
+        assert!(text.contains("Jump to content is a useful shortcut."));
+        assert!(text.contains("[Skip to content](https://example.org/guide)"));
+        assert!(text.contains("[Jump to content settings](https://example.org/)"));
+    }
+}
+
+#[test]
 fn structured_tables_exclude_hidden_descendants_and_control_values() {
     let html = r#"<table hidden><tr><td>HIDDEN_TABLE_SECRET</td></tr></table>
       <table><tr><th scope=col>Public</th><td>42<span hidden>HIDDEN_CELL_SECRET</span>
