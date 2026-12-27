@@ -30,11 +30,14 @@ enum Commands {
         #[arg(short, long)]
         fidelity: bool,
     },
-    /// Fetch up to four pages at once. Write successful pages in input order,
-    /// separated by a horizontal rule. Any failed URL makes the command exit 1.
+    /// Fetch pages concurrently (default 4, range 1..=32). Write successful pages
+    /// in input order, separated by a horizontal rule. Any failed URL exits 1.
     Markdown {
         #[arg(required = true, value_name = "URL")]
         urls: Vec<String>,
+        /// Maximum concurrent requests (1..=32).
+        #[arg(short = 'j', long, default_value_t = MARKDOWN_CONCURRENCY, value_parser = clap::value_parser!(u8).range(1..=32))]
+        concurrency: u8,
         /// Report original and extracted cl100k_base token counts on stderr.
         #[arg(long)]
         tokens: bool,
@@ -102,8 +105,12 @@ async fn run(command: Commands) -> ExitCode {
                 })
             }
         }
-        Commands::Markdown { urls, tokens } => {
-            return match markdown(&urls, tokens).await {
+        Commands::Markdown {
+            urls,
+            concurrency,
+            tokens,
+        } => {
+            return match markdown(&urls, usize::from(concurrency), tokens).await {
                 Ok(status) => status,
                 Err(code) => {
                     eprintln!("{code}");
@@ -185,15 +192,15 @@ async fn run(command: Commands) -> ExitCode {
     }
 }
 
-const MARKDOWN_CONCURRENCY: usize = 4;
+const MARKDOWN_CONCURRENCY: u8 = 4;
 
-async fn markdown(urls: &[String], tokens: bool) -> Result<ExitCode, String> {
+async fn markdown(urls: &[String], concurrency: usize, tokens: bool) -> Result<ExitCode, String> {
     let engine = TurboEngine::from_env().map_err(|error| error.to_string())?;
     // Ordered buffering bounds both in-flight requests and completed pages
     // waiting for a slow earlier URL. Each fetch validates every redirect.
     let mut pages = stream::iter(urls)
         .map(|url| engine.fetch_markdown(url, tokens))
-        .buffered(MARKDOWN_CONCURRENCY)
+        .buffered(concurrency)
         .enumerate();
     let mut status = ExitCode::SUCCESS;
     let mut separator = "";
