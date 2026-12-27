@@ -1,0 +1,77 @@
+{
+  "scope": "Traced Python allocations in the direct-engine parent only",
+  "fixture": "forms-ssr",
+  "url": "http://127.0.0.1:44675/forms-ssr",
+  "requests": 21,
+  "pid": 451,
+  "created_at": 1797523290.65,
+  "observed_descendants": [
+    {
+      "pid": 462,
+      "created_at": 1797523308.2
+    },
+    {
+      "pid": 474,
+      "created_at": 1797523309.15
+    },
+    {
+      "pid": 475,
+      "created_at": 1797523309.16
+    },
+    {
+      "pid": 476,
+      "created_at": 1797523309.16
+    },
+    {
+      "pid": 478,
+      "created_at": 1797523309.71
+    },
+    {
+      "pid": 480,
+      "created_at": 1797523309.72
+    },
+    {
+      "pid": 483,
+      "created_at": 1797523309.73
+    },
+    {
+      "pid": 484,
+      "created_at": 1797523309.73
+    },
+    {
+      "pid": 507,
+      "created_at": 1797523309.87
+    },
+    {
+      "pid": 532,
+      "created_at": 1797523310.57
+    },
+    {
+      "pid": 534,
+      "created_at": 1797523310.61
+    },
+    {
+      "pid": 568,
+      "created_at": 1797523311.41
+    },
+    {
+      "pid": 577,
+      "created_at": 1797523311.46
+    },
+    {
+      "pid": 578,
+      "created_at": 1797523311.47
+    }
+  ],
+  "remaining_children": [],
+  "cgroup_root": "/sys/fs/cgroup/aerobrowse-portable-check-445",
+  "runtime": {
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "packages": {
+      "psutil": "7.2.2",
+      "tiktoken": "0.14.0",
+      "playwright": "1.65.2"
+    }
+  }
+}

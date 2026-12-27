@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="1.498" timestamp="2026-12-12T07:05:37.294994+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_soak_monitor" name="test_monitor_retains_bounded_history_and_complete_summary" time="0.001"><failure message="AttributeError: module 'benchmarks.phase2.soak' has no attribute 'SoakHistory'">def test_monitor_retains_bounded_history_and_complete_summary():
+&gt;       history = soak.SoakHistory()
+                  ^^^^^^^^^^^^^^^^
+E       AttributeError: module 'benchmarks.phase2.soak' has no attribute 'SoakHistory'
+
+tests/test_soak_monitor.py:7: AttributeError</failure></testcase><testcase classname="tests.test_soak_monitor" name="test_monotonic_resource_growth_is_a_failure" time="0.001" /><testcase classname="tests.test_soak_monitor" name="test_flat_and_oscillating_counts_are_not_monotonic_growth" time="0.001" /></testsuite></testsuites>

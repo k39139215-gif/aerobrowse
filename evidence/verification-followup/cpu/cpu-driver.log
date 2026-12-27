@@ -1,0 +1,36 @@
+1 before 785.969034
+1 after 646.823804
+2 after 817.973476
+2 before 608.021536
+3 before 690.435794
+3 after 687.825266
+4 after 652.885926
+4 before 628.903663
+5 before 645.410015
+5 after 467.30223
+Traceback (most recent call last):
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 285, in <module>
+    run(*(Path(value).resolve() for value in sys.argv[1:]))
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 241, in run
+    assert result.returncode == 0, result.stderr.decode()[-3000:]
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Traceback (most recent call last):
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 274, in <module>
+    child(
+    ~~~~~^
+        sys.argv[2],
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        sys.argv[5] if len(sys.argv) > 5 else None,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 71, in child
+    profiler.dump_stats(profile)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/cProfile.py", line 49, in dump_stats
+    with open(file, 'wb') as f:
+         ~~~~^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/var/tmp/aero-verification-20261216/cpu/sdk.prof'
+

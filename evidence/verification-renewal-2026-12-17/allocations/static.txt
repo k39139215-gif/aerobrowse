@@ -1,0 +1,4 @@
+1 file reformatted, 1 file left unchanged
+All checks passed!
+2 files already formatted
+Success: no issues found in 1 source file

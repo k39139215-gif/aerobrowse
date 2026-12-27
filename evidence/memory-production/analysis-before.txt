@@ -1,0 +1,43 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____ test_untraced_assessment_requires_every_busy_cycle_and_no_diagnostics _____
+
+    def test_untraced_assessment_requires_every_busy_cycle_and_no_diagnostics():
+        samples = rows()
+        samples.extend(
+            {"kind": "sample", "scheduled_seconds": tick, "lateness_seconds": 0}
+            for tick in range(0, 2101, 10)
+        )
+        summary = {
+            "mode": "workload", "warmup_seconds": 300, "requested_measured_seconds": 1800,
+            "measured_seconds": 1800, "allocation_tracing": False, "iterations": 2,
+            "error": None, "source_unchanged": True,
+        }
+        busy = [
+            {"kind": "busy_tree", "iteration": i, "tree_rss_bytes": 300_000_000,
+             "parent_rss_bytes": 100_000_000, "processes": 10, "elapsed_seconds": 400 * i,
+             "complete_live_samples": 3, "denied_reads_total": 0, "incomplete_reads_total": 1}
+            for i in (1, 2)
+        ]
+>       assert "busy_tree_coverage" in gate.assess_untraced(summary, samples)["violations"]
+                                       ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'benchmarks.phase2.memory_gate' has no attribute 'assess_untraced'
+
+tests/test_memory_gate.py:65: AttributeError
+_____ test_short_control_cannot_close_gate_and_final_resource_drift_fails ______
+
+    def test_short_control_cannot_close_gate_and_final_resource_drift_fails():
+        summary = {
+            "mode": "control", "warmup_seconds": 0, "requested_measured_seconds": 300,
+            "measured_seconds": 300, "allocation_tracing": False, "iterations": 1,
+            "error": None, "source_unchanged": True,
+        }
+>       assert "duration" in gate.assess_untraced(summary, []) ["violations"]
+                             ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'benchmarks.phase2.memory_gate' has no attribute 'assess_untraced'
+
+tests/test_memory_gate.py:80: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_memory_gate.py::test_untraced_assessment_requires_every_busy_cycle_and_no_diagnostics
+FAILED tests/test_memory_gate.py::test_short_control_cannot_close_gate_and_final_resource_drift_fails
+2 failed, 16 deselected in 1.46s

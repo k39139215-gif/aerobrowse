@@ -1,0 +1,15 @@
+FF...................                                                    [100%]
+=================================== FAILURES ===================================
+___________ test_pss_coverage_rejects_partial_or_inconsistent_cycles ___________
+tests/test_memory_gate.py:14: in test_pss_coverage_rejects_partial_or_inconsistent_cycles
+    from benchmarks.phase2.snapshot_observer import assess_pss
+E   ModuleNotFoundError: No module named 'benchmarks.phase2.snapshot_observer'
+_________________________ test_untraced_composed_cycle _________________________
+tests/test_memory_gate.py:35: in test_untraced_composed_cycle
+    summary = asyncio.run(gate.run("workload", manifest, tmp_path, 0, 1, allocations=False, composed=True))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: run() got an unexpected keyword argument 'composed'
+=========================== short test summary info ============================
+FAILED tests/test_memory_gate.py::test_pss_coverage_rejects_partial_or_inconsistent_cycles
+FAILED tests/test_memory_gate.py::test_untraced_composed_cycle - TypeError: r...
+2 failed, 19 passed in 9.21s

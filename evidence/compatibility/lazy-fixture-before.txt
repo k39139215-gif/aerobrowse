@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_lazy_ssr_fixture_defers_late_content_until_hydration ___________
+
+owned = 'http://127.0.0.1:35981'
+
+    def test_lazy_ssr_fixture_defers_late_content_until_hydration(owned):
+        with AeroBrowser(default_mode="turbo", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/lazy-ssr")
+            assert result["success"] and not result["needs_fidelity"]
+            assert "Hydrated catalog" in result["markdown"]
+>           assert "Late balance 84" not in result["markdown"]
+E           AssertionError: assert 'Late balance 84' not in 'Compatibili...ure servers.'
+E             
+E             'Late balance 84' is contained here:
+E               Compatibility fixture
+E               # Hydrated catalog
+E               
+E               Late balance 84
+E               [Late report](http://127.0.0.1:35981/late-report)...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/compatibility/test_matrix.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/compatibility/test_matrix.py::test_lazy_ssr_fixture_defers_late_content_until_hydration
+1 failed, 38 deselected in 3.03s

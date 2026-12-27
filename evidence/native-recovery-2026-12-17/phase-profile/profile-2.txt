@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/release/build/aerobrowse/5948b6487011b169/out/aerobrowse-5948b6487011b169)
+
+running 1 test
+{"encoding_ms":0.413152,"original_tokens":82,"parse_ms":0.126337,"raw_walk_tokens":15,"static_signals_ms":0.08539,"tables_ms":0.032230999999999996,"tokenizer_ms":104.394186,"validation_ms":0.0017829999999999999,"walk_ms":0.008185}
+test pruner::tests::profile_static_extraction_phases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.13s
+

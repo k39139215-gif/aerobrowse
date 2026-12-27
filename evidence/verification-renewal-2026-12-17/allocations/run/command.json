@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "bash",
+    "/var/tmp/aero-renewal-20261217/source/scripts/run-portable-linux.sh",
+    "--",
+    "/home/kartik/aerobrowse-linux/venv/bin/python",
+    "-m",
+    "benchmarks.phase2.allocation_profile",
+    "child",
+    "/var/tmp/aero-renewal-20261217/freeze.json",
+    "/var/tmp/aero-renewal-20261217/allocations",
+    "http://127.0.0.1:44675/forms-ssr"
+  ],
+  "cwd": "/var/tmp/aero-renewal-20261217/source",
+  "started_at": "2026-12-17T16:01:30.726837+00:00"
+}

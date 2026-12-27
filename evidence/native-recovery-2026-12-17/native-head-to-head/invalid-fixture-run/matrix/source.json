@@ -1,0 +1,29 @@
+{
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "6d526d3aceb862794dc99c4bf5110e83ef5bb693218e724d2dc0096e3a3a9784",
+    "source_files": 79
+  },
+  "inputs": {
+    "/home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura": "60854148589163010259b991b2170c56413bb8f8a97420ac429ab6005fe4a2da",
+    "/home/kartik/aerobrowse-linux/obscura-v0.2.9-benchmark/obscura-worker": "295f2aed2c2f1d7930fe541cb4ed1af22b82cf479eadca3fdb2b7de504f46e87",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/ground_truth.json": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/held_out.json": "0e59fc393877604b378b114ea86d740ad96b78dfa43a59cacf250300ed2418c3",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+    "/var/tmp/aerobrowse-head2head-2f94b66/tests/compatibility/nextjs/.next/BUILD_ID": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be",
+    "/var/tmp/aero-native-recovery-20261217/before/aerobrowse": "92f77bc5e777d81f734d05ca6f0784cb67a9555f1401f6a8e899279a070898f9",
+    "/var/tmp/aero-thread-fix-target/release/aerobrowse": "7d000b27855b8f43267bff1e62dc3b291ca34c76b307fb5df6756b4087d85c30"
+  },
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "executable": "/home/kartik/aerobrowse-linux/venv/bin/python",
+  "cpus": 12,
+  "tracing": false,
+  "node": "v24.22.2",
+  "cold_only": true,
+  "requests_per_cell": 1,
+  "engines": "NDJA"
+}

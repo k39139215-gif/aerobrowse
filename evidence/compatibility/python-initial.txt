@@ -1,0 +1,38 @@
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+.......................................................ss............... [ 34%]
+.....sss................................................................ [ 45%]
+........................................................................ [ 57%]
+............................................s....................F...... [ 68%]
+........................................................................ [ 80%]
+........................................................................ [ 91%]
+s...................................................                     [100%]
+=================================== FAILURES ===================================
+_______________ test_native_nested_snapshot_and_action_identity ________________
+
+native = <test_native_fidelity.native.<locals>.Client object at 0x73f87d32d6a0>
+
+    def test_native_nested_snapshot_and_action_identity(native):
+        from benchmarks.compatibility.fixtures import fixture_servers
+    
+        with fixture_servers() as base:
+            snapshot = native.call("navigate", url=base + "/shadow-ssr")
+            assert snapshot["success"], snapshot
+            assert "Shadow balance 73" in snapshot["markdown"]
+            assert "HIDDEN_SECRET" not in str(snapshot)
+            target = next(a for a in snapshot["actions"] if a["label"] == "Shadow update")
+            updated = native.call(
+                "click", action_id=target["id"], generation=snapshot["generation"]
+            )
+            assert updated["success"] and "Shadow updated" in updated["markdown"]
+            target = next(a for a in updated["actions"] if a["label"] == "Shadow updated")
+>           assert native.call(
+                "evaluate",
+                expression="document.querySelector('#shadow-host').shadowRoot.querySelector('button').setAttribute('data-mutation','1');true",
+            )["success"]
+E           assert False
+
+tests/test_native_fidelity.py:148: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_native_fidelity.py::test_native_nested_snapshot_and_action_identity
+1 failed, 620 passed, 7 skipped in 1166.14s (0:19:26)

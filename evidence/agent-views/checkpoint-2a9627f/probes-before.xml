@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="3.480" timestamp="2026-12-13T14:17:39.156414+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_agent_views" name="test_rejected_navigation_keeps_the_current_page_and_cursor" time="1.807"><failure message="AssertionError: assert None == 'http://127.0.0.1:45117/form'&#10; +  where None = &lt;aerobrowse.sdk.AeroBrowser object at 0x7d695a2de3c0&gt;.current_url">long_site = 'http://127.0.0.1:45117'
+
+    def test_rejected_navigation_keeps_the_current_page_and_cursor(long_site):
+        with AeroBrowser("turbo", policy=POLICY) as browser:
+            page = browser.fetch(long_site + "/form", max_tokens=512)
+            assert_budget(page, 512)
+            for options in ({"max_tokens": 511}, {"max_tokens": 512, "compact": True}):
+                rejected = browser.fetch(long_site + "/", **options)
+                assert rejected["error"]["code"] == "INVALID_ARGUMENT"
+&gt;               assert browser.current_url == page["url"]
+E               AssertionError: assert None == 'http://127.0.0.1:45117/form'
+E                +  where None = &lt;aerobrowse.sdk.AeroBrowser object at 0x7d695a2de3c0&gt;.current_url
+
+tests/test_agent_views.py:160: AssertionError</failure></testcase><testcase classname="tests.test_agent_views" name="test_oversized_first_control_does_not_encode_a_batch" time="0.245"><failure message="assert 256 &lt;= 1&#10; +  where 256 = max([256, 128, 64, 32, 16, 8, ...])">monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7d695a38e9e0&gt;
+
+    def test_oversized_first_control_does_not_encode_a_batch(monkeypatch):
+        from aerobrowse import views
+        from aerobrowse.errors import AeroError
+    
+        action = {"label": "oversized " * 900}
+        capture = views.Capture({"markdown": "", "actions": [action] * 256}, None)
+        measured = []
+        real_measure = views.measure_output
+    
+        def record(page):
+            measured.append(len(page["actions"]))
+            return real_measure(page)
+    
+        monkeypatch.setattr(views, "measure_output", record)
+        with pytest.raises(AeroError) as error:
+            capture.read(512, ("r", "s"))
+        assert error.value.code == "TOKEN_BUDGET_TOO_SMALL"
+&gt;       assert max(measured) &lt;= 1
+E       assert 256 &lt;= 1
+E        +  where 256 = max([256, 128, 64, 32, 16, 8, ...])
+
+tests/test_agent_views.py:184: AssertionError</failure></testcase></testsuite></testsuites>

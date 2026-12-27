@@ -1,0 +1,1022 @@
+{
+  "mode": "workload",
+  "duration_seconds": 2102.041076605,
+  "warmup_seconds": 300,
+  "requested_measured_seconds": 1800,
+  "measured_seconds": 1802.041076605,
+  "iterations": 618,
+  "workload_cycles": 618,
+  "error": null,
+  "source_unchanged": true,
+  "commit": "6f0e28d58d032e07110b012b4ae1e484c715a1a7",
+  "source_sha256": "a09d217a2488b893b402eb0849997331d79aaff94fccb7c7d4f439be01cfa122",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "completed_at": "2026-12-12T10:01:13.919855+00:00",
+  "diagnostics_scope": "parent only; no forced GC or allocator trimming",
+  "freeze_sha256": "0900a93b45aeb3b860f22f061d350c58489842e51471bf3c2a825dafa3271b29",
+  "violations": [],
+  "warmed_rss_bytes": 131268608,
+  "minute_minima_bytes": [
+    131252224,
+    131276800,
+    131289088,
+    131289088,
+    131301376,
+    132440064,
+    132440064,
+    132440064,
+    132440064,
+    132444160,
+    133001216,
+    133001216,
+    133001216,
+    133001216,
+    133001216,
+    133001216,
+    133001216,
+    133005312,
+    133005312,
+    133005312,
+    133025792,
+    133025792,
+    133025792,
+    133025792,
+    133025792,
+    133013504,
+    133017600,
+    133021696,
+    133021696,
+    133029888
+  ],
+  "max_growth_percent": 1.3417373939091364,
+  "last_growth_bytes": 1761280,
+  "last_growth_percent": 1.3417373939091364,
+  "slope_bytes_per_minute": 1575.3846153846155,
+  "concordance": 0.47619047619047616,
+  "projected_30_minute_growth_percent": 0.036003686777526016,
+  "cleanup_counts": {
+    "threads": [
+      3
+    ],
+    "processes": [
+      0
+    ],
+    "fds": [
+      10
+    ],
+    "active_sessions": [
+      0
+    ]
+  },
+  "cleanup_samples": 535,
+  "historical_monotonic_windows": [
+    0,
+    1
+  ],
+  "success": true,
+  "sample_count": 211,
+  "diagnostics": [
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 0,
+      "elapsed_seconds": 0.001501526000083686,
+      "lateness_seconds": 0.001501526000083686,
+      "snapshot": "allocation-0000.snapshot",
+      "traced_current_bytes": 423559,
+      "traced_peak_bytes": 466707,
+      "tracer_overhead_bytes": 121296,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 6,
+          "collected": 389,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 300,
+      "elapsed_seconds": 300.0011623539999,
+      "lateness_seconds": 0.0011623539999163768,
+      "snapshot": "allocation-0300.snapshot",
+      "traced_current_bytes": 12421844,
+      "traced_peak_bytes": 22370563,
+      "tracer_overhead_bytes": 14978768,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 7,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 600,
+      "elapsed_seconds": 600.0018794550001,
+      "lateness_seconds": 0.001879455000107555,
+      "snapshot": "allocation-0600.snapshot",
+      "traced_current_bytes": 12441597,
+      "traced_peak_bytes": 25207450,
+      "tracer_overhead_bytes": 14989424,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 8,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 900,
+      "elapsed_seconds": 900.001549133,
+      "lateness_seconds": 0.001549133000025904,
+      "snapshot": "allocation-0900.snapshot",
+      "traced_current_bytes": 12451417,
+      "traced_peak_bytes": 25227450,
+      "tracer_overhead_bytes": 14993424,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 9,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 1200,
+      "elapsed_seconds": 1200.001628295,
+      "lateness_seconds": 0.0016282950000459095,
+      "snapshot": "allocation-1200.snapshot",
+      "traced_current_bytes": 12445095,
+      "traced_peak_bytes": 25236602,
+      "tracer_overhead_bytes": 14992848,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 10,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 1500,
+      "elapsed_seconds": 1500.000901465,
+      "lateness_seconds": 0.0009014649999699031,
+      "snapshot": "allocation-1500.snapshot",
+      "traced_current_bytes": 12465317,
+      "traced_peak_bytes": 25236602,
+      "tracer_overhead_bytes": 15000240,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 11,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 1800,
+      "elapsed_seconds": 1800.001111871,
+      "lateness_seconds": 0.0011118709999209386,
+      "snapshot": "allocation-1800.snapshot",
+      "traced_current_bytes": 12455156,
+      "traced_peak_bytes": 25248413,
+      "tracer_overhead_bytes": 15000208,
+      "gc_counts": [
+        0,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 12,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "scheduled_seconds": 2100,
+      "elapsed_seconds": 2100.0011815919997,
+      "lateness_seconds": 0.0011815919997388846,
+      "snapshot": "allocation-2100.snapshot",
+      "traced_current_bytes": 12449414,
+      "traced_peak_bytes": 25248413,
+      "tracer_overhead_bytes": 14996048,
+      "gc_counts": [
+        12,
+        0,
+        0
+      ],
+      "gc_thresholds": [
+        2000,
+        10,
+        0
+      ],
+      "gc_stats": [
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        },
+        {
+          "collections": 13,
+          "collected": 396,
+          "uncollectable": 0
+        },
+        {
+          "collections": 0,
+          "collected": 0,
+          "uncollectable": 0
+        }
+      ]
+    }
+  ],
+  "allocation_diffs": [
+    {
+      "scheduled_seconds": 600,
+      "total_size_diff": 19753,
+      "total_count_diff": 325,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 9736,
+          "count_diff": 164
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 5316,
+          "count_diff": 107
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 3600,
+          "count_diff": 30
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 564,
+          "count_diff": 12
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127",
+          "size_diff": -384,
+          "count_diff": -12
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 320,
+          "count_diff": 1
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:136",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1863",
+          "size_diff": 216,
+          "count_diff": 9
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1579",
+          "size_diff": 192,
+          "count_diff": 6
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:297",
+          "size_diff": -168,
+          "count_diff": -3
+        },
+        {
+          "location": "/usr/lib/python3.14/typing.py:2129",
+          "size_diff": -126,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/tracemalloc.py:431",
+          "size_diff": 112,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:231",
+          "size_diff": 112,
+          "count_diff": 1
+        },
+        {
+          "location": "/usr/lib/python3.14/json/__init__.py:238",
+          "size_diff": -112,
+          "count_diff": -1
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857",
+          "size_diff": 104,
+          "count_diff": 6
+        },
+        {
+          "location": "<frozen importlib._bootstrap_external>:950",
+          "size_diff": -90,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/tracemalloc.py:430",
+          "size_diff": -80,
+          "count_diff": -1
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:296",
+          "size_diff": -72,
+          "count_diff": -1
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:317",
+          "size_diff": 72,
+          "count_diff": 1
+        }
+      ]
+    },
+    {
+      "scheduled_seconds": 900,
+      "total_size_diff": 29573,
+      "total_count_diff": 461,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 10185,
+          "count_diff": 171
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 8568,
+          "count_diff": 170
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 8400,
+          "count_diff": 70
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 987,
+          "count_diff": 21
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/timeouts.py:160",
+          "size_diff": 912,
+          "count_diff": 38
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 608,
+          "count_diff": 1
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127",
+          "size_diff": -384,
+          "count_diff": -12
+        },
+        {
+          "location": "/usr/lib/python3.14/email/message.py:528",
+          "size_diff": 384,
+          "count_diff": 6
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:136",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857",
+          "size_diff": -248,
+          "count_diff": -7
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1579",
+          "size_diff": 192,
+          "count_diff": 6
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:344",
+          "size_diff": 168,
+          "count_diff": 3
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1863",
+          "size_diff": -144,
+          "count_diff": -6
+        },
+        {
+          "location": "/usr/lib/python3.14/typing.py:2129",
+          "size_diff": -126,
+          "count_diff": -2
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_common.py:682",
+          "size_diff": -120,
+          "count_diff": -2
+        },
+        {
+          "location": "<frozen importlib._bootstrap_external>:950",
+          "size_diff": -90,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/json/encoder.py:263",
+          "size_diff": -88,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/tracemalloc.py:430",
+          "size_diff": -80,
+          "count_diff": -1
+        },
+        {
+          "location": "/usr/lib/python3.14/subprocess.py:2077",
+          "size_diff": -72,
+          "count_diff": -3
+        }
+      ]
+    },
+    {
+      "scheduled_seconds": 1200,
+      "total_size_diff": 23251,
+      "total_count_diff": 430,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 10567,
+          "count_diff": 178
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 9120,
+          "count_diff": 180
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 987,
+          "count_diff": 21
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 960,
+          "count_diff": 8
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:119",
+          "size_diff": 608,
+          "count_diff": 19
+        },
+        {
+          "location": "/usr/lib/python3.14/email/message.py:528",
+          "size_diff": 384,
+          "count_diff": 6
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/timeouts.py:160",
+          "size_diff": -264,
+          "count_diff": -11
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:136",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127",
+          "size_diff": -224,
+          "count_diff": -7
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1863",
+          "size_diff": 216,
+          "count_diff": 9
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 160,
+          "count_diff": 5
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857",
+          "size_diff": 128,
+          "count_diff": 7
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/futures.py:411",
+          "size_diff": 128,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 128,
+          "count_diff": 1
+        },
+        {
+          "location": "/usr/lib/python3.14/typing.py:2129",
+          "size_diff": -126,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:297",
+          "size_diff": -112,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:344",
+          "size_diff": 112,
+          "count_diff": 2
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1579",
+          "size_diff": 96,
+          "count_diff": 3
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:110",
+          "size_diff": 96,
+          "count_diff": 3
+        },
+        {
+          "location": "<frozen importlib._bootstrap_external>:950",
+          "size_diff": -90,
+          "count_diff": -2
+        }
+      ]
+    },
+    {
+      "scheduled_seconds": 1500,
+      "total_size_diff": 43473,
+      "total_count_diff": 692,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 10640,
+          "count_diff": 179
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 10440,
+          "count_diff": 87
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 10408,
+          "count_diff": 204
+        },
+        {
+          "location": "/usr/lib/python3.14/json/decoder.py:361",
+          "size_diff": 8517,
+          "count_diff": 118
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/timeouts.py:160",
+          "size_diff": 1096,
+          "count_diff": 53
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:1005",
+          "size_diff": -984,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 864,
+          "count_diff": 1
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 846,
+          "count_diff": 18
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1593",
+          "size_diff": 840,
+          "count_diff": 7
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:307",
+          "size_diff": -760,
+          "count_diff": -2
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:119",
+          "size_diff": 608,
+          "count_diff": 19
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/benchmarks/phase2/memory_gate.py:170",
+          "size_diff": -448,
+          "count_diff": -2
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/benchmarks/phase2/memory_gate.py:180",
+          "size_diff": 392,
+          "count_diff": 3
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/sessions.py:153",
+          "size_diff": -392,
+          "count_diff": -3
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:470",
+          "size_diff": 352,
+          "count_diff": 4
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 352,
+          "count_diff": 11
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/sessions.py:237",
+          "size_diff": 336,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/email/message.py:528",
+          "size_diff": 320,
+          "count_diff": 5
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/sessions.py:234",
+          "size_diff": 320,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:1324",
+          "size_diff": -256,
+          "count_diff": -2
+        }
+      ]
+    },
+    {
+      "scheduled_seconds": 1800,
+      "total_size_diff": 33312,
+      "total_count_diff": 520,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 10851,
+          "count_diff": 183
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 10228,
+          "count_diff": 201
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 6480,
+          "count_diff": 54
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/runtime.py:382",
+          "size_diff": 1888,
+          "count_diff": 1
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 1128,
+          "count_diff": 24
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:119",
+          "size_diff": 608,
+          "count_diff": 19
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/timeouts.py:160",
+          "size_diff": 528,
+          "count_diff": 22
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 512,
+          "count_diff": 1
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127",
+          "size_diff": -416,
+          "count_diff": -13
+        },
+        {
+          "location": "/usr/lib/python3.14/email/message.py:528",
+          "size_diff": 320,
+          "count_diff": 5
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:136",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/usr/lib/python3.14/tracemalloc.py:431",
+          "size_diff": 232,
+          "count_diff": 4
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:344",
+          "size_diff": 224,
+          "count_diff": 4
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1579",
+          "size_diff": 192,
+          "count_diff": 6
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:331",
+          "size_diff": 168,
+          "count_diff": 3
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857",
+          "size_diff": -136,
+          "count_diff": -4
+        },
+        {
+          "location": "/usr/lib/python3.14/json/encoder.py:218",
+          "size_diff": -128,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:161",
+          "size_diff": 128,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/typing.py:2129",
+          "size_diff": -126,
+          "count_diff": -2
+        }
+      ]
+    },
+    {
+      "scheduled_seconds": 2100,
+      "total_size_diff": 27570,
+      "total_count_diff": 490,
+      "top_growth": [
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:772",
+          "size_diff": 11006,
+          "count_diff": 185
+        },
+        {
+          "location": "/usr/lib/python3.14/email/utils.py:275",
+          "size_diff": 10048,
+          "count_diff": 198
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:810",
+          "size_diff": 2880,
+          "count_diff": 24
+        },
+        {
+          "location": "/usr/lib/python3.14/http/server.py:477",
+          "size_diff": 1363,
+          "count_diff": 29
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:119",
+          "size_diff": 608,
+          "count_diff": 19
+        },
+        {
+          "location": "/usr/lib/python3.14/email/message.py:528",
+          "size_diff": 320,
+          "count_diff": 5
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:344",
+          "size_diff": 280,
+          "count_diff": 5
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/tiktoken/core.py:127",
+          "size_diff": -256,
+          "count_diff": -8
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:136",
+          "size_diff": 256,
+          "count_diff": 8
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/base_events.py:813",
+          "size_diff": 256,
+          "count_diff": 1
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1526",
+          "size_diff": 224,
+          "count_diff": 7
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1863",
+          "size_diff": 216,
+          "count_diff": 9
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/timeouts.py:160",
+          "size_diff": -192,
+          "count_diff": -8
+        },
+        {
+          "location": "/usr/lib/python3.14/tracemalloc.py:431",
+          "size_diff": 176,
+          "count_diff": 3
+        },
+        {
+          "location": "/usr/lib/python3.14/asyncio/events.py:94",
+          "size_diff": 136,
+          "count_diff": 2
+        },
+        {
+          "location": "/home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/psutil/_pslinux.py:1857",
+          "size_diff": 128,
+          "count_diff": 7
+        },
+        {
+          "location": "/usr/lib/python3.14/pathlib/__init__.py:161",
+          "size_diff": 128,
+          "count_diff": 2
+        },
+        {
+          "location": "/usr/lib/python3.14/typing.py:2129",
+          "size_diff": -126,
+          "count_diff": -2
+        },
+        {
+          "location": "/usr/lib/python3.14/threading.py:331",
+          "size_diff": 112,
+          "count_diff": 2
+        },
+        {
+          "location": "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/aerobrowse/observability.py:110",
+          "size_diff": 96,
+          "count_diff": 3
+        }
+      ]
+    }
+  ],
+  "thirty_minute_gate_eligible": true
+}

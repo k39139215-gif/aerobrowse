@@ -1,0 +1,75 @@
+{
+  "success": false,
+  "cells": 63,
+  "token_checks": 174,
+  "failures": [
+    {
+      "id": "shadow-ssr",
+      "round": 1,
+      "check": "operation_error"
+    },
+    {
+      "id": "shadow-ssr",
+      "round": 1,
+      "check": "first_response"
+    },
+    {
+      "id": "shadow-ssr",
+      "round": 1,
+      "check": "ready_snapshot"
+    }
+  ],
+  "historical_article_ad_failures": [
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "ready_snapshot"
+    }
+  ],
+  "source_start": {
+    "checked_at": "2026-12-19T13:35:00.971140+00:00",
+    "verified_files": 219,
+    "manifest_files_sha256": "541f6954d02098de51c1b19d60f77fb30c38fffe6db4d3822274dfc27dae0338",
+    "source_sha256": "541f6954d02098de51c1b19d60f77fb30c38fffe6db4d3822274dfc27dae0338",
+    "commit": "2833454-working-tree"
+  },
+  "source_end": {
+    "checked_at": "2026-12-19T13:39:48.820598+00:00",
+    "verified_files": 219,
+    "manifest_files_sha256": "541f6954d02098de51c1b19d60f77fb30c38fffe6db4d3822274dfc27dae0338",
+    "source_sha256": "541f6954d02098de51c1b19d60f77fb30c38fffe6db4d3822274dfc27dae0338",
+    "commit": "2833454-working-tree"
+  },
+  "binary_sha256": "41ba85e1babd146a4dedb81802912cf913cc2ec7ed9b1290e073db140e07e6f8",
+  "built_inputs": {
+    "/home/kartik/aerobrowse-linux/phase3-current-20261219/tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "/home/kartik/aerobrowse-linux/phase3-current-20261219/tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "/home/kartik/aerobrowse-linux/phase3-current-20261219/tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+    "/home/kartik/aerobrowse-linux/phase3-current-20261219/tests/compatibility/nextjs/.next/BUILD_ID": "93168d206dba49618b61fb5075f4981b5bd4c5efc87a1534beeb4e5640c297aa"
+  }
+}

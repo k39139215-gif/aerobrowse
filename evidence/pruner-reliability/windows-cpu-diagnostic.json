@@ -1,0 +1,74 @@
+[
+  {
+    "elapsed": 1,
+    "cpu": 0.734375,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 2,
+    "cpu": 0.953125,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 3,
+    "cpu": 1.15625,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 4,
+    "cpu": 1.28125,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 5,
+    "cpu": 1.5,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 6,
+    "cpu": 1.71875,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 7,
+    "cpu": 1.828125,
+    "active": 3,
+    "total": 3,
+    "thread": true,
+    "error": "None",
+    "exit": null
+  },
+  {
+    "elapsed": 8,
+    "cpu": 2.03125,
+    "active": 0,
+    "total": 3,
+    "thread": false,
+    "error": "Session CPU time budget exhausted",
+    "exit": 1
+  }
+]

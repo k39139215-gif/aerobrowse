@@ -1,0 +1,18 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_final_envelope_failure_does_not_publish_an_unmeasured_page ________
+../red-final/test_cold_start.py:232: in test_final_envelope_failure_does_not_publish_an_unmeasured_page
+    result = browser.fetch(site)
+             ^^^^^^^^^^^^^^^^^^^
+aerobrowse/engine.py:79: in fetch
+    return self._remember(result)
+           ^^^^^^^^^^^^^^^^^^^^^^
+aerobrowse/engine.py:53: in _remember
+    result.update(measure_output(result))
+                  ^^^^^^^^^^^^^^^^^^^^^^
+../red-final/test_cold_start.py:226: in unavailable
+    raise AeroError("TOKENIZER_ERROR", "Token measurement failed")
+E   aerobrowse.errors.AeroError: Token measurement failed
+=========================== short test summary info ============================
+FAILED ::test_final_envelope_failure_does_not_publish_an_unmeasured_page - ae...
+1 failed, 10 deselected in 0.89s

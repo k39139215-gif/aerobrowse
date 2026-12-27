@@ -1,0 +1,2 @@
+    Checking aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.37s

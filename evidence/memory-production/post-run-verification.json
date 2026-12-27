@@ -1,0 +1,80 @@
+{
+  "checked_at_utc": "2026-12-12T14:05:34.224358+00:00",
+  "frozen_commit": "e4854c850abd00de0f59565a5a052df6e48fc304",
+  "source_sha256": "ec22934f71aefa5416ee6755482638f5ffdb5d68f782a9956394437afa63d8b5",
+  "frozen_files_verified": 843,
+  "git_status_after_runs": "clean",
+  "runs": {
+    "control": {
+      "all_raw_rows_checked": 106,
+      "cleanup_samples_including_final": 75,
+      "post_warmup_cleanup_samples_including_final": 75,
+      "first_cleanup_rss_bytes": 43347968,
+      "final_cleanup_rss_bytes": 43356160,
+      "periodic_samples": 31,
+      "busy_tree_cycles": 0,
+      "all_counts_and_registered_decisions_match": true
+    },
+    "workload-1": {
+      "all_raw_rows_checked": 1357,
+      "cleanup_samples_including_final": 573,
+      "post_warmup_cleanup_samples_including_final": 497,
+      "first_cleanup_rss_bytes": 86466560,
+      "final_cleanup_rss_bytes": 86601728,
+      "periodic_samples": 211,
+      "busy_tree_cycles": 573,
+      "all_counts_and_registered_decisions_match": true
+    },
+    "workload-2": {
+      "all_raw_rows_checked": 1395,
+      "cleanup_samples_including_final": 592,
+      "post_warmup_cleanup_samples_including_final": 507,
+      "first_cleanup_rss_bytes": 86446080,
+      "final_cleanup_rss_bytes": 86589440,
+      "periodic_samples": 211,
+      "busy_tree_cycles": 592,
+      "all_counts_and_registered_decisions_match": true
+    }
+  },
+  "python_suite": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "7",
+    "tests": "585",
+    "time": "1212.827",
+    "timestamp": "2026-12-12T12:20:01.646202+00:00",
+    "hostname": "LAPTOP-Q3H62JCV",
+    "skip_reasons": [
+      {
+        "test": "tests.runtime.test_resource_limits::test_windows_kernel_rejects_excess_memory",
+        "reason": "Windows Job Object hard memory denial"
+      },
+      {
+        "test": "tests.runtime.test_resource_limits::test_windows_kernel_denies_excess_child_process",
+        "reason": "Windows Job Object active-process hard cap"
+      },
+      {
+        "test": "tests.runtime.test_windows_platform::test_job_close_terminates_worker_and_descendants[False]",
+        "reason": "Windows platform"
+      },
+      {
+        "test": "tests.runtime.test_windows_platform::test_job_close_terminates_worker_and_descendants[True]",
+        "reason": "Windows platform"
+      },
+      {
+        "test": "tests.runtime.test_windows_platform::test_windows_fidelity_rejects_before_starting_playwright",
+        "reason": "Windows platform"
+      },
+      {
+        "test": "tests.test_mcp_runtime_comparison::test_mcp_runtime_comparison",
+        "reason": "set AEROBROWSE_COMPARISON_OUTPUT for the opt-in comparison"
+      },
+      {
+        "test": "tests.test_security::test_browser_refuses_unisolated_host_network",
+        "reason": "Linux namespace launch is covered by integration job"
+      }
+    ]
+  },
+  "gate_closed": true
+}

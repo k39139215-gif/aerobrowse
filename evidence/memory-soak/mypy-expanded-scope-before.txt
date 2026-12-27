@@ -1,0 +1,7 @@
+benchmarks/phase2/run.py:189: error: Need type annotation for "row" (hint: "row: list[<type>] = ...")  [var-annotated]
+benchmarks/phase2/run.py:242: error: Need type annotation for "rows" (hint: "rows: list[<type>] = ...")  [var-annotated]
+benchmarks/phase2/soak.py:48: error: Need type annotation for "window"  [var-annotated]
+benchmarks/phase2/soak.py:51: error: Need type annotation for "minutes"  [var-annotated]
+benchmarks/phase2/soak.py:71: error: Value of type variable "SupportsRichComparisonT" of "min" cannot be "int | Any | None"  [type-var]
+benchmarks/phase2/memory_gate.py:75: error: Need type annotation for "bins" (hint: "bins: dict[<type>, <type>] = ...")  [var-annotated]
+Found 6 errors in 3 files (checked 24 source files)

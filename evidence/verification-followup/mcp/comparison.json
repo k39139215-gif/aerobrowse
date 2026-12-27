@@ -1,0 +1,295 @@
+{
+  "claim": "Compare existing Python and release Rust MCP paths on one owned form workflow.",
+  "scope": "Concurrency 1; forced Chromium; fresh server/session each run; full snapshots.",
+  "limitations": [
+    "Different implementations and response metadata; not a language-only comparison.",
+    "One tiny fixture is not representative of general websites.",
+    "No runtime profiler: any performance attribution remains inconclusive.",
+    "Warm OS/browser caches; first round is recorded but excluded from summaries."
+  ],
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "cpu_count": 12,
+  "load_start": [
+    0.28955078125,
+    0.0654296875,
+    0.021484375
+  ],
+  "native_sha256": "92f77bc5e777d81f734d05ca6f0784cb67a9555f1401f6a8e899279a070898f9",
+  "runs": [
+    {
+      "backend": "python",
+      "round": 0,
+      "warmup": true,
+      "startup_ms": 2538.554928,
+      "navigate_ms": 6145.185940999998,
+      "snapshot_ms": 59.46201399999751,
+      "fill_ms": 55.69581700000015,
+      "click_ms": 54.2828749999984,
+      "verify_ms": 43.98979799999836,
+      "workflow_ms": 6359.412469999998,
+      "close_ms": 103.85454400000071,
+      "verified": true,
+      "total_ms": 9957.834850000001
+    },
+    {
+      "backend": "native",
+      "round": 0,
+      "warmup": true,
+      "startup_ms": 67.14174800000094,
+      "navigate_ms": 3603.8141620000024,
+      "snapshot_ms": 47.690627999998014,
+      "fill_ms": 18.076149999998847,
+      "click_ms": 14.198350000000914,
+      "verify_ms": 8.459617999996283,
+      "workflow_ms": 3692.346809,
+      "close_ms": 113.36575700000395,
+      "verified": true,
+      "total_ms": 3879.266155
+    },
+    {
+      "backend": "native",
+      "round": 1,
+      "warmup": false,
+      "startup_ms": 9.813702999998952,
+      "navigate_ms": 3113.0777959999987,
+      "snapshot_ms": 32.099932999997804,
+      "fill_ms": 19.55295199999796,
+      "click_ms": 77.88100600000547,
+      "verify_ms": 8.921087999993915,
+      "workflow_ms": 3251.6262299999994,
+      "close_ms": 132.77751700000096,
+      "verified": true,
+      "total_ms": 3400.8075120000003
+    },
+    {
+      "backend": "python",
+      "round": 1,
+      "warmup": false,
+      "startup_ms": 3050.335406000002,
+      "navigate_ms": 4163.714171000002,
+      "snapshot_ms": 55.31397800000093,
+      "fill_ms": 61.51099099999868,
+      "click_ms": 62.479181000000494,
+      "verify_ms": 37.51021900000495,
+      "workflow_ms": 4380.673720999994,
+      "close_ms": 99.24295600000477,
+      "verified": true,
+      "total_ms": 8105.446454999999
+    },
+    {
+      "backend": "python",
+      "round": 2,
+      "warmup": false,
+      "startup_ms": 1797.8973809999984,
+      "navigate_ms": 3657.407630999998,
+      "snapshot_ms": 56.6952839999999,
+      "fill_ms": 65.13576599999737,
+      "click_ms": 61.095485999999255,
+      "verify_ms": 37.59988800000258,
+      "workflow_ms": 3878.0599990000014,
+      "close_ms": 91.77432199999913,
+      "verified": true,
+      "total_ms": 6270.538205000001
+    },
+    {
+      "backend": "native",
+      "round": 2,
+      "warmup": false,
+      "startup_ms": 12.852204000004974,
+      "navigate_ms": 3404.8351010000033,
+      "snapshot_ms": 12.627513999994733,
+      "fill_ms": 19.38796400000342,
+      "click_ms": 18.30874399999516,
+      "verify_ms": 9.017599000003429,
+      "workflow_ms": 3464.260766999999,
+      "close_ms": 92.01216199999607,
+      "verified": true,
+      "total_ms": 3575.9395769999996
+    },
+    {
+      "backend": "native",
+      "round": 3,
+      "warmup": false,
+      "startup_ms": 11.492693000000997,
+      "navigate_ms": 3666.4346350000014,
+      "snapshot_ms": 9.188729000001672,
+      "fill_ms": 35.916206000003115,
+      "click_ms": 16.164103999997792,
+      "verify_ms": 9.023085000002595,
+      "workflow_ms": 3736.8041120000016,
+      "close_ms": 83.27628899999695,
+      "verified": true,
+      "total_ms": 3838.901644000003
+    },
+    {
+      "backend": "python",
+      "round": 3,
+      "warmup": false,
+      "startup_ms": 1588.780574999994,
+      "navigate_ms": 3854.304250999995,
+      "snapshot_ms": 51.61562899999694,
+      "fill_ms": 40.566724999997916,
+      "click_ms": 72.91144499999547,
+      "verify_ms": 40.73484700000307,
+      "workflow_ms": 4060.226532999998,
+      "close_ms": 100.75881099999862,
+      "verified": true,
+      "total_ms": 6132.799731999995
+    },
+    {
+      "backend": "python",
+      "round": 4,
+      "warmup": false,
+      "startup_ms": 1554.2380509999987,
+      "navigate_ms": 3583.0228699999934,
+      "snapshot_ms": 45.38861300000008,
+      "fill_ms": 57.764201000011894,
+      "click_ms": 47.935879999997155,
+      "verify_ms": 33.16934699999763,
+      "workflow_ms": 3767.372922000007,
+      "close_ms": 99.79933200000346,
+      "verified": true,
+      "total_ms": 5868.482717000006
+    },
+    {
+      "backend": "native",
+      "round": 4,
+      "warmup": false,
+      "startup_ms": 11.05165799999952,
+      "navigate_ms": 3406.1363369999926,
+      "snapshot_ms": 58.5755049999932,
+      "fill_ms": 24.46791299999518,
+      "click_ms": 73.48991300000307,
+      "verify_ms": 8.910259000003862,
+      "workflow_ms": 3571.6573520000024,
+      "close_ms": 103.19968100000665,
+      "verified": true,
+      "total_ms": 3692.4725749999966
+    },
+    {
+      "backend": "native",
+      "round": 5,
+      "warmup": false,
+      "startup_ms": 9.82427200000302,
+      "navigate_ms": 3475.8864319999957,
+      "snapshot_ms": 46.16091299999425,
+      "fill_ms": 16.370210999994583,
+      "click_ms": 15.502495000006888,
+      "verify_ms": 8.91669199999967,
+      "workflow_ms": 3562.929725999993,
+      "close_ms": 93.04262100000926,
+      "verified": true,
+      "total_ms": 3674.2079680000047
+    },
+    {
+      "backend": "python",
+      "round": 5,
+      "warmup": false,
+      "startup_ms": 1528.64778,
+      "navigate_ms": 3864.7482209999994,
+      "snapshot_ms": 44.323989999995206,
+      "fill_ms": 56.22759999999971,
+      "click_ms": 52.12917100000425,
+      "verify_ms": 40.71901700000069,
+      "workflow_ms": 4058.2438569999936,
+      "close_ms": 149.0144740000119,
+      "verified": true,
+      "total_ms": 6174.8576149999935
+    }
+  ],
+  "errors": [],
+  "load_end": [
+    0.5732421875,
+    0.18896484375,
+    0.0673828125
+  ],
+  "summary": {
+    "python": {
+      "verified_runs": 5,
+      "startup_ms": {
+        "median": 1588.780574999994,
+        "min": 1528.64778,
+        "max": 3050.335406000002
+      },
+      "navigate_ms": {
+        "median": 3854.304250999995,
+        "min": 3583.0228699999934,
+        "max": 4163.714171000002
+      },
+      "snapshot_ms": {
+        "median": 51.61562899999694,
+        "min": 44.323989999995206,
+        "max": 56.6952839999999
+      },
+      "fill_ms": {
+        "median": 57.764201000011894,
+        "min": 40.566724999997916,
+        "max": 65.13576599999737
+      },
+      "click_ms": {
+        "median": 61.095485999999255,
+        "min": 47.935879999997155,
+        "max": 72.91144499999547
+      },
+      "verify_ms": {
+        "median": 37.59988800000258,
+        "min": 33.16934699999763,
+        "max": 40.73484700000307
+      },
+      "workflow_ms": {
+        "median": 4058.2438569999936,
+        "min": 3767.372922000007,
+        "max": 4380.673720999994
+      },
+      "total_ms": {
+        "median": 6174.8576149999935,
+        "min": 5868.482717000006,
+        "max": 8105.446454999999
+      }
+    },
+    "native": {
+      "verified_runs": 5,
+      "startup_ms": {
+        "median": 11.05165799999952,
+        "min": 9.813702999998952,
+        "max": 12.852204000004974
+      },
+      "navigate_ms": {
+        "median": 3406.1363369999926,
+        "min": 3113.0777959999987,
+        "max": 3666.4346350000014
+      },
+      "snapshot_ms": {
+        "median": 32.099932999997804,
+        "min": 9.188729000001672,
+        "max": 58.5755049999932
+      },
+      "fill_ms": {
+        "median": 19.55295199999796,
+        "min": 16.370210999994583,
+        "max": 35.916206000003115
+      },
+      "click_ms": {
+        "median": 18.30874399999516,
+        "min": 15.502495000006888,
+        "max": 77.88100600000547
+      },
+      "verify_ms": {
+        "median": 8.921087999993915,
+        "min": 8.910259000003862,
+        "max": 9.023085000002595
+      },
+      "workflow_ms": {
+        "median": 3562.929725999993,
+        "min": 3251.6262299999994,
+        "max": 3736.8041120000016
+      },
+      "total_ms": {
+        "median": 3674.2079680000047,
+        "min": 3400.8075120000003,
+        "max": 3838.901644000003
+      }
+    }
+  }
+}

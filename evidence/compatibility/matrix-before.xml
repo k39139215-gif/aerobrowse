@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="5" skipped="0" tests="32" time="66.140" timestamp="2026-12-12T15:43:10.150726+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[same-frame-ssr]" time="0.326" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[same-frame-csr]" time="0.015" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[cross-frame-ssr]" time="0.012" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[cross-frame-csr]" time="0.013" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[shadow-ssr]" time="0.013" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[shadow-csr]" time="0.014" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[forms-ssr]" time="0.013" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[forms-csr]" time="0.010" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[lazy-ssr]" time="0.011" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[lazy-csr]" time="0.013" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[routing-ssr]" time="0.012" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[routing-csr]" time="0.013" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[tables-ssr]" time="0.017" /><testcase classname="tests.compatibility.test_matrix" name="test_escalation_matches_delivery[tables-csr]" time="0.012" /><testcase classname="tests.compatibility.test_matrix" name="test_framework_escalation[react]" time="0.511" /><testcase classname="tests.compatibility.test_matrix" name="test_framework_escalation[vue]" time="0.509" /><testcase classname="tests.compatibility.test_matrix" name="test_framework_escalation[angular]" time="0.511"><failure message="assert False is True">case = {'id': 'angular', 'framework': 'angular', 'rendering': 'csr', 'needs_fidelity': True, ...}
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "framework" in c], ids=lambda c: c["id"])
+    def test_framework_escalation(case):
+        with server(case["framework"]) as base, AeroBrowser(default_mode="turbo", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(base)
+            assert result["success"], result
+&gt;           assert result["needs_fidelity"] is case["needs_fidelity"]
+E           assert False is True
+
+tests/compatibility/test_matrix.py:36: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_framework_escalation[nextjs]" time="39.805" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[same-frame-ssr]" time="3.256"><failure message="AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])&#10;  &#10;  At index 0 diff: ['Frame balance 42'] != []&#10;  Use -v to get more diff">case = {'id': 'same-frame-ssr', 'feature': 'same-frame', 'rendering': 'ssr', 'needs_fidelity': False, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+&gt;           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])
+E             
+E             At index 0 diff: ['Frame balance 42'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[same-frame-csr]" time="1.447"><failure message="AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])&#10;  &#10;  At index 0 diff: ['Frame balance 42'] != []&#10;  Use -v to get more diff">case = {'id': 'same-frame-csr', 'feature': 'same-frame', 'rendering': 'csr', 'needs_fidelity': True, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+&gt;           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])
+E             
+E             At index 0 diff: ['Frame balance 42'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[cross-frame-ssr]" time="1.391" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[cross-frame-csr]" time="1.398" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[shadow-ssr]" time="1.301"><failure message="AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])&#10;  &#10;  At index 0 diff: ['Shadow balance 73'] != []&#10;  Use -v to get more diff">case = {'id': 'shadow-ssr', 'feature': 'shadow', 'rendering': 'ssr', 'needs_fidelity': False, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+&gt;           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])
+E             
+E             At index 0 diff: ['Shadow balance 73'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[shadow-csr]" time="1.340"><failure message="AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])&#10;  &#10;  At index 0 diff: ['Shadow balance 73'] != []&#10;  Use -v to get more diff">case = {'id': 'shadow-csr', 'feature': 'shadow', 'rendering': 'csr', 'needs_fidelity': True, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+&gt;           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])
+E             
+E             At index 0 diff: ['Shadow balance 73'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError</failure></testcase><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[forms-ssr]" time="1.498" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[forms-csr]" time="1.364" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[lazy-ssr]" time="1.627" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[lazy-csr]" time="1.620" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[routing-ssr]" time="1.349" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[routing-csr]" time="1.383" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[tables-ssr]" time="1.296" /><testcase classname="tests.compatibility.test_matrix" name="test_browser_matches_registered_truth[tables-csr]" time="1.877" /></testsuite></testsuites>

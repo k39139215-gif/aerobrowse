@@ -1,0 +1,66 @@
+   Compiling aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+warning: incremental compilation: could not create session directory lock file: Permission denied (os error 13)
+  |
+  = help: incremental compilation can be disabled by setting the environment variable CARGO_INCREMENTAL=0 (see https://doc.rust-lang.org/cargo/reference/profiles.html#incremental)
+  = help: the entire build directory can be changed to a different filesystem by setting the environment variable CARGO_TARGET_DIR to a different path (see https://doc.rust-lang.org/cargo/reference/config.html#buildtarget-dir)
+
+warning: `aerobrowse` (bin "aerobrowse" test) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.14s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)
+
+running 1 test
+test pruner::tests::shared_pruner_vectors ... FAILED
+
+failures:
+
+---- pruner::tests::shared_pruner_vectors stdout ----
+
+thread 'pruner::tests::shared_pruner_vectors' (764) panicked at src/pruner.rs:490:9:
+"hidden_ancestors" static_incomplete_reasons
+"hidden_input_case" static_incomplete_reasons
+"descendant_label" static_incomplete_reasons
+"removed_subtree_labels" static_incomplete_reasons
+"hidden_image_label" static_incomplete_reasons
+"relative_urls" static_incomplete_reasons
+"no_base_urls" static_incomplete_reasons
+"title_matches_python" static_incomplete_reasons
+"script_notice_not_content" static_incomplete_reasons
+"template_notice_not_content" static_incomplete_reasons
+"split_notice" static_incomplete_reasons
+"noscript_notice" static_incomplete_reasons
+"mount_single_quote" static_incomplete_reasons
+"mount_unquoted" static_incomplete_reasons
+"attribute_not_markup" static_incomplete_reasons
+"noscript_mount" static_incomplete_reasons
+"template_mount" static_incomplete_reasons
+"hidden_mount" static_incomplete_reasons
+"twenty_nine_words" static_incomplete_reasons
+"thirty_words" static_incomplete_reasons
+"hidden_words_excluded" static_incomplete_reasons
+"hidden_document_title" static_incomplete_reasons
+"angular_custom_mount" static_incomplete_reasons
+"iframe_src" static_incomplete_reasons
+"iframe_srcdoc" static_incomplete_reasons
+"bare_frame_and_attributes" static_incomplete_reasons
+"custom_element" static_incomplete_reasons
+"coexisting_signals" static_incomplete_reasons
+"excluded_signals" static_incomplete_reasons
+"shadow_on_div" static_incomplete_reasons
+"legacy_shadow" static_incomplete_reasons
+"hidden_templates" static_incomplete_reasons
+"ordinary_template" static_incomplete_reasons
+"reserved_hyphenated" static_incomplete_reasons
+"reserved_and_custom" static_incomplete_reasons
+"hidden_mount" needs_fidelity
+"hidden_mount" static_incomplete_reasons
+"late_script" static_incomplete_reasons
+"doctype_at_word_boundary" static_incomplete_reasons
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    pruner::tests::shared_pruner_vectors
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.50s
+
+error: test failed, to rerun pass `--bin aerobrowse`

@@ -1,0 +1,49 @@
+127.0.0.1 - - [16/Dec/2026 17:13:17] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:13:17] "GET /app.js HTTP/1.1" 200 -
+react FAIL
+127.0.0.1 - - [16/Dec/2026 17:13:18] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:13:18] "GET /app.js HTTP/1.1" 200 -
+vue FAIL
+127.0.0.1 - - [16/Dec/2026 17:13:20] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [16/Dec/2026 17:13:20] "GET /app.js HTTP/1.1" 200 -
+angular FAIL
+forms-ssr PASS
+forms-csr PASS
+lazy-ssr PASS
+lazy-csr PASS
+routing-ssr PASS
+routing-csr PASS
+tables-ssr PASS
+tables-csr PASS
+{
+  "verdict": "NO-GO",
+  "cases": 11,
+  "passed": 8,
+  "failed": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "7d39bde0a0c6f4a123b9dde5c7cbb4e705200a34c9a8134507adb2e38fe526cc",
+    "source_files": 73
+  },
+  "input_sha256": {
+    "tests/compatibility/ground_truth.json": "b92617cec0b007dfd74be3410ac19e71054ea160f5857eb0cef0b7bb75999202",
+    "benchmarks/compatibility/fixtures.py": "c0509636e6c8dca00985e6c2afa609132065e1be84735d7bf086e9a109ed5ef9",
+    "benchmarks/compatibility/metrics.py": "20cd3a9f8f6f7effce6d867d86b3ebc64323ab00a65d5c5f577806b4d3b7b5be",
+    "tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67"
+  },
+  "cpu_count": 12,
+  "load_end": [
+    0.29443359375,
+    0.10791015625,
+    0.09033203125
+  ],
+  "m3_started": false,
+  "m4_started": false
+}

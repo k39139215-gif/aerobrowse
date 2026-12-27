@@ -1,0 +1,21 @@
+{
+  "product_source_unchanged": true,
+  "reason": "Full-suite runtime tests rewrite their evidence receipts. The queued soak correctly refused the changed source tree before collection.",
+  "files": [
+    {
+      "path": "evidence/phase2/runtime/namespace-processes.json",
+      "before": "a0d2e0531de508490809bd06dbdb573617ae97f04aaf3ae376643abed14acb2d",
+      "after": "abd727d002d94d921bb7b9564dde41861a310055ed4ee223f09bd8b0b9e44ede"
+    },
+    {
+      "path": "evidence/phase2/runtime/private-tmpfs.json",
+      "before": "02ef45d0daca1399a3a49a1b1bc981051f7a37ff2dce2f7a26b560a6e8b04d7a",
+      "after": "1f5fd56e11191031edd86a3e8fdfd66077a9da309bf36c00f966dda4838c8049"
+    },
+    {
+      "path": "evidence/pruner-reliability/leak-200.json",
+      "before": "197922ab78d3630b3aab72d2c7d914af6fc6214cd2723d6c36a391d9ec2b2d07",
+      "after": "09032bf64fb60891636e1410deb1852b828132f42da6026688f2ccb6997645de"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+BLE001 Do not catch blind exception: `Exception`
+  --> benchmarks/compatibility/run.py:52:24
+   |
+50 |                         )
+51 |                     snapshot = browser.snapshot()
+52 |                 except Exception as exc:
+   |                        ^^^^^^^^^
+53 |                     readiness_error = type(exc).__name__
+54 |                 emit({"stage": "rendered"})
+   |
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+   --> benchmarks/compatibility/run.py:130:21
+    |
+128 |                       elif stage == "idle":
+129 |                           idle = row
+130 | /                     elif (
+131 | |                         stage in {"fidelity", "rendered", "route"}
+132 | |                         and row["processes"] > 1
+133 | |                     ):
+134 | |                         if peak is None or row["pss_bytes"] > peak["pss_bytes"]:
+    | |________________________________________________________________________________^
+135 |                               peak = row
+136 |                   except (OSError, psutil.Error) as exc:
+    |
+help: Combine `if` statements using `and`
+    |
+132 |                         and row["processes"] > 1
+    -                     ):
+    -                         if peak is None or row["pss_bytes"] > peak["pss_bytes"]:
+    -                             peak = row
+133 +                     ) and (peak is None or row["pss_bytes"] > peak["pss_bytes"]):
+134 +                         peak = row
+135 |                 except (OSError, psutil.Error) as exc:
+    |
+note: This is an unsafe fix and may change runtime behavior
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/compatibility/test_matrix.py:3:1
+   |
+ 1 |   """Ground truth is independent of extraction output; misses are real failures."""
+ 2 |
+ 3 | / import sys
+ 4 | | from urllib.parse import urlsplit
+ 5 | |
+ 6 | | import pytest
+ 7 | |
+ 8 | | from aerobrowse.engine import AeroBrowser
+ 9 | | from aerobrowse.security import NetworkPolicy
+10 | | from benchmarks.compatibility.fixtures import cases, fixture_servers
+11 | |
+12 | | from test_frameworks import server
+   | |__________________________________^
+help: Organize imports
+   |
+6  | import pytest
+7  + from test_frameworks import server
+8  |
+9  | from aerobrowse.engine import AeroBrowser
+10 | from aerobrowse.security import NetworkPolicy
+11 | from benchmarks.compatibility.fixtures import cases, fixture_servers
+   -
+   - from test_frameworks import server
+12 |
+   |
+
+I001 [*] Import block is un-sorted or un-formatted
+ --> tests/test_compatibility_metrics.py:3:1
+  |
+1 |   """Measurement failures must not become successful partial memory sums."""
+2 |
+3 | / import pytest
+4 | | import sys
+5 | | import subprocess
+6 | | from pathlib import Path
+  | |________________________^
+help: Organize imports
+  |
+2 |
+  - import pytest
+  - import sys
+3 | import subprocess
+4 + import sys
+5 | from pathlib import Path
+6 |
+7 + import pytest
+8 +
+9 |
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> tests/test_compatibility_metrics.py:51:5
+   |
+49 |   @pytest.mark.skipif(sys.platform != "linux", reason="Linux smaps_rollup")
+50 |   def test_pss_covers_live_child_and_rejects_partial_sum(monkeypatch):
+51 | /     import psutil
+52 | |     from benchmarks.compatibility.metrics import process_tree_memory
+   | |____________________________________________________________________^
+53 |
+54 |       child = subprocess.Popen(
+   |
+help: Organize imports
+   |
+51 |     import psutil
+52 +
+53 |     from benchmarks.compatibility.metrics import process_tree_memory
+   |
+
+Found 5 errors.
+[*] 3 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).

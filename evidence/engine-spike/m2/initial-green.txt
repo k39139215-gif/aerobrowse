@@ -1,0 +1,16 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_engine_host_bindings_are_absent_and_unknown_api_is_logged ________
+
+    def test_engine_host_bindings_are_absent_and_unknown_api_is_logged():
+        with Runtime('<html><body></body></html>', 'http://127.0.0.1:7777/') as runtime:
+            assert json.loads(runtime.execute("JSON.stringify([typeof require,typeof process,typeof std,typeof os])")) == ['undefined'] * 4
+            runtime.execute('document.someUnimplementedFeature')
+>           assert any(item['api'] == 'document.someUnimplementedFeature' for item in runtime.diagnostics())
+E           assert False
+E            +  where False = any(<generator object test_engine_host_bindings_are_absent_and_unknown_api_is_logged.<locals>.<genexpr> at 0x73c8eebc5970>)
+
+experiments/engine_spike/test_runtime.py:18: AssertionError
+=========================== short test summary info ============================
+FAILED experiments/engine_spike/test_runtime.py::test_engine_host_bindings_are_absent_and_unknown_api_is_logged
+1 failed, 3 passed in 0.21s

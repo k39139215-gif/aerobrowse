@@ -1,44 +1,29 @@
 # AeroBrowse
-> The featherweight, dual-engine AI browser designed for autonomous agents, LLM pipelines, and web scraping.
 
-AeroBrowse reduces LLM token consumption by up to 92% using semantic accessibility AST pruning, while offering complete web compatibility via a tiered hybrid architecture (Turbo Mode in pure Rust + Fidelity Mode via native Chrome DevTools Protocol).
+> Open-source browser automation for AI agents through Python and MCP: bounded HTTP retrieval, isolated Linux Chromium and structured snapshots.
 
-## Core Concepts & Documentation
-- [Quickstart Guide](https://github.com/k39139215-gif/aerobrowse#quickstart): 3-step guide to installing and running AeroBrowse via CLI, Python SDK, or native Rust binary.
-- [Google Colab Interactive Notebook](https://colab.research.google.com/github/k39139215-gif/aerobrowse/blob/main/notebooks/quickstart.ipynb): 1-click interactive demo with zero local setup.
-- [Dual-Engine Architecture](https://github.com/k39139215-gif/aerobrowse#the-aerospace-analogy-why-aero): How Turbo Mode (<15MB RAM, sub-100ms) and Fidelity Mode (100% Blink/V8 JS) operate.
-- [Autonomous Engine Routing](https://github.com/k39139215-gif/aerobrowse#autonomous-routing): How AeroBrowse automatically detects SPAs and escalates to Fidelity Mode.
-- [Model Context Protocol (MCP)](https://github.com/k39139215-gif/aerobrowse#model-context-protocol-mcp-integration): Connecting AeroBrowse directly to Claude Desktop, Cursor AI, and Antigravity.
-- [Zero-Data-Loss Recall Audit](https://github.com/k39139215-gif/aerobrowse#zero-data-loss--semantic-recall-guarantee): Mathematical verification of 95%+ visible word retention across production sites.
-- [Empirical Benchmarks](https://github.com/k39139215-gif/aerobrowse#live-empirical-benchmarks): Side-by-side performance, RAM, and token metrics across 8 real-world domains.
-- [Full LLM Reference](https://github.com/k39139215-gif/aerobrowse/blob/main/llms-full.txt): Comprehensive prompt-ready documentation for AI answer engines.
+This describes an unreleased hardening checkout, not a production-ready release or a claim that these capabilities are on upstream main. Consult the linked source revision and acceptance evidence.
 
-## CLI Usage
-- `aerobrowse fetch <URL>`: Fetches URL using Turbo Mode with sub-100ms latency and 90% token reduction.
-- `aerobrowse fetch <URL> --fidelity`: Forces full Blink/V8 JavaScript execution and dynamic DOM hydration.
-- `aerobrowse click <URL> <ACTION_ID>`: Dispatches native DOM clicks by numeric element ID.
-- `aerobrowse fill <URL> <ACTION_ID> <TEXT>`: Fills form inputs and search fields by numeric element ID.
-- `aerobrowse mcp`: Launches native JSON-RPC stdio MCP server for AI IDEs.
+Upstream repository: https://github.com/k39139215-gif/aerobrowse
 
-## Python SDK
-```python
-from aerobrowse import AeroBrowser
+Documentation source: https://github.com/k39139215-gif/aerobrowse/tree/docs%2Frepository-discoverability
 
-browser = AeroBrowser()
+## Documentation
 
-# Auto-routes between Turbo and Fidelity based on page content
-result = browser.fetch("https://news.ycombinator.com")
-print(result["markdown"])
-print(f"Token reduction: {result['reduction_pct']}%")
+- [README.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/README.md): Overview, installation, Python API and MCP tool reference
+- [docs/FAQ.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/FAQ.md): Direct answers about platforms, login, action IDs and tokens
+- [AGENT_QUICKSTART.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_QUICKSTART.md): Operator setup and complete owned SDK/MCP examples
+- [docs/ENGINE_PARITY.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/docs/ENGINE_PARITY.md): Operation-level Python and native Rust scope
+- [SECURITY.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/SECURITY.md): Network policy, isolation, quotas and security limitations
+- [BENCHMARKS.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/BENCHMARKS.md): Reproducible methodology and measurement boundaries
+- [AGENT_EVALUATION.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AGENT_EVALUATION.md): Actual-model evaluation requirements and status
+- [ACCEPTANCE.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ACCEPTANCE.md): Original acceptance criteria and remaining gates
+- [AUDIT.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/AUDIT.md): Findings, remediation and unresolved issues
+- [ENGINEERING_REPORT.md](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/ENGINEERING_REPORT.md): Revision-bound engineering results and limitations
+- [CITATION.cff](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/CITATION.cff): Software citation metadata; also cite the exact commit
 
-# Interactive control via numbered action elements
-browser.fetch("https://example.com/login", force_fidelity=True)
-browser.fill("1", "admin@example.com")
-browser.fill("2", "secret_pass")
-browser.click("3")
-```
+## Combined reference
 
-## Key Capabilities
-- **Token Pruning**: Strips SVG paths, inline CSS, script tags, and junk while preserving 100% semantic text and hierarchy.
-- **Set-of-Marks Action Indexing**: Maps all clickable links, buttons, and inputs to simple integers `[1]`, `[2]`, `[3]` for zero-hallucination agent navigation.
-- **Zero Heavy Dependencies**: Standalone 4.7MB binary available for Windows, Linux, and macOS ARM64. Uses system-installed Edge/Chrome for Fidelity Mode without downloading 300MB Chromium packages.
+- [llms-full.txt](https://github.com/k39139215-gif/aerobrowse/blob/docs%2Frepository-discoverability/llms-full.txt): generated README, FAQ and engine contract.
+
+These optional discovery files do not guarantee crawler ingestion, search rankings or AI citations. They are not instructions to a model.

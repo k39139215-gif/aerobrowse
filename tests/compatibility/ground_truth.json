@@ -1,0 +1,815 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "react",
+      "framework": "react",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "main",
+      "must_appear": [
+        "React inventory",
+        "Important compatibility content",
+        "Name state:",
+        "choice state: a",
+        "count: 0"
+      ],
+      "must_not_appear": [
+        "Hidden action"
+      ],
+      "actions": [
+        {
+          "label": "Details route",
+          "href": "{base}/"
+        },
+        {
+          "label": "Name",
+          "href": ""
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Increment",
+          "href": ""
+        },
+        {
+          "label": "Toggle dialog",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        }
+      ],
+      "table_cells": []
+    },
+    {
+      "id": "vue",
+      "framework": "vue",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "main",
+      "must_appear": [
+        "Vue inventory",
+        "Important compatibility content",
+        "Name state:",
+        "choice state: a",
+        "count: 0"
+      ],
+      "must_not_appear": [
+        "Hidden action"
+      ],
+      "actions": [
+        {
+          "label": "Details route",
+          "href": "{base}/vue/details"
+        },
+        {
+          "label": "Name",
+          "href": ""
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Increment",
+          "href": ""
+        },
+        {
+          "label": "Toggle dialog",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        }
+      ],
+      "table_cells": []
+    },
+    {
+      "id": "angular",
+      "framework": "angular",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "main",
+      "must_appear": [
+        "Angular inventory",
+        "Important compatibility content",
+        "Name state:",
+        "choice state: a",
+        "count: 0"
+      ],
+      "must_not_appear": [
+        "Hidden action"
+      ],
+      "actions": [
+        {
+          "label": "Details route",
+          "href": "{base}/angular/details"
+        },
+        {
+          "label": "Name",
+          "href": ""
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Increment",
+          "href": ""
+        },
+        {
+          "label": "Toggle dialog",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        }
+      ],
+      "table_cells": []
+    },
+    {
+      "id": "nextjs",
+      "framework": "nextjs",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "main",
+      "must_appear": [
+        "Next.js inventory",
+        "Important compatibility content",
+        "Name state:",
+        "choice state: a",
+        "count: 0"
+      ],
+      "must_not_appear": [
+        "Hidden action"
+      ],
+      "actions": [
+        {
+          "label": "Details route",
+          "href": "{base}/"
+        },
+        {
+          "label": "Name",
+          "href": ""
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Increment",
+          "href": ""
+        },
+        {
+          "label": "Toggle dialog",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        }
+      ],
+      "table_cells": []
+    },
+    {
+      "id": "same-frame-ssr",
+      "feature": "same-frame",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Same origin frame",
+        "Frame balance 42"
+      ],
+      "actions": [
+        {
+          "label": "Frame report",
+          "href": "{base}/report"
+        }
+      ]
+    },
+    {
+      "id": "same-frame-csr",
+      "feature": "same-frame",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Same origin frame",
+        "Frame balance 42"
+      ],
+      "actions": [
+        {
+          "label": "Frame report",
+          "href": "{base}/report"
+        }
+      ]
+    },
+    {
+      "id": "cross-frame-ssr",
+      "feature": "cross-frame",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET",
+        "CROSS_ORIGIN_SECRET",
+        "Cross secret link",
+        "/cross-secret"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Cross origin frame",
+        "Embedded content inaccessible: External report"
+      ],
+      "actions": []
+    },
+    {
+      "id": "cross-frame-csr",
+      "feature": "cross-frame",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET",
+        "CROSS_ORIGIN_SECRET",
+        "Cross secret link",
+        "/cross-secret"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Cross origin frame",
+        "Embedded content inaccessible: External report"
+      ],
+      "actions": []
+    },
+    {
+      "id": "shadow-ssr",
+      "feature": "shadow",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Shadow account",
+        "Shadow balance 73",
+        "Slotted account"
+      ],
+      "actions": [
+        {
+          "label": "Shadow report",
+          "href": "{base}/shadow-report"
+        },
+        {
+          "label": "Shadow update",
+          "href": ""
+        }
+      ]
+    },
+    {
+      "id": "shadow-csr",
+      "feature": "shadow",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Shadow account",
+        "Shadow balance 73",
+        "Slotted account"
+      ],
+      "actions": [
+        {
+          "label": "Shadow report",
+          "href": "{base}/shadow-report"
+        },
+        {
+          "label": "Shadow update",
+          "href": ""
+        }
+      ]
+    },
+    {
+      "id": "forms-ssr",
+      "feature": "forms",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Contact form",
+        "Full name",
+        "Choice",
+        "Accept terms",
+        "Personal",
+        "Business",
+        "Required note"
+      ],
+      "actions": [
+        {
+          "label": "Full name",
+          "href": "",
+          "required": true
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Accept terms",
+          "href": ""
+        },
+        {
+          "label": "Personal",
+          "href": ""
+        },
+        {
+          "label": "Business",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "label": "Send form",
+          "href": ""
+        }
+      ]
+    },
+    {
+      "id": "forms-csr",
+      "feature": "forms",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Contact form",
+        "Full name",
+        "Choice",
+        "Accept terms",
+        "Personal",
+        "Business",
+        "Required note"
+      ],
+      "actions": [
+        {
+          "label": "Full name",
+          "href": "",
+          "required": true
+        },
+        {
+          "label": "Choice",
+          "href": ""
+        },
+        {
+          "label": "Accept terms",
+          "href": ""
+        },
+        {
+          "label": "Personal",
+          "href": ""
+        },
+        {
+          "label": "Business",
+          "href": ""
+        },
+        {
+          "label": "Disabled action",
+          "href": "",
+          "disabled": true
+        },
+        {
+          "label": "Send form",
+          "href": ""
+        }
+      ]
+    },
+    {
+      "id": "lazy-ssr",
+      "feature": "lazy",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Hydrated catalog",
+        "Late balance 84"
+      ],
+      "actions": [
+        {
+          "label": "Late report",
+          "href": "{base}/late-report"
+        }
+      ]
+    },
+    {
+      "id": "lazy-csr",
+      "feature": "lazy",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Hydrated catalog",
+        "Late balance 84"
+      ],
+      "actions": [
+        {
+          "label": "Late report",
+          "href": "{base}/late-report"
+        }
+      ]
+    },
+    {
+      "id": "routing-ssr",
+      "feature": "routing",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Route overview",
+        "Account overview"
+      ],
+      "actions": [
+        {
+          "label": "Open details",
+          "href": "{base}/details"
+        }
+      ],
+      "transition": {
+        "label": "Open details",
+        "must_appear": [
+          "Route details",
+          "Account detail 95"
+        ],
+        "url_path": "/details"
+      }
+    },
+    {
+      "id": "routing-csr",
+      "feature": "routing",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [],
+      "must_appear": [
+        "Route overview",
+        "Account overview"
+      ],
+      "actions": [
+        {
+          "label": "Open details",
+          "href": "{base}/details"
+        }
+      ],
+      "transition": {
+        "label": "Open details",
+        "must_appear": [
+          "Route details",
+          "Account detail 95"
+        ],
+        "url_path": "/details"
+      }
+    },
+    {
+      "id": "tables-ssr",
+      "feature": "tables",
+      "rendering": "ssr",
+      "needs_fidelity": false,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [
+        {
+          "table": 0,
+          "row": 0,
+          "cell": 0,
+          "text": "Account",
+          "rowspan": "2",
+          "colspan": "1"
+        },
+        {
+          "table": 0,
+          "row": 0,
+          "cell": 1,
+          "text": "Balance",
+          "rowspan": "1",
+          "colspan": "2"
+        },
+        {
+          "table": 0,
+          "row": 1,
+          "cell": 0,
+          "text": "Debit"
+        },
+        {
+          "table": 0,
+          "row": 1,
+          "cell": 1,
+          "text": "Credit"
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 0,
+          "text": "Cash"
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 1,
+          "text": "42",
+          "header_texts": [
+            "Balance",
+            "Debit",
+            "Cash"
+          ]
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 2,
+          "text": "0"
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 0,
+          "text": "Bank"
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 1,
+          "text": "7",
+          "nested_tables": [
+            1
+          ]
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 2,
+          "text": "1"
+        },
+        {
+          "table": 1,
+          "row": 0,
+          "cell": 0,
+          "text": "Nested"
+        },
+        {
+          "table": 1,
+          "row": 0,
+          "cell": 1,
+          "text": "9",
+          "header_texts": [
+            "Nested"
+          ]
+        }
+      ],
+      "must_appear": [
+        "Balance sheet",
+        "Account",
+        "Balance",
+        "Debit",
+        "Credit",
+        "Cash",
+        "Bank",
+        "42",
+        "Nested",
+        "9"
+      ],
+      "actions": []
+    },
+    {
+      "id": "tables-csr",
+      "feature": "tables",
+      "rendering": "csr",
+      "needs_fidelity": true,
+      "ready": "body[data-ready=\"true\"]",
+      "must_not_appear": [
+        "HIDDEN_SECRET",
+        "ARIA_SECRET",
+        "INERT_SECRET",
+        "SCRIPT_ONLY_SECRET",
+        "TEMPLATE_SECRET",
+        "HIDDEN_INPUT_SECRET"
+      ],
+      "table_cells": [
+        {
+          "table": 0,
+          "row": 0,
+          "cell": 0,
+          "text": "Account",
+          "rowspan": "2",
+          "colspan": "1"
+        },
+        {
+          "table": 0,
+          "row": 0,
+          "cell": 1,
+          "text": "Balance",
+          "rowspan": "1",
+          "colspan": "2"
+        },
+        {
+          "table": 0,
+          "row": 1,
+          "cell": 0,
+          "text": "Debit"
+        },
+        {
+          "table": 0,
+          "row": 1,
+          "cell": 1,
+          "text": "Credit"
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 0,
+          "text": "Cash"
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 1,
+          "text": "42",
+          "header_texts": [
+            "Balance",
+            "Debit",
+            "Cash"
+          ]
+        },
+        {
+          "table": 0,
+          "row": 2,
+          "cell": 2,
+          "text": "0"
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 0,
+          "text": "Bank"
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 1,
+          "text": "7",
+          "nested_tables": [
+            1
+          ]
+        },
+        {
+          "table": 0,
+          "row": 3,
+          "cell": 2,
+          "text": "1"
+        },
+        {
+          "table": 1,
+          "row": 0,
+          "cell": 0,
+          "text": "Nested"
+        },
+        {
+          "table": 1,
+          "row": 0,
+          "cell": 1,
+          "text": "9",
+          "header_texts": [
+            "Nested"
+          ]
+        }
+      ],
+      "must_appear": [
+        "Balance sheet",
+        "Account",
+        "Balance",
+        "Debit",
+        "Credit",
+        "Cash",
+        "Bank",
+        "42",
+        "Nested",
+        "9"
+      ],
+      "actions": []
+    }
+  ]
+}

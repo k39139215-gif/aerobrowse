@@ -1,0 +1,105 @@
+I001 [*] Import block is un-sorted or un-formatted
+  --> examples/crewai_agent.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from crewai.tools import tool
+ 8 | | from aerobrowse import AeroBrowser
+   | |__________________________________^
+ 9 |
+10 |   browser = AeroBrowser()
+   |
+help: Organize imports
+  |
+7 | from crewai.tools import tool
+8 +
+9 | from aerobrowse import AeroBrowser
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> examples/langchain_agent.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from langchain.tools import tool
+ 8 | | from aerobrowse import AeroBrowser
+   | |__________________________________^
+ 9 |
+10 |   browser = AeroBrowser()
+   |
+help: Organize imports
+  |
+7 | from langchain.tools import tool
+8 +
+9 | from aerobrowse import AeroBrowser
+  |
+
+UP035 `typing.List` is deprecated, use `list` instead
+ --> examples/llamaindex_reader.py:7:1
+  |
+5 | """
+6 |
+7 | from typing import List
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+8 | from llama_index.core.readers.base import BaseReader
+9 | from llama_index.core.schema import Document
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> examples/llamaindex_reader.py:7:1
+   |
+ 5 |   """
+ 6 |
+ 7 | / from typing import List
+ 8 | | from llama_index.core.readers.base import BaseReader
+ 9 | | from llama_index.core.schema import Document
+10 | | from aerobrowse import AeroBrowser
+   | |__________________________________^
+help: Organize imports
+   |
+7  | from typing import List
+8  +
+9  | from llama_index.core.readers.base import BaseReader
+10 | from llama_index.core.schema import Document
+11 +
+12 | from aerobrowse import AeroBrowser
+   |
+
+UP006 [*] Use `list` instead of `List` for type annotation
+  --> examples/llamaindex_reader.py:20:31
+   |
+18 |         self.browser = AeroBrowser()
+19 |
+20 |     def load_data(self, urls: List[str]) -> List[Document]:
+   |                               ^^^^
+21 |         docs = []
+22 |         for url in urls:
+   |
+help: Replace with `list`
+   |
+19 |
+   -     def load_data(self, urls: List[str]) -> List[Document]:
+20 +     def load_data(self, urls: list[str]) -> List[Document]:
+21 |         docs = []
+   |
+
+UP006 [*] Use `list` instead of `List` for type annotation
+  --> examples/llamaindex_reader.py:20:45
+   |
+18 |         self.browser = AeroBrowser()
+19 |
+20 |     def load_data(self, urls: List[str]) -> List[Document]:
+   |                                             ^^^^
+21 |         docs = []
+22 |         for url in urls:
+   |
+help: Replace with `list`
+   |
+19 |
+   -     def load_data(self, urls: List[str]) -> List[Document]:
+20 +     def load_data(self, urls: List[str]) -> list[Document]:
+21 |         docs = []
+   |
+
+Found 6 errors.
+[*] 5 fixable with `--fix`.

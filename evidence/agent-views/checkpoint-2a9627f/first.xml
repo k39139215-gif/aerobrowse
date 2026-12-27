@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="6" time="30.331" timestamp="2026-12-13T13:35:57.429233+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_agent_views" name="test_budgeted_fetch_reassembles_unicode_and_duplicate_actions" time="2.515" /><testcase classname="tests.test_agent_views" name="test_invalid_view_options_and_navigation_invalidation" time="1.161"><failure message="assert None">tests/test_agent_views.py:76: in test_invalid_view_options_and_navigation_invalidation
+    assert first[key]
+E   assert None</failure></testcase><testcase classname="tests.test_agent_views" name="test_budget_errors_do_not_return_unbounded_page_content" time="2.005" /><testcase classname="tests.test_agent_views" name="test_owned_views_reject_foreign_and_concurrent_cursor_reuse" time="1.075"><failure message="assert None">tests/test_agent_views.py:109: in test_owned_views_reject_foreign_and_concurrent_cursor_reuse
+    assert options["cursor"]
+E   assert None</failure></testcase><testcase classname="tests.browser.test_live_views" name="test_live_diff_ignores_id_churn_but_keeps_changed_controls_executable" time="8.023" /><testcase classname="tests.browser.test_live_views" name="test_stdio_mcp_paging_and_long_text_replacement" time="10.016"><failure message="AssertionError: assert ('a8de3a004426...dbeb171a11c1f' == 'a8de3a004426...dbeb171a11c1f'&#10;  &#10;    a8de3a0044264a15987dbeb171a11c1f and None)">tests/browser/test_live_views.py:72: in test_stdio_mcp_paging_and_long_text_replacement
+    assert part["generation"] == page["generation"] and part["next_cursor"]
+E   AssertionError: assert ('a8de3a004426...dbeb171a11c1f' == 'a8de3a004426...dbeb171a11c1f'
+E     
+E       a8de3a0044264a15987dbeb171a11c1f and None)</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-13",
+  "scope": "Direct Python Fidelity on visible article-ad frames",
+  "cross": {
+    "id": "article-ad-cross-origin",
+    "must_appear": [
+      "Embedded content inaccessible: Ad space"
+    ],
+    "must_not_appear": [
+      "Sponsor copy",
+      "HIDDEN_AD"
+    ]
+  },
+  "same": {
+    "id": "article-ad-same-origin",
+    "must_appear": [
+      "Sponsor copy"
+    ],
+    "must_not_appear": [
+      "Embedded content inaccessible: Ad space",
+      "HIDDEN_AD"
+    ]
+  }
+}

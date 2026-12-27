@@ -1,0 +1,13 @@
+[package]
+name = "aerobrowse-native-prototype"
+version = "0.2.0"
+edition = "2021"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+aerobrowse = { path = ".." }
+pyo3 = { version = "0.30.1", features = ["extension-module"] }
+tokio = { version = "1.38", features = ["rt-multi-thread", "time"] }

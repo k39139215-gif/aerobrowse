@@ -1,0 +1,60 @@
+   Compiling aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.93s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)
+
+running 20 tests
+test native_browser::diagnostics::tests::diagnostic_limit_is_strict ... ok
+test native_browser::diagnostics::tests::navigation_resets_only_on_new_main_document ... ok
+test native_browser::diagnostics::tests::network_records_finish_fail_and_redact_urls ... ok
+test native_browser::tests::shared_actions_require_exact_nodes_and_generation ... ok
+test native_browser::diagnostics::tests::console_and_urls_are_bounded_without_retaining_handles_or_bodies ... ok
+test native_mcp::tests::search_preserves_unicode_offsets_and_complete_characters ... ok
+test native_network::tests::socket_origins_require_canonical_scheme_host_and_port ... ok
+test native_network::tests::defaults_deny_private_and_explicit_cidrs_are_narrow ... ok
+test native_network::tests::authorization_is_validated_replaced_and_cleared_by_origin ... ok
+test native_browser::diagnostics::tests::buffers_are_bounded_and_recent_with_explicit_drops ... ok
+test native_browser::websocket::tests::socket_messages_enforce_decoded_byte_limits ... ok
+test security::tests::blocked_networks_and_schemes ... ok
+test security::tests::public_addresses ... ok
+test turbo::tests::identity_is_case_insensitive_but_other_encodings_fail ... FAILED
+test pruner::tests::hidden_descendant_text_does_not_escape_in_action_labels ... ok
+test pruner::tests::hidden_ancestors_and_credential_urls_do_not_leak_into_actions ... ok
+test pruner::tests::does_not_expose_form_values_as_actions ... ok
+test pruner::tests::accessible_name_priority_and_image_text_match_static_contract ... ok
+test pruner::tests::shared_pruner_vectors ... FAILED
+test pruner::tests::measures_real_tokens_and_rejects_deep_documents ... ok
+
+failures:
+
+---- turbo::tests::identity_is_case_insensitive_but_other_encodings_fail stdout ----
+
+thread 'turbo::tests::identity_is_case_insensitive_but_other_encodings_fail' (755) panicked at src/turbo.rs:124:13:
+IDENTITY
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- pruner::tests::shared_pruner_vectors stdout ----
+
+thread 'pruner::tests::shared_pruner_vectors' (752) panicked at src/pruner.rs:409:9:
+"removed_subtree_labels" actions: [Object {"href": Null, "label": String("Open SVGSECRET LINKSECRET now")}, Object {"href": String("https://leak.example/"), "label": String("LINKSECRET")}]
+"removed_subtree_labels" leaked "SVGSECRET"
+"removed_subtree_labels" leaked "LINKSECRET"
+"removed_subtree_labels" leaked "leak.example"
+"hidden_image_label" actions: [Object {"href": Null, "label": String("IMAGESECRET")}]
+"hidden_image_label" leaked "IMAGESECRET"
+"script_notice_not_content" needs_fidelity
+"split_notice" needs_fidelity
+"noscript_notice" needs_fidelity
+"mount_single_quote" needs_fidelity
+"mount_unquoted" needs_fidelity
+"attribute_not_markup" needs_fidelity
+"template_mount" needs_fidelity
+"twenty_nine_words" needs_fidelity
+
+
+failures:
+    pruner::tests::shared_pruner_vectors
+    turbo::tests::identity_is_case_insensitive_but_other_encodings_fail
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+error: test failed, to rerun pass `--bin aerobrowse`

@@ -5,9 +5,11 @@ Drop-in custom tool for CrewAI research agents.
 """
 
 from crewai.tools import tool
+
 from aerobrowse import AeroBrowser
 
 browser = AeroBrowser()
+
 
 @tool("AeroBrowse Web Reader")
 def read_web_page(url: str) -> str:
@@ -17,6 +19,7 @@ def read_web_page(url: str) -> str:
     """
     res = browser.fetch(url)
     return res["markdown"]
+
 
 if __name__ == "__main__":
     print("CrewAI Tool ready with AeroBrowser.")

@@ -1,0 +1,148 @@
+{
+  "claim": "Measure the CPU boundary fix on one owned supervised static navigation path.",
+  "before": "/var/tmp/aero-verification-20261216/before",
+  "after": "/var/tmp/aero-verification-20261216/after",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "cpu_count": 12,
+  "fixture_sha256": "2616e35f6d01c26998d4c0619dba450d7c394bba9da22d38e5868377e6581f1a",
+  "verified_results": 310,
+  "server_requests": 310,
+  "errors": 0,
+  "comparisons": {
+    "cold_sdk_ms": {
+      "before": {
+        "rounds": [
+          785.969034,
+          608.021536,
+          690.435794,
+          628.903663,
+          645.410015
+        ],
+        "median": 645.410015,
+        "minimum": 608.021536,
+        "maximum": 785.969034
+      },
+      "after": {
+        "rounds": [
+          646.823804,
+          817.973476,
+          687.825266,
+          652.885926,
+          467.30223
+        ],
+        "median": 652.885926,
+        "minimum": 467.30223,
+        "maximum": 817.973476
+      },
+      "after_classification": "within_spread"
+    },
+    "cold_launch_ms": {
+      "before": {
+        "rounds": [
+          1230.706487,
+          862.016117,
+          971.063858,
+          882.925192,
+          911.03134
+        ],
+        "median": 911.03134,
+        "minimum": 862.016117,
+        "maximum": 1230.706487
+      },
+      "after": {
+        "rounds": [
+          968.673319,
+          1122.610233,
+          949.716089,
+          922.829713,
+          643.560094
+        ],
+        "median": 949.716089,
+        "minimum": 643.560094,
+        "maximum": 1122.610233
+      },
+      "after_classification": "within_spread"
+    },
+    "warm_sdk_ms": {
+      "before": {
+        "rounds": [
+          13.1942715,
+          11.8419735,
+          11.818742499999999,
+          10.979473,
+          11.2542115
+        ],
+        "median": 11.818742499999999,
+        "minimum": 10.979473,
+        "maximum": 13.1942715
+      },
+      "after": {
+        "rounds": [
+          12.5339025,
+          11.7390005,
+          11.604907,
+          12.1897095,
+          7.653734
+        ],
+        "median": 11.7390005,
+        "minimum": 7.653734,
+        "maximum": 12.5339025
+      },
+      "after_classification": "within_spread"
+    },
+    "resource_check_us": {
+      "before": {
+        "rounds": [
+          218.70090599999997,
+          254.97224400000002,
+          258.429088,
+          198.55706400000003,
+          147.334086
+        ],
+        "median": 218.70090599999997,
+        "minimum": 147.334086,
+        "maximum": 258.429088
+      },
+      "after": {
+        "rounds": [
+          288.04059,
+          295.98351199999996,
+          297.893362,
+          294.675318,
+          135.87314600000002
+        ],
+        "median": 294.675318,
+        "minimum": 135.87314600000002,
+        "maximum": 297.893362
+      },
+      "after_classification": "within_spread"
+    }
+  },
+  "profile_total_seconds": 0.794021589,
+  "profile_resource_functions": [
+    {
+      "file": "/var/tmp/aero-verification-20261216/after/aerobrowse/runtime.py",
+      "line": 612,
+      "function": "_check_resource_limits",
+      "calls": 100,
+      "self_seconds": 0.001488912,
+      "cumulative_seconds": 0.07427905800000001
+    },
+    {
+      "file": "/var/tmp/aero-verification-20261216/after/aerobrowse/runtime.py",
+      "line": 590,
+      "function": "_check_cpu_budget",
+      "calls": 108,
+      "self_seconds": 0.000471368,
+      "cumulative_seconds": 0.03163481
+    },
+    {
+      "file": "/var/tmp/aero-verification-20261216/after/aerobrowse/runtime.py",
+      "line": 125,
+      "function": "cpu_seconds",
+      "calls": 108,
+      "self_seconds": 0.002578743,
+      "cumulative_seconds": 0.031163442000000003
+    }
+  ]
+}

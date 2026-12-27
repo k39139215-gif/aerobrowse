@@ -1,0 +1,59 @@
+{
+  "elapsed": 1.212497514000006,
+  "ready": true,
+  "poll": null,
+  "samples": [
+    {
+      "at": 0.002209811999989597,
+      "status": "running",
+      "cpu": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        5,
+        0,
+        16384,
+        0,
+        1692,
+        0
+      ],
+      "children": [],
+      "wait": "0"
+    },
+    {
+      "at": 1.0083790720000252,
+      "status": "disk-sleep",
+      "cpu": [
+        0.31,
+        0.26,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "io": [
+        557,
+        2,
+        99921920,
+        0,
+        1564859,
+        9
+      ],
+      "children": [],
+      "wait": "0"
+    }
+  ],
+  "command": [
+    "node",
+    "/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/tests/compatibility/node_modules/next/dist/bin/next",
+    "start",
+    "/var/tmp/aero-p3-w3OoWi1x/resume-20261216/after/tests/compatibility/nextjs",
+    "-p",
+    "34845",
+    "-H",
+    "127.0.0.1"
+  ]
+}

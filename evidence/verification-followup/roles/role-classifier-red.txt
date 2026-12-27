@@ -1,0 +1,20 @@
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+______ test_playwright_driver_is_identified_from_executable_and_arguments ______
+
+    def test_playwright_driver_is_identified_from_executable_and_arguments():
+        command = [
+            "/venv/site-packages/playwright/driver/node",
+            "/venv/site-packages/playwright/driver/package/cli.js",
+            "run-driver",
+        ]
+>       assert role(command, "node-MainThread", 1, "direct") == "Playwright Node driver"
+E       AssertionError: assert 'Unknown' == 'Playwright Node driver'
+E         
+E         - Playwright Node driver
+E         + Unknown
+
+evidence/verification-followup/test_role_classifier.py:10: AssertionError
+=========================== short test summary info ============================
+FAILED evidence/verification-followup/test_role_classifier.py::test_playwright_driver_is_identified_from_executable_and_arguments
+1 failed, 2 passed in 1.58s

@@ -1,0 +1,17 @@
+{
+  "aerobrowse/actions.py": "c9812dc0a3a5dfbd5420edbe92e67730acb3b8c665511e040f7241ce7d453b34",
+  "aerobrowse/action_runtime.js": "178b6b14c50c6784c0cd6f90a5798f02d834faea667d7ddcc5ec2a4538b831d8",
+  "aerobrowse/portable_runtime.js": "8cf31b556d39a2862fe8d4702d12a88924fd821a331c8fc0fbb4d3e9e68c3237",
+  "aerobrowse/fidelity.py": "b8cb61c13acd22414007f0b2c2ea46177f2c12f8ea113397a002b6459891be7e",
+  "aerobrowse/engine.py": "b56aade68573a62a09a78c7aea8bdc69788ffdf311182a19bc5a45ca71d131b4",
+  "aerobrowse/sdk.py": "6935f29add0d91827fa4dc4473dafa44298fe6386e9fc786e2d31e8a2a021a64",
+  "aerobrowse/security.py": "97193c087550d8a23da9f3d898f4eac6a7790fba7458ba683c99690ffd00fc56",
+  "aerobrowse/runtime.py": "428ec4ae492ce90b8011a0132a0f59f257ba786508b26787d2eead4da6cabebd",
+  "aerobrowse/mcp_server.py": "2c883f5bb7f51a87ac35f463562f4d393b7911085d31f98f5104a1b0e4ec357b",
+  "rust_core/src/native_portable.rs": "93eabdbeb77555fb0b8308ea04e62dc379e5696c2a02361ad83c73e75a315939",
+  "rust_core/src/native_network.rs": "f6d7504af49c6626af1aa72ca693978dca20842aa42c10dcd56bf735ea1f5a9f",
+  "rust_core/src/native_browser.rs": "11afbc2eb19d140b530509bede7d07013b5f9fb65fe33ec0d9e84ee1a071d5aa",
+  "rust_core/src/native_mcp.rs": "c1bef884f49a42d0147256722d36eb4862bdf99c698dd00fee2459f8e50d4371",
+  "rust_core/src/native_tools.json": "e859d77a11ea70142d29bc5e95c4865466ea517f91eba76a10d6cd07681923bf",
+  "tests/test_chunked_transfers.py": "224ec167d2a75eb56af0394bff8d6ed4ced3c453f89a85ad3bbad8086681d0bf"
+}

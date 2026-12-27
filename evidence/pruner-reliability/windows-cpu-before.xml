@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="1" tests="2" time="12.156" timestamp="2026-12-12T12:55:19.181417+05:30" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.runtime.test_reliability_gates" name="test_cumulative_cpu_budget_kills_busy_descendants_and_returns_resource_error[False]" time="11.190"><failure message="subprocess.TimeoutExpired: Command '['C:\\Users\\kartik\\Documents\\Codex\\2026-12-03\\this-is-the-continuation-chat-for\\work\\aero-speed\\.venv\\Scripts\\python.exe', '-c', 'import sys;sys.stdin.readline();\nwhile True: pass']' timed out after 8 seconds">in_flight = False
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform not in {"linux", "win32"}, reason="kernel CPU accounting")
+    @pytest.mark.parametrize("in_flight", [False, True])
+    def test_cumulative_cpu_budget_kills_busy_descendants_and_returns_resource_error(
+        in_flight,
+    ):
+        if in_flight and sys.platform == "win32":
+            pytest.skip("SIGSTOP in-flight injection is Linux-only")
+        async def run():
+            manager = SessionManager(
+                max_sessions=1,
+                allow_networks=("127.0.0.1/32",),
+                resource_limits=ResourceLimits(cpu_seconds=2, cpu_percent=100),
+            )
+            sid = await manager.create("owner")
+            child = None
+            try:
+                assert (await manager.call("owner", sid, "snapshot"))["error"][
+                    "code"
+                ] == "NO_ACTIVE_PAGE"
+                worker = manager._sessions[sid].worker
+                pid = worker.pid
+                child = await asyncio.to_thread(
+                    subprocess.Popen,
+                    [
+                        sys.executable,
+                        "-c",
+                        "import sys;sys.stdin.readline();\nwhile True: pass",
+                    ],
+                    stdin=subprocess.PIPE,
+                )
+                worker.group.attach(child if sys.platform == "win32" else child.pid)
+                child.stdin.write(b"go\n")
+                child.stdin.flush()
+                if in_flight:
+                    os.kill(pid, signal.SIGSTOP)
+                    pending = asyncio.create_task(manager.call("owner", sid, "snapshot"))
+                await asyncio.to_thread(child.wait, timeout=8)
+                assert child.returncode != 0
+                result = (
+                    await pending
+                    if in_flight
+                    else await manager.call("owner", sid, "snapshot")
+                )
+                assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+                assert manager.active_sessions == 0 and not psutil.pid_exists(pid)
+                replacement = await manager.create("owner")
+                assert (await manager.call("owner", replacement, "snapshot"))["error"][
+                    "code"
+                ] == "NO_ACTIVE_PAGE"
+            finally:
+                if child is not None:
+                    if child.poll() is None:
+                        child.kill()
+                        await asyncio.to_thread(child.wait, timeout=5)
+                    child.stdin.close()
+                await manager.close_all()
+    
+&gt;       asyncio.run(run())
+
+tests\runtime\test_reliability_gates.py:79: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\asyncio\runners.py:190: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\asyncio\base_events.py:654: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\runtime\test_reliability_gates.py:58: in run
+    await asyncio.to_thread(child.wait, timeout=8)
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\asyncio\threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\subprocess.py:1264: in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = &lt;Popen: returncode: 1 args: ['C:\\Users\\kartik\\Documents\\Codex\\2026-12-0...&gt;
+timeout = 8
+
+    def _wait(self, timeout):
+        """Internal implementation of wait() on Windows."""
+        if timeout is None:
+            timeout_millis = _winapi.INFINITE
+        elif timeout &lt;= 0:
+            timeout_millis = 0
+        else:
+            timeout_millis = int(timeout * 1000)
+        if self.returncode is None:
+            # API note: Returns immediately if timeout_millis == 0.
+            result = _winapi.WaitForSingleObject(self._handle,
+                                                 timeout_millis)
+            if result == _winapi.WAIT_TIMEOUT:
+&gt;               raise TimeoutExpired(self.args, timeout)
+E               subprocess.TimeoutExpired: Command '['C:\\Users\\kartik\\Documents\\Codex\\2026-12-03\\this-is-the-continuation-chat-for\\work\\aero-speed\\.venv\\Scripts\\python.exe', '-c', 'import sys;sys.stdin.readline();\nwhile True: pass']' timed out after 8 seconds
+
+..\..\..\..\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\Lib\subprocess.py:1593: TimeoutExpired</failure></testcase><testcase classname="tests.runtime.test_reliability_gates" name="test_cumulative_cpu_budget_kills_busy_descendants_and_returns_resource_error[True]" time="0.001"><skipped type="pytest.skip" message="SIGSTOP in-flight injection is Linux-only">C:\Users\kartik\.codex\worktrees\aerobrowse-rust-continuation\aero-speed\tests\runtime\test_reliability_gates.py:28: SIGSTOP in-flight injection is Linux-only</skipped></testcase></testsuite></testsuites>

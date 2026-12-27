@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="7.676" timestamp="2026-12-13T12:19:47.256570+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.browser.test_initial_navigation" name="test_noisy_unfilled_regions_have_one_deadline" time="5.280"><failure message="assert 57.37 &gt;= 350">tests/browser/test_initial_navigation.py:76: in test_noisy_unfilled_regions_have_one_deadline
+    assert first["elapsed_ms"] &gt;= 350
+E   assert 57.37 &gt;= 350</failure></testcase></testsuite></testsuites>

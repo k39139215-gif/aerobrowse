@@ -1,0 +1,12 @@
+{
+  "before": "/var/tmp/aero-startup-20261219b/before",
+  "after": "/var/tmp/aero-startup-20261219b/after",
+  "before_files": 77,
+  "after_files": 77,
+  "changed_paths": [
+    "aerobrowse/engine.py"
+  ],
+  "before_engine_sha256": "32e4daf76eaaac6ace8148d5306fbfb504f3c634b21de60d8c70ed5c8186b84c",
+  "after_engine_sha256": "91e69663d68275117925791e6442fb6fb67d79e5c10f01d16c661199fe9f534d",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+}

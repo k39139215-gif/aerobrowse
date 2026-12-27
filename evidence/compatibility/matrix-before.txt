@@ -1,0 +1,142 @@
+................F.FF..FF........                                         [100%]
+=================================== FAILURES ===================================
+______________________ test_framework_escalation[angular] ______________________
+
+case = {'id': 'angular', 'framework': 'angular', 'rendering': 'csr', 'needs_fidelity': True, ...}
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "framework" in c], ids=lambda c: c["id"])
+    def test_framework_escalation(case):
+        with server(case["framework"]) as base, AeroBrowser(default_mode="turbo", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(base)
+            assert result["success"], result
+>           assert result["needs_fidelity"] is case["needs_fidelity"]
+E           assert False is True
+
+tests/compatibility/test_matrix.py:36: AssertionError
+----------------------------- Captured stderr call -----------------------------
+127.0.0.1 - - [12/Dec/2026 15:43:13] "GET / HTTP/1.1" 200 -
+____________ test_browser_matches_registered_truth[same-frame-ssr] _____________
+
+case = {'id': 'same-frame-ssr', 'feature': 'same-frame', 'rendering': 'ssr', 'needs_fidelity': False, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+>           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])
+E             
+E             At index 0 diff: ['Frame balance 42'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError
+____________ test_browser_matches_registered_truth[same-frame-csr] _____________
+
+case = {'id': 'same-frame-csr', 'feature': 'same-frame', 'rendering': 'csr', 'needs_fidelity': True, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+>           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Frame balance 42'], [], []) == ([], [], [('F...187/report')])
+E             
+E             At index 0 diff: ['Frame balance 42'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError
+______________ test_browser_matches_registered_truth[shadow-ssr] _______________
+
+case = {'id': 'shadow-ssr', 'feature': 'shadow', 'rendering': 'ssr', 'needs_fidelity': False, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+>           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])
+E             
+E             At index 0 diff: ['Shadow balance 73'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError
+______________ test_browser_matches_registered_truth[shadow-csr] _______________
+
+case = {'id': 'shadow-csr', 'feature': 'shadow', 'rendering': 'csr', 'needs_fidelity': True, ...}
+owned = 'http://127.0.0.1:36187'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("case", [c for c in cases() if "feature" in c], ids=lambda c: c["id"])
+    def test_browser_matches_registered_truth(case, owned):
+        import json
+    
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            result = browser.fetch(owned + "/" + case["id"])
+            assert result["success"], result
+            browser._fidelity.current_page.wait_for_selector(case["ready"], state="attached", timeout=10000)
+            result = browser.snapshot()
+            assert result["success"], result
+            missing = [text for text in case["must_appear"] if text not in result["markdown"]]
+            output = json.dumps({k: result.get(k) for k in ("markdown", "title", "actions", "tables")})
+            leaks = [text for text in case["must_not_appear"] if text in output]
+            expected = sorted((a["label"], a["href"].replace("{base}", owned)) for a in case["actions"])
+            actual = sorted((a["label"], a["href"]) for a in result["actions"])
+>           assert (missing, leaks, actual) == ([], [], expected)
+E           AssertionError: assert (['Shadow bal... 73'], [], []) == ([], [], [('S...update', '')])
+E             
+E             At index 0 diff: ['Shadow balance 73'] != []
+E             Use -v to get more diff
+
+tests/compatibility/test_matrix.py:56: AssertionError
+=========================== short test summary info ============================
+FAILED tests/compatibility/test_matrix.py::test_framework_escalation[angular]
+FAILED tests/compatibility/test_matrix.py::test_browser_matches_registered_truth[same-frame-ssr]
+FAILED tests/compatibility/test_matrix.py::test_browser_matches_registered_truth[same-frame-csr]
+FAILED tests/compatibility/test_matrix.py::test_browser_matches_registered_truth[shadow-ssr]
+FAILED tests/compatibility/test_matrix.py::test_browser_matches_registered_truth[shadow-csr]
+5 failed, 27 passed in 66.18s (0:01:06)

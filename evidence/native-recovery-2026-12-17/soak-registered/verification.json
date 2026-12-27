@@ -1,0 +1,108 @@
+{
+  "replay_verified": true,
+  "registered_gate_passed": false,
+  "violations": [
+    "threads"
+  ],
+  "commit": "4854c3e11ca0e4af21b1ae4830356771cf179244",
+  "source_sha256": "5d9d43a9a0c0fb91c94d17f4d7521b6cebe4f42419ca06f95bfe1bc3af0a1e9a",
+  "frozen_files_verified": 1864,
+  "binary_sha256": "41ba85e1babd146a4dedb81802912cf913cc2ec7ed9b1290e073db140e07e6f8",
+  "cycles": 613,
+  "snapshots_token_verified": 1840,
+  "scheduled_samples": 211,
+  "max_scheduled_lateness_seconds": 0.0018012860000453657,
+  "complete_pss_cycles": 613,
+  "process_identities": 12874,
+  "observed_identities": 12895,
+  "survivors": [],
+  "assessment": {
+    "violations": [
+      "threads"
+    ],
+    "warmed_rss_bytes": 37472256.0,
+    "minute_minima_bytes": [
+      37449728,
+      37490688,
+      37511168,
+      37531648,
+      37539840,
+      37543936,
+      37548032,
+      37548032,
+      37564416,
+      37580800,
+      37588992,
+      37601280,
+      37605376,
+      37605376,
+      37609472,
+      37613568,
+      37617664,
+      37625856,
+      37625856,
+      37625856,
+      37625856,
+      37625856,
+      37629952,
+      37629952,
+      37638144,
+      37638144,
+      37638144,
+      37642240,
+      37646336,
+      37646336
+    ],
+    "max_growth_percent": 0.46455703120730174,
+    "last_growth_bytes": 174080.0,
+    "last_growth_percent": 0.46455703120730174,
+    "slope_bytes_per_minute": 2048.0,
+    "concordance": 0.8571428571428571,
+    "projected_30_minute_growth_percent": 0.16396130513198884,
+    "cleanup_counts": {
+      "threads": [
+        15,
+        16
+      ],
+      "fds": [
+        9
+      ],
+      "processes": [
+        0
+      ],
+      "active_sessions": [
+        0
+      ]
+    },
+    "cleanup_samples": 523,
+    "historical_monotonic_windows": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      23
+    ],
+    "success": false
+  },
+  "runtime_started_at": "2026-12-19T14:49:55.783910+00:00",
+  "runtime_finished_at": "2026-12-19T15:25:05.141242+00:00",
+  "raw_file_sha256": {
+    "freeze.json": "b642f055d8311d8c4d86b2dd808e6830442f3d1031ddf397b453a0c5b90d8c38",
+    "operations.jsonl": "f61f6aa111b9e8063034bb69c7cb4c5aa1f7a9bbe760706abeafbe1ae0be6f98",
+    "pss.jsonl": "b5b3f4703083c510043ae194718f560ad610a490798c94ef2b14aaf3dff6318b",
+    "samples.jsonl": "f6bb7ff4d55f2aa6863710683926cbf656a873218708973e298a6a80b928b509",
+    "scheduled.jsonl": "a97dd36a405b4c0ceb7469ed30b103301d94ea435f50a7541f19a0013ecb66ff",
+    "summary.json": "fb435bca5526133988618244896b9056171eea34baf2650f14d77c3743107189"
+  }
+}

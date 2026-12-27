@@ -1,0 +1,117 @@
+{
+  "commit": "6f0e28d58d032e07110b012b4ae1e484c715a1a7",
+  "source_sha256": "a09d217a2488b893b402eb0849997331d79aaff94fccb7c7d4f439be01cfa122",
+  "freeze_sha256": "0900a93b45aeb3b860f22f061d350c58489842e51471bf3c2a825dafa3271b29",
+  "scope": "30-minute Python parent memory and browser-worker cleanup on this Linux/WSL fixture",
+  "thirty_minute_gate_closed": true,
+  "runs": {
+    "control": {
+      "duration_seconds": 2100.045641233,
+      "measured_seconds": 1800.045641233,
+      "workload_cycles": 0,
+      "warmed_rss_bytes": 42323968,
+      "max_minute_minimum_growth_bytes": 0,
+      "max_minute_minimum_growth_percent": 0.0,
+      "final_cleanup_rss_bytes": 42323968,
+      "slope_bytes_per_minute": 0.0,
+      "concordance": 0.0,
+      "projected_30_minute_growth_percent": 0.0,
+      "cleanup_counts_including_last_cycle": {
+        "threads": [
+          2
+        ],
+        "processes": [
+          0
+        ],
+        "fds": [
+          10
+        ],
+        "active_sessions": [
+          0
+        ]
+      },
+      "measured_bin_cleanup_samples": 449,
+      "post_warmup_cleanup_samples_including_last_cycle": 450,
+      "periodic_samples": 211,
+      "snapshot_sha256": {
+        "allocation-0000.snapshot": "264c6f20a208d75cc4c1eef38e4a26180aab294cc53c9b41ca966e58a87e98f1",
+        "allocation-0300.snapshot": "68f8e114760ae22439d7e68a1da961c4063d992ce4a9f360c2a28abf6a9dabe6",
+        "allocation-0600.snapshot": "b133dc5f49981d4ec275ef59c8a787dbe90dc858dde5172a57c6559b56d89ba6",
+        "allocation-0900.snapshot": "b63cc1ac88a3e91dadd032ff13c5cf07f99486137966eb235d6d2f0db01fcf54",
+        "allocation-1200.snapshot": "019307b84ee76683af57f215204fc98147c30c328acf9f6f75e0e9563fb8742a",
+        "allocation-1500.snapshot": "0100d744973004d0fa419fde16ce7f354db55052e99f5860ebc0081266bb24fa",
+        "allocation-1800.snapshot": "4fc45e86e1ac85c4578f07f6068517c80885644a852e27c457d422dea28277e6",
+        "allocation-2100.snapshot": "907bf1e78a33a7723257987d15e5df5fc666f0b57634c711528e18629b6c6b62"
+      },
+      "maximum_lateness_seconds": 0.006901669999933802,
+      "final_live_traced_growth_bytes": 1336,
+      "final_live_traced_growth_allocations": 20,
+      "tracer_overhead_growth_bytes": 512,
+      "gc_collections_after_warmup": 0,
+      "gc_uncollectable": 0,
+      "historical_monotonic_windows": [],
+      "registered_protocol_pass": true
+    },
+    "workload": {
+      "duration_seconds": 2102.041076605,
+      "measured_seconds": 1802.041076605,
+      "workload_cycles": 618,
+      "warmed_rss_bytes": 131268608,
+      "max_minute_minimum_growth_bytes": 1761280,
+      "max_minute_minimum_growth_percent": 1.3417373939091364,
+      "final_cleanup_rss_bytes": 133025792,
+      "slope_bytes_per_minute": 1575.3846153846155,
+      "concordance": 0.47619047619047616,
+      "projected_30_minute_growth_percent": 0.036003686777526016,
+      "cleanup_counts_including_last_cycle": {
+        "threads": [
+          3
+        ],
+        "processes": [
+          0
+        ],
+        "fds": [
+          10
+        ],
+        "active_sessions": [
+          0
+        ]
+      },
+      "measured_bin_cleanup_samples": 535,
+      "post_warmup_cleanup_samples_including_last_cycle": 536,
+      "periodic_samples": 211,
+      "snapshot_sha256": {
+        "allocation-0000.snapshot": "f683695a3996ba2c6c24f66a2d23592fb5210a34ac7cefdd2ba67e9c835fd382",
+        "allocation-0300.snapshot": "c6be01bdf6f75237e15288986336a8f9acb5122207a3de1e4d8206ac6d364e14",
+        "allocation-0600.snapshot": "9a727ad89d6c41402475c06a6eb250d28e1251cee82d636fbf42b068089afc1a",
+        "allocation-0900.snapshot": "1eb6cd3c77544cfb6e97d18b9c8d3c285846bc093cacea18aedd795c4ef3e8f0",
+        "allocation-1200.snapshot": "057733f2fa0724100954fee256ac2a26dc112806244ec2139a76dac29eed0df1",
+        "allocation-1500.snapshot": "8a03443bd82a7dc68ef7f6f8321c2bbc12aee8c88a401df7178527d345d3a3dd",
+        "allocation-1800.snapshot": "7c32d381712b736cc70c58cc40d2bea9a31251cea9cfca2bc00ddb48fcfa58c4",
+        "allocation-2100.snapshot": "6cc2367ca35fe438224e6f51b7cdbc635fba10ef21bacee6b90ec1c549090365"
+      },
+      "maximum_lateness_seconds": 0.01048124299995834,
+      "final_live_traced_growth_bytes": 27570,
+      "final_live_traced_growth_allocations": 490,
+      "tracer_overhead_growth_bytes": 17280,
+      "gc_collections_after_warmup": 6,
+      "gc_uncollectable": 0,
+      "historical_monotonic_windows": [
+        0,
+        1
+      ],
+      "registered_protocol_pass": true
+    }
+  },
+  "historical_failed_receipts": {
+    "evidence/phase2/soak-verified-20261212.jsonl": "de1005c30b0dce318cbab04c0a6c32604d9987bc9b6f4bca6fabb77326b735de",
+    "evidence/phase2/soak-verified-20261212.json": "eb9d5a352ac5baa3e4459e6295d75ddb39289c542a27d85e3bf42e4a0cf75c9c"
+  },
+  "limitations": [
+    "The previous detector still flags workload windows; its failed receipt remains failed.",
+    "RSS growth is measured; its exact allocator or native cause is not proven.",
+    "Tracing covers parent Python allocations only; RSS includes memory outside that trace.",
+    "Sequential create/navigate/fill/click/close on one owned fixture; no indefinite or native Rust soak claim.",
+    "No hosted CI, macOS, or Windows browser-isolation acceptance run."
+  ]
+}

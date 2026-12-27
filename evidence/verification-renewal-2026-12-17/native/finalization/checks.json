@@ -1,0 +1,30 @@
+{
+  "reporting_date": "2026-12-17",
+  "reporting_timezone": "Asia/Calcutta",
+  "source_root": "/var/tmp/aero-native-renewal-20261217/source",
+  "python": "/home/kartik/aerobrowse-linux/venv/bin/python",
+  "source_commit": "2cf0d033bd47c3ea5352e93106f1e0ffbbe4e44f",
+  "checks": [
+    {
+      "command": "python -m pytest tests/test_allocation_profile.py tests/test_native_matrix.py -q -p no:cacheprovider",
+      "exit_code": 0,
+      "output": ".......                                                                  [100%]\n7 passed in 0.70s\n"
+    },
+    {
+      "command": "python -m ruff check benchmarks/compatibility/native.py tests/test_native_matrix.py /mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/verification-renewal-2026-12-17/native/verify.py",
+      "exit_code": 0,
+      "output": "All checks passed!\n"
+    },
+    {
+      "command": "python -m ruff format --check benchmarks/compatibility/native.py tests/test_native_matrix.py /mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/verification-renewal-2026-12-17/native/verify.py",
+      "exit_code": 0,
+      "output": "3 files already formatted\n"
+    },
+    {
+      "command": "MYPYPATH=tests/compatibility python -m mypy benchmarks/compatibility/native.py",
+      "exit_code": 0,
+      "output": "benchmarks/compatibility/metrics.py:91: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\naerobrowse/isolation.py:15: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nbenchmarks/head_to_head/scoring.py:59: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\naerobrowse/websocket_broker.py:125: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nbenchmarks/head_to_head/runner.py:40: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nbenchmarks/head_to_head/runner.py:41: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nbenchmarks/head_to_head/runner.py:150: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nbenchmarks/head_to_head/runner.py:205: note: By default the bodies of untyped functions are not checked, consider using --check-untyped-defs  [annotation-unchecked]\nSuccess: no issues found in 1 source file\n"
+    }
+  ],
+  "scope": "Harness checks and archived replay only. The full native matrix remains failed. Mypy used its configured annotation coverage and did not check unannotated function bodies."
+}

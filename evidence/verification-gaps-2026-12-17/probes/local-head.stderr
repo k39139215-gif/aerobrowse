@@ -1,0 +1,8 @@
+fatal: detected dubious ownership in repository at 'C:/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed'
+'C:/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/.git' is owned by:
+	LAPTOP-Q3H62JCV/kartik (S-1-5-21-1758530955-2311545167-3882353943-1001)
+but the current user is:
+	LAPTOP-Q3H62JCV/CodexSandboxOffline (S-1-5-21-1758530955-2311545167-3882353943-1003)
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory C:/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed

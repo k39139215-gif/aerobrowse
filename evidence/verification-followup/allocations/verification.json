@@ -1,0 +1,21 @@
+{
+  "scope": "Python allocations only, direct-engine parent, forms-ssr",
+  "requests_checked_for_success_and_marker_exclusion": 21,
+  "raw_page_outputs_retained": false,
+  "independent_token_or_scorer_replay_available": false,
+  "remaining_children": 0,
+  "source_rechecked_at_archival": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "7d39bde0a0c6f4a123b9dde5c7cbb4e705200a34c9a8134507adb2e38fe526cc",
+    "source_files": 73
+  },
+  "provenance_limit": "Allocation output did not record a start/end source digest. The Linux export is unchanged since the role run and was rechecked at archival.",
+  "receipt_sha256": {
+    "allocation-driver.log": "73c539090854204827b9cba98a59d1dbbdc5e182ac9636e270e2d24dca501521",
+    "allocation.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "allocations.json": "201006b36cf010289d78f7520118214bf1217ceb0c4eab86ba320ccc1f428d79",
+    "observed_allocation_profile.py": "cdbc083cd366fb0567ef1f5945d2c2418f5740dd2fd7a3cc48dc851a7e553fd6",
+    "stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

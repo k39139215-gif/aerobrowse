@@ -1,0 +1,18 @@
+{
+  "commit": "diagnostic-source:source",
+  "source_sha256": "ed28d0566f5ac2a792dd37c59df2c36b5cfc94d8e3e1901553c46bfa473190b7",
+  "files": {
+    "benchmarks/phase2/native_memory.py": "8511c0d479c315c3a2f3cf50c268e558fb9752116a8ed660eafeeb50bacb54d8",
+    "benchmarks/phase2/memory_gate.py": "21a842ceefba9f998c1ffbedbf51e7093b11fbae9cf381fc4fba9f6864e9414d",
+    "benchmarks/phase2/run.py": "4255db8e29497dc8c7b5823b91c959eefa17261279cc188d47517685f34d3423",
+    "benchmarks/phase2/soak.py": "130b8c65232961f58e9766147d1161b605db29c761902a45fdfc8cf88e607ddc",
+    "benchmarks/phase2/allocation_profile.py": "c2727def56d841cc9bf75de6b9c3bed5f28343da6552f2e5431bae3568cfff6d",
+    "benchmarks/compatibility/native.py": "acfb865d80faa76fe0a92429b3f0b1878b8fa7eb8aaffaeb7bd0d2e3b1a2817d",
+    "benchmarks/compatibility/fixtures.py": "c0509636e6c8dca00985e6c2afa609132065e1be84735d7bf086e9a109ed5ef9",
+    "benchmarks/compatibility/metrics.py": "20cd3a9f8f6f7effce6d867d86b3ebc64323ab00a65d5c5f577806b4d3b7b5be",
+    "benchmarks/head_to_head/runner.py": "d749e019aad3dd7c6dceb024f8be2fa4408fbc90d52221688e2bfbd1f754268f",
+    "scripts/run-portable-linux.sh": "38a4b59546cda1840996e0e776b70da1ef7ccf3a5c7a29ffc25abca3e4bf2c8b",
+    "aerobrowse/token_data/manifest.json": "68b495e18e8473a2d088000b4efa48b4e256cdde9967adaf8c811b0e88776e27",
+    "aerobrowse/token_data/cl100k_base.tiktoken.gz": "6d8a859e0265c73e8452d36350df5f3826503a46e5674dd16a826aea8a8ef6e6"
+  }
+}

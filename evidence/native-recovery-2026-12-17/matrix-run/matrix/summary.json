@@ -1,0 +1,59 @@
+{
+  "success": true,
+  "cells": 63,
+  "token_checks": 177,
+  "failures": [],
+  "historical_article_ad_failures": [
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "ready_snapshot"
+    }
+  ],
+  "source_start": {
+    "checked_at": "2026-12-17T18:22:08.380657+00:00",
+    "verified_files": 1610,
+    "manifest_files_sha256": "788b626199dfa47572d7ad1562eef8cfe95465cf59071ac63182a54f18557757",
+    "source_sha256": "a0e5d8c608b50d21d2705b5f3b8b29479e8f0660898849545246a916942819ea",
+    "commit": "ff2ab46bc41f672e9e7071790e0b5459b22db9ed"
+  },
+  "source_end": {
+    "checked_at": "2026-12-17T18:25:59.089218+00:00",
+    "verified_files": 1610,
+    "manifest_files_sha256": "788b626199dfa47572d7ad1562eef8cfe95465cf59071ac63182a54f18557757",
+    "source_sha256": "a0e5d8c608b50d21d2705b5f3b8b29479e8f0660898849545246a916942819ea",
+    "commit": "ff2ab46bc41f672e9e7071790e0b5459b22db9ed"
+  },
+  "binary_sha256": "8d16bc5571044d0442a6672a93e30d97b8b3974220708c423d6be7c0e2b2d260",
+  "built_inputs": {
+    "/var/tmp/aero-native-recovery-20261217/frozen/tests/compatibility/react/dist/app.js": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+    "/var/tmp/aero-native-recovery-20261217/frozen/tests/compatibility/vue/dist/app.js": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+    "/var/tmp/aero-native-recovery-20261217/frozen/tests/compatibility/angular/dist/app.js": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+    "/var/tmp/aero-native-recovery-20261217/frozen/tests/compatibility/nextjs/.next/BUILD_ID": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be"
+  }
+}

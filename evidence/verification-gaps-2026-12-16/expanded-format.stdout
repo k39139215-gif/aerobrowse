@@ -1,0 +1,283 @@
+unformatted: File would be reformatted
+ --> benchmarks/comparison.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+ --> benchmarks/content_quality.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+  --> benchmarks/controlled.py:2:1
+   |
+1  | """Run the new harness against an owned local HTTP fixture, without public dependencies."""
+2  +
+3  | import json
+--------------------------------------------------------------------------------
+11 | CASES = {
+   -  'documentation':'<nav><a href="/guide">Guide</a></nav><main><h1>API reference</h1><pre>fetch(url)</pre><p>Returns a structured snapshot.</p></main>',
+   -  'ecommerce':'<h1>Catalog</h1><article><h2>Keyboard</h2><p>₹2500</p><button>Add to basket</button><img src="/keyboard.png" alt="Mechanical keyboard"></article>',
+   -  'news':'<article><h1>Local council approves park</h1><p>Reporter: Asha</p><p>The council voted on Monday.</p></article>',
+   -  'dashboard':'<main><h1>Receivables</h1><dl><dt>Open</dt><dd>₹42</dd></dl><button aria-label="Refresh">↻</button></main>',
+   -  'search':'<main><h1>Results</h1><ol><li><a href="https://example.com/one">First result</a><p>Relevant snippet</p></li></ol></main>',
+   -  'long_article':'<article><h1>Long article</h1>'+''.join('<p>Section '+str(i)+' discusses multilingual 中文 العربية content.</p>' for i in range(100))+'</article>',
+   -  'complex_table':'<table><caption>Balances</caption><tr><th id="name" scope="col">Name</th><th id="total">Total</th></tr><tr><td headers="name">Alpha<table><tr><td>Nested</td></tr></table></td><td headers="total">₹42</td></tr></table>',
+   -  'form':'<form><label for="n">Name</label><input id="n"><label>Choice<select><option>A</option></select></label><label><input type="checkbox">Agree</label><button>Submit</button></form>'
+12 +     "documentation": '<nav><a href="/guide">Guide</a></nav><main><h1>API reference</h1><pre>fetch(url)</pre><p>Returns a structured snapshot.</p></main>',
+13 +     "ecommerce": '<h1>Catalog</h1><article><h2>Keyboard</h2><p>₹2500</p><button>Add to basket</button><img src="/keyboard.png" alt="Mechanical keyboard"></article>',
+14 +     "news": "<article><h1>Local council approves park</h1><p>Reporter: Asha</p><p>The council voted on Monday.</p></article>",
+15 +     "dashboard": '<main><h1>Receivables</h1><dl><dt>Open</dt><dd>₹42</dd></dl><button aria-label="Refresh">↻</button></main>',
+16 +     "search": '<main><h1>Results</h1><ol><li><a href="https://example.com/one">First result</a><p>Relevant snippet</p></li></ol></main>',
+17 +     "long_article": "<article><h1>Long article</h1>"
+18 +     + "".join(
+19 +         "<p>Section " + str(i) + " discusses multilingual 中文 العربية content.</p>"
+20 +         for i in range(100)
+21 +     )
+22 +     + "</article>",
+23 +     "complex_table": '<table><caption>Balances</caption><tr><th id="name" scope="col">Name</th><th id="total">Total</th></tr><tr><td headers="name">Alpha<table><tr><td>Nested</td></tr></table></td><td headers="total">₹42</td></tr></table>',
+24 +     "form": '<form><label for="n">Name</label><input id="n"><label>Choice<select><option>A</option></select></label><label><input type="checkbox">Agree</label><button>Submit</button></form>',
+25 | }
+26 |
+27 +
+28 | def main():
+29 |     class Handler(BaseHTTPRequestHandler):
+30 |         def do_GET(self):
+   -             body=('<html><head><title>Controlled documentation</title></head><body>'+CASES['documentation']+'</body></html>').encode()
+   -             self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+   -         def log_message(self,*args):
+31 +             body = (
+32 +                 "<html><head><title>Controlled documentation</title></head><body>"
+33 +                 + CASES["documentation"]
+34 +                 + "</body></html>"
+35 +             ).encode()
+36 +             self.send_response(200)
+37 +             self.send_header("Content-Type", "text/html; charset=utf-8")
+38 +             self.send_header("Content-Length", str(len(body)))
+39 +             self.end_headers()
+40 +             self.wfile.write(body)
+41 +
+42 +         def log_message(self, *args):
+43 |             return
+   -     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+   -     thread=Thread(target=server.serve_forever,daemon=True);thread.start()
+44 +
+45 +     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+46 +     thread = Thread(target=server.serve_forever, daemon=True)
+47 +     thread.start()
+48 |     try:
+   -         result=run(f'http://127.0.0.1:{server.server_port}/',repeats=5,concurrency=2,allow_networks=('127.0.0.1/32',))
+   -         Path('evidence/benchmark-local.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+49 +         result = run(
+50 +             f"http://127.0.0.1:{server.server_port}/",
+51 +             repeats=5,
+52 +             concurrency=2,
+53 +             allow_networks=("127.0.0.1/32",),
+54 +         )
+55 +         Path("evidence/benchmark-local.json").write_text(
+56 +             json.dumps(result, indent=2), encoding="utf-8"
+57 +         )
+58 |     finally:
+   -         server.shutdown();server.server_close();thread.join()
+   -     quality=[]
+   -     for name,html in CASES.items():
+   -         value=SemanticPruner().prune(html,'https://example.com')
+   -         quality.append({'fixture':name, **{k:value[k] for k in ('original_tokens','extracted_tokens','token_reduction_pct','tokenizer','character_reduction_pct','quality')},
+   -             'limitations':['Synthetic controlled markup; not representative production-site recall or framework compatibility']})
+   -     Path('evidence/token-fixtures.json').write_text(json.dumps(quality,indent=2),encoding='utf-8')
+   -     print('Wrote local benchmark and 8 tokenizer fixture receipts')
+59 +         server.shutdown()
+60 +         server.server_close()
+61 +         thread.join()
+62 +     quality = []
+63 +     for name, html in CASES.items():
+64 +         value = SemanticPruner().prune(html, "https://example.com")
+65 +         quality.append(
+66 +             {
+67 +                 "fixture": name,
+68 +                 **{
+69 +                     k: value[k]
+70 +                     for k in (
+71 +                         "original_tokens",
+72 +                         "extracted_tokens",
+73 +                         "token_reduction_pct",
+74 +                         "tokenizer",
+75 +                         "character_reduction_pct",
+76 +                         "quality",
+77 +                     )
+78 +                 },
+79 +                 "limitations": [
+80 +                     "Synthetic controlled markup; not representative production-site recall or framework compatibility"
+81 +                 ],
+82 +             }
+83 +         )
+84 +     Path("evidence/token-fixtures.json").write_text(
+85 +         json.dumps(quality, indent=2), encoding="utf-8"
+86 +     )
+87 +     print("Wrote local benchmark and 8 tokenizer fixture receipts")
+88 |
+   - if __name__=='__main__':
+89 +
+90 + if __name__ == "__main__":
+91 |     main()
+   |
+
+unformatted: File would be reformatted
+ --> benchmarks/engine_comparison.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+ --> benchmarks/multi_sites.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+ --> benchmarks/real_benchmark.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+ --> benchmarks/stress_test_100_pages.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+ --> benchmarks/verify_zero_loss.py:2:1
+  |
+1 | """Legacy benchmark retired: token estimates and local binary paths were not reproducible."""
+2 +
+3 | if __name__ == "__main__":
+  -     raise SystemExit("Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md")
+4 +     raise SystemExit(
+5 +         "Use python -m benchmarks.controlled or python -m aerobrowse.benchmark URL; see BENCHMARKS.md"
+6 +     )
+  |
+
+unformatted: File would be reformatted
+  --> examples/crewai_agent.py:12:1
+   |
+11 |
+12 +
+13 | @tool("AeroBrowse Web Reader")
+--------------------------------------------------------------------------------
+21 |
+22 +
+23 | if __name__ == "__main__":
+   |
+
+unformatted: File would be reformatted
+  --> examples/langchain_agent.py:12:1
+   |
+11 |
+12 +
+13 | @tool
+--------------------------------------------------------------------------------
+21 |
+22 +
+23 | if __name__ == "__main__":
+   |
+
+unformatted: File would be reformatted
+  --> examples/llamaindex_reader.py:30:44
+   |
+29 |                     "reduction_pct": res["reduction_pct"],
+   -                     "engine": res["engine"]
+   -                 }
+30 +                     "engine": res["engine"],
+31 +                 },
+32 |             )
+   |
+
+unformatted: File would be reformatted
+  --> examples/openai_agent.py:22:40
+   |
+21 |                     "url": {"type": "string", "description": "The URL to visit"},
+   -                     "force_fidelity": {"type": "boolean", "description": "Set true for dynamic pages on a supported isolated Linux host"}
+22 +                     "force_fidelity": {
+23 +                         "type": "boolean",
+24 +                         "description": "Set true for dynamic pages on a supported isolated Linux host",
+25 +                     },
+26 |                 },
+   -                 "required": ["url"]
+   -             }
+   -         }
+27 +                 "required": ["url"],
+28 +             },
+29 +         },
+30 |     },
+--------------------------------------------------------------------------------
+39 |                     "action_id": {"type": "string", "description": "Live action ID"},
+   -                     "generation": {"type": "string", "description": "Active snapshot generation"}
+40 +                     "generation": {
+41 +                         "type": "string",
+42 +                         "description": "Active snapshot generation",
+43 +                     },
+44 |                 },
+   -                 "required": ["action_id", "generation"]
+   -             }
+   -         }
+   -     }
+45 +                 "required": ["action_id", "generation"],
+46 +             },
+47 +         },
+48 +     },
+49 | ]
+50 |
+51 +
+52 | def execute_tool(name: str, args: dict) -> str:
+53 |     if name == "browse_url":
+   -         res = browser.fetch(args["url"], force_fidelity=args.get("force_fidelity", False))
+54 +         res = browser.fetch(
+55 +             args["url"], force_fidelity=args.get("force_fidelity", False)
+56 +         )
+57 |         return str(res)
+--------------------------------------------------------------------------------
+62 |
+63 +
+64 | if __name__ == "__main__":
+   |
+
+12 files would be reformatted, 134 files already formatted

@@ -1,0 +1,57 @@
+{
+  "id": "forms-ssr",
+  "feature": "forms",
+  "rendering": "ssr",
+  "needs_fidelity": false,
+  "ready": "body[data-ready=\"true\"]",
+  "must_not_appear": [
+    "HIDDEN_SECRET",
+    "ARIA_SECRET",
+    "INERT_SECRET",
+    "SCRIPT_ONLY_SECRET",
+    "TEMPLATE_SECRET",
+    "HIDDEN_INPUT_SECRET"
+  ],
+  "table_cells": [],
+  "must_appear": [
+    "Contact form",
+    "Full name",
+    "Choice",
+    "Accept terms",
+    "Personal",
+    "Business",
+    "Required note"
+  ],
+  "actions": [
+    {
+      "label": "Full name",
+      "href": "",
+      "required": true
+    },
+    {
+      "label": "Choice",
+      "href": ""
+    },
+    {
+      "label": "Accept terms",
+      "href": ""
+    },
+    {
+      "label": "Personal",
+      "href": ""
+    },
+    {
+      "label": "Business",
+      "href": ""
+    },
+    {
+      "label": "Disabled action",
+      "href": "",
+      "disabled": true
+    },
+    {
+      "label": "Send form",
+      "href": ""
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "mode": "workload",
+  "duration_seconds": 151.55522560400001,
+  "warmup_seconds": 30,
+  "requested_measured_seconds": 120,
+  "measured_seconds": 121.55522560400001,
+  "iterations": 32,
+  "workload_cycles": 32,
+  "error": null,
+  "source_unchanged": true,
+  "commit": "a430af6259484ae7dd790c13a5183aa88860ebef",
+  "source_sha256": "bb85845605598f28bca1d0db48e5152326d0f34083144bb8e0ec816437012260",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "completed_at": "2026-12-13T12:54:19.902425+00:00",
+  "allocation_tracing": false,
+  "composed": true,
+  "diagnostics_scope": "parent resources and sampled busy process-tree RSS; no allocation tracing",
+  "freeze_sha256": "88348df48dbd070ea2205b74abde714e525961d324c905afbdadaf60207f7959"
+}

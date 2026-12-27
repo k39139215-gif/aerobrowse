@@ -1,0 +1,17 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+
+'net:[4026531833]'
+    at file:///C:/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/verification-followup/verify_archived.mjs:89:16 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'net:[4026531833]',
+  expected: 'net:[4026531833]',
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0

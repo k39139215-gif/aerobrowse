@@ -1,0 +1,12 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_____________ test_signal_counts_keep_failed_fetches_out_of_recall _____________
+
+    def test_signal_counts_keep_failed_fetches_out_of_recall():
+>       from benchmarks.compatibility.static import summarize
+E       ModuleNotFoundError: No module named 'benchmarks.compatibility.static'
+
+tests/test_compatibility_metrics.py:88: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_compatibility_metrics.py::test_signal_counts_keep_failed_fetches_out_of_recall
+1 failed, 3 passed in 0.99s

@@ -1,0 +1,12 @@
+[build-system]
+requires = ["maturin>=1.17,<2"]
+build-backend = "maturin"
+
+[project]
+name = "aerobrowse-native-prototype"
+version = "0.2.0"
+requires-python = ">=3.11"
+
+[tool.maturin]
+module-name = "aerobrowse._native"
+python-source = "../.."

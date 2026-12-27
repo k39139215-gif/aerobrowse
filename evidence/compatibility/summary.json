@@ -1,0 +1,100 @@
+{
+  "before": {
+    "fixtures": 18,
+    "engines": {
+      "turbo": {
+        "successful_requests": 18,
+        "ready_fixtures": 18,
+        "found_strings": 31,
+        "expected_strings": 76,
+        "excluded_strings": 94,
+        "prohibited_strings": 94,
+        "correct_actions": 15,
+        "expected_actions": 48,
+        "actual_actions": 15,
+        "correct_table_cells": 12,
+        "expected_table_cells": 24,
+        "correct_action_states": 3,
+        "expected_action_states": 8,
+        "cleanup_descendants": [
+          0
+        ],
+        "correct_escalations": 17
+      },
+      "fidelity": {
+        "successful_requests": 18,
+        "ready_fixtures": 18,
+        "found_strings": 72,
+        "expected_strings": 76,
+        "excluded_strings": 94,
+        "prohibited_strings": 94,
+        "correct_actions": 42,
+        "expected_actions": 48,
+        "actual_actions": 42,
+        "correct_table_cells": 24,
+        "expected_table_cells": 24,
+        "correct_action_states": 8,
+        "expected_action_states": 8,
+        "cleanup_descendants": [
+          0
+        ]
+      }
+    },
+    "memory": {
+      "covered_fixtures": 18,
+      "observations": 657,
+      "incomplete_observations": 63,
+      "min_busiest_pss_bytes": 549257216,
+      "max_busiest_pss_bytes": 668453888
+    }
+  },
+  "after": {
+    "fixtures": 18,
+    "engines": {
+      "turbo": {
+        "successful_requests": 18,
+        "ready_fixtures": 18,
+        "found_strings": 30,
+        "expected_strings": 76,
+        "excluded_strings": 94,
+        "prohibited_strings": 94,
+        "correct_actions": 14,
+        "expected_actions": 48,
+        "actual_actions": 14,
+        "correct_table_cells": 12,
+        "expected_table_cells": 24,
+        "correct_action_states": 3,
+        "expected_action_states": 8,
+        "cleanup_descendants": [
+          0
+        ],
+        "correct_escalations": 18
+      },
+      "fidelity": {
+        "successful_requests": 18,
+        "ready_fixtures": 18,
+        "found_strings": 76,
+        "expected_strings": 76,
+        "excluded_strings": 94,
+        "prohibited_strings": 94,
+        "correct_actions": 48,
+        "expected_actions": 48,
+        "actual_actions": 48,
+        "correct_table_cells": 24,
+        "expected_table_cells": 24,
+        "correct_action_states": 8,
+        "expected_action_states": 8,
+        "cleanup_descendants": [
+          0
+        ]
+      }
+    },
+    "memory": {
+      "covered_fixtures": 18,
+      "observations": 693,
+      "incomplete_observations": 58,
+      "min_busiest_pss_bytes": 550381568,
+      "max_busiest_pss_bytes": 672393216
+    }
+  }
+}

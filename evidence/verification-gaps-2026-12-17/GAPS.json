@@ -1,0 +1,614 @@
+{
+  "supersedes_classification_only": "evidence/verification-gaps-2026-12-16/GAPS.json",
+  "correction_date": "2026-12-17",
+  "audited_revision": "b8488099a695372cdfee4697bda0a7987fb2964a",
+  "principle": "An unperformed check is unknown. An observed failure establishes only the tested failure. An inspected code restriction is an implementation fact. Only an explicit user instruction or an actual platform/policy response establishes an applicable workflow constraint.",
+  "items": [
+    {
+      "id": "G01",
+      "group": "Phase 5",
+      "title": "Framework compatibility and interactions",
+      "status": "FAILED FOR THE RECORDED CASES AND SOURCE",
+      "evidence": [
+        "evidence/engine-spike/m2/RESULTS.md",
+        "evidence/engine-spike/m2/summary.json"
+      ],
+      "next_action": "Use a user-authorized continuation to investigate the recorded errors without weakening the unchanged oracle. No generic successor-plan approval condition is added.",
+      "constraint": "The observed failure belongs to this prototype and run. It does not prove that the frameworks cannot be supported. The user explicitly requested stopping at the failed gate.",
+      "previous_status": "FAILED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "OBSERVED FAILURE IN RECORDED RUN"
+    },
+    {
+      "id": "G02",
+      "group": "Phase 5",
+      "title": "Facade error reporting and timer behavior",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "experiments/engine_spike/runtime.py",
+        "experiments/engine_spike/dom.js",
+        "evidence/engine-spike/m2/RESULTS.md"
+      ],
+      "next_action": "A successor design needs a success contract that handles Angular's logged bootstrap error, and timer deadlines consistent with the registered monotonic-clock design.",
+      "constraint": "The saved Angular success flag and the wall-clock timer implementation are concrete code observations. They are repairable implementation issues, not established capability limits.",
+      "previous_status": "INCOMPLETE",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G03",
+      "group": "Phase 5",
+      "title": "Complete attempted API observation",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "evidence/engine-spike/m2/OBSERVED-APIS.md",
+        "evidence/engine-spike/m2/observed-apis.json"
+      ],
+      "next_action": "A successor experiment needs broader observation of bare globals and caught failures, then incremental discovery after each bootstrap blocker. Separate optional probes and framework fields from required Web APIs.",
+      "constraint": "The referenced implementation or tests support only their stated behavior. They establish neither technical impossibility nor a universal platform or feature limit.",
+      "previous_status": "PARTLY VERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G04",
+      "group": "Phase 5",
+      "title": "M3 iframe and open-shadow implementation",
+      "status": "NOT RUN",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/m2/summary.json"
+      ],
+      "next_action": "Continue when a user instruction resumes this work under the existing evidence and safety requirements. No separate new plan or time limit is automatically required.",
+      "constraint": "The user's master plan says to stop after M2 compatibility failure. The saved 8/11 result triggered it. No inability to implement or measure M3/M4 was demonstrated.",
+      "previous_status": "NOT STARTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "UNRUN WORK WITH AN EXPLICIT USER STOP CONDITION"
+    },
+    {
+      "id": "G05",
+      "group": "Phase 5",
+      "title": "One process and page peak PSS below 100 MiB",
+      "status": "NOT RUN",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/ENGINE-CHOICE.md"
+      ],
+      "next_action": "Continue when a user instruction resumes this work under the existing evidence and safety requirements. No separate new plan or time limit is automatically required.",
+      "constraint": "The user's master plan says to stop after M2 compatibility failure. The saved 8/11 result triggered it. No inability to implement or measure M3/M4 was demonstrated.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "UNRUN WORK WITH AN EXPLICIT USER STOP CONDITION"
+    },
+    {
+      "id": "G06",
+      "group": "Phase 5",
+      "title": "Cold navigation below 300 ms and full three-round timings",
+      "status": "NOT RUN",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/ENGINE-CHOICE.md"
+      ],
+      "next_action": "Continue when a user instruction resumes this work under the existing evidence and safety requirements. No separate new plan or time limit is automatically required.",
+      "constraint": "The user's master plan says to stop after M2 compatibility failure. The saved 8/11 result triggered it. No inability to implement or measure M3/M4 was demonstrated.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "UNRUN WORK WITH AN EXPLICIT USER STOP CONDITION"
+    },
+    {
+      "id": "G07",
+      "group": "Phase 5",
+      "title": "Two hundred experimental engine lifecycle cycles",
+      "status": "NOT RUN",
+      "evidence": [
+        "evidence/engine-spike/PROTOCOL.md",
+        "evidence/engine-spike/m2/capture.json"
+      ],
+      "next_action": "Continue when a user instruction resumes this work under the existing evidence and safety requirements. No separate new plan or time limit is automatically required.",
+      "constraint": "The user's master plan says to stop after M2 compatibility failure. The saved 8/11 result triggered it. No inability to implement or measure M3/M4 was demonstrated.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "UNRUN WORK WITH AN EXPLICIT USER STOP CONDITION"
+    },
+    {
+      "id": "G08",
+      "group": "Phase 5",
+      "title": "Complete network and containment evidence",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "experiments/engine_spike/test_network.py",
+        "evidence/engine-spike/m2/pre-matrix-checks.txt",
+        "evidence/engine-spike/DESIGN.md"
+      ],
+      "next_action": "A successor acceptance plan needs route-specific navigation, script, fetch and redirect observations and the remaining native-engine containment review.",
+      "constraint": "The referenced implementation or tests support only their stated behavior. They establish neither technical impossibility nor a universal platform or feature limit.",
+      "previous_status": "PARTLY VERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G09",
+      "group": "Measurements",
+      "title": "Renewed full-duration Python memory gate on current product",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "evidence/snapshot-renewal/freeze.json",
+        "evidence/snapshot-renewal/RESULTS.md",
+        "evidence/navigation/RESULTS.md",
+        "benchmarks/phase2/memory_gate.py"
+      ],
+      "next_action": "Freeze the current source and perform the existing full-duration protocol with a new external directory, retained raw observations and offline analysis.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G10",
+      "group": "Measurements",
+      "title": "Full native Rust compatibility matrix",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "evidence/navigation/RESULTS.md",
+        "benchmarks/compatibility/run.py",
+        "evidence/verification-followup/RESULTS.md"
+      ],
+      "next_action": "Add or adapt an observer for the existing native interfaces using all unchanged page oracles, action states, transitions, error handling and exact output counts.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNVERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G11",
+      "group": "Measurements",
+      "title": "Full-duration native Rust memory and lifecycle soak",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "evidence/memory-production/RESULTS.md",
+        "evidence/snapshot-renewal/RESULTS.md",
+        "benchmarks/phase2/memory_gate.py"
+      ],
+      "next_action": "Register a native workload and reuse the measurement and cleanup discipline with a native-capable observer.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G12",
+      "group": "Evidence limits",
+      "title": "Allocation profile replay and provenance",
+      "status": "RECOVERY SOURCES NOT EXHAUSTED",
+      "evidence": [
+        "evidence/verification-followup/allocations/verification.json",
+        "evidence/verification-followup/allocations/observed_allocation_profile.py"
+      ],
+      "next_action": "Search other available evidence with matching source, process identity and timestamps. If no original observation is found, retain the uncertainty and collect separately labelled new observations where useful.",
+      "constraint": "The inspected receipts omit this observation. Alternative logs, retained run directories or other matching evidence have not been exhaustively searched. No claim of absolute irrecoverability is supported.",
+      "previous_status": "INCOMPLETE EVIDENCE",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT PRESENT IN THE INSPECTED ARCHIVE"
+    },
+    {
+      "id": "G13",
+      "group": "Evidence limits",
+      "title": "Historical process roles and complete time series",
+      "status": "RECOVERY SOURCES NOT EXHAUSTED",
+      "evidence": [
+        "evidence/browser-footprint/RESULTS.md",
+        "evidence/browser-footprint/BREAKDOWN.md",
+        "evidence/verification-followup/RESULTS.md"
+      ],
+      "next_action": "Search other available evidence with matching source, process identity and timestamps. If no original observation is found, retain the uncertainty and collect separately labelled new observations where useful.",
+      "constraint": "The inspected receipts omit this observation. Alternative logs, retained run directories or other matching evidence have not been exhaustively searched. No claim of absolute irrecoverability is supported.",
+      "previous_status": "HISTORICAL EVIDENCE GAP",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT PRESENT IN THE INSPECTED ARCHIVE"
+    },
+    {
+      "id": "G14",
+      "group": "Evidence limits",
+      "title": "Original HTML token recount for M2",
+      "status": "RECOVERY SOURCES NOT EXHAUSTED",
+      "evidence": [
+        "evidence/engine-spike/m2/verification.json",
+        "evidence/engine-spike/m2/raw.jsonl"
+      ],
+      "next_action": "Search other available evidence with matching source, process identity and timestamps. If no original observation is found, retain the uncertainty and collect separately labelled new observations where useful.",
+      "constraint": "The inspected receipts omit this observation. Alternative logs, retained run directories or other matching evidence have not been exhaustively searched. No claim of absolute irrecoverability is supported.",
+      "previous_status": "HISTORICAL EVIDENCE GAP",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT PRESENT IN THE INSPECTED ARCHIVE"
+    },
+    {
+      "id": "G15",
+      "group": "Evidence limits",
+      "title": "Exact Phase 5 active implementation time",
+      "status": "RECOVERY SOURCES NOT EXHAUSTED",
+      "evidence": [
+        "evidence/engine-spike/m2/capture.json",
+        "evidence/engine-spike/PROTOCOL.md"
+      ],
+      "next_action": "Search other available evidence with matching source, process identity and timestamps. If no original observation is found, retain the uncertainty and collect separately labelled new observations where useful.",
+      "constraint": "The recorded 90-minute duration was selected by the assistant. It applies to the registered historical experiment and is not a user-imposed general ceiling. Exact active minutes were not instrumented in that experiment.",
+      "previous_status": "HISTORICAL EVIDENCE GAP",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT PRESENT IN THE INSPECTED ARCHIVE"
+    },
+    {
+      "id": "G16",
+      "group": "Native parity",
+      "title": "Native MCP budgeted views, cursors and diffs",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "evidence/agent-views/RESULTS.md",
+        "rust_core/src/native_tools.json",
+        "rust_core/src/native_mcp.rs"
+      ],
+      "next_action": "Implement and verify the declared Python view contract in native interfaces if native parity is chosen.",
+      "constraint": "The referenced implementation or tests support only their stated behavior. They establish neither technical impossibility nor a universal platform or feature limit.",
+      "previous_status": "NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G17",
+      "group": "Native parity",
+      "title": "Complete native error and network parity",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "evidence/pruner-reliability/DIAGNOSTICS.md",
+        "evidence/memory-production/RESULTS.md",
+        "rust_core/src/native_browser.rs",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Compare public error codes and lifecycle behavior across both implementations, including DNS and redirect cases, with explicit scope and native evidence.",
+      "constraint": "String-returning Rust internals alone do not prove public error-parity failure. Compare observed public responses before asserting a mismatch.",
+      "previous_status": "PARTLY VERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G18",
+      "group": "Access and platforms",
+      "title": "Native Windows live-browser confinement",
+      "status": "INSPECTED PATH OR COVERAGE REQUIRES FOLLOW-UP",
+      "evidence": [
+        "aerobrowse/fidelity.py",
+        "rust_core/src/native_browser.rs",
+        "evidence/portable/WINDOWS-PLATFORM.md"
+      ],
+      "next_action": "Implement restricted browser launch, network and filesystem confinement, IPC, cleanup and real boundary tests before claiming support.",
+      "constraint": "The inspected Python and Rust non-Linux Fidelity launch paths return NETWORK_ISOLATION_UNAVAILABLE. This proves current refusal in those paths, not that Windows confinement cannot be implemented.",
+      "previous_status": "NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED IMPLEMENTATION OR COVERAGE OBSERVATION"
+    },
+    {
+      "id": "G19",
+      "group": "Access and platforms",
+      "title": "macOS execution and live-browser confinement",
+      "status": "MACOS ACCESS NOT YET ESTABLISHED",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/inspection.json",
+        "rust_core/src/native_browser.rs",
+        "evidence/portable/PLATFORM-ISOLATION-SURVEY.md"
+      ],
+      "next_action": "Inspect available host/provider routes and test a candidate runtime if found. Scope any inability report to the concrete route that failed.",
+      "constraint": "The prior search covered local SSH configuration and selected environment settings. It did not enumerate every connected host, provider or route. Global unavailability is unproven. The inspected non-Linux launchers currently refuse Fidelity.",
+      "previous_status": "UNAVAILABLE / NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED ACCESS OBSERVATION"
+    },
+    {
+      "id": "G20",
+      "group": "Access and platforms",
+      "title": "Hosted CI for the local continuation",
+      "status": "EXACT REVISION ABSENT FROM THE TESTED REPOSITORY",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/hosted-head.stdout",
+        "evidence/verification-gaps-2026-12-16/hosted-runs.stdout"
+      ],
+      "next_action": "Investigate existing source-matched remote checkouts or supported job-input routes. Do not substitute another revision's success or push without the user's authorization.",
+      "constraint": "On December 17, GitHub returned HTTP 422 for b848809 and zero workflow runs for that exact SHA. This does not prove hosted CI is globally unavailable. The user's no-push instruction still applies.",
+      "previous_status": "ACCESS BLOCKED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED ACCESS OBSERVATION"
+    },
+    {
+      "id": "G21",
+      "group": "Access and platforms",
+      "title": "Actual model-driven six-task evaluation",
+      "status": "TESTED LOCAL AND REPOSITORY SETTINGS ABSENT",
+      "evidence": [
+        "AGENT_EVALUATION.md",
+        "benchmarks/agent/run.py",
+        "evidence/verification-gaps-2026-12-16/inspection.json"
+      ],
+      "next_action": "Discover applicable existing evaluation/provider routes and validate their suitability before concluding an evaluation cannot run. Never invent credentials, claim model success from scripts or spend through an unapproved paid route.",
+      "constraint": "The current process lacks the two settings. Repository metadata lists zero secrets and returns 404 for AEROBROWSE_EVAL_MODEL. Organization, environment, alternate provider and existing session routes were not exhausted. No credential values were read.",
+      "previous_status": "NOT RUN",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "SCOPED ACCESS OBSERVATION"
+    },
+    {
+      "id": "G22",
+      "group": "Validation",
+      "title": "SonarCloud quality gate closure",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "evidence/developer/ANALYZER_TRIAGE.md",
+        "evidence/developer/sonar-quality-gate-8db91bf.json",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Obtain a source-matched analysis and review its findings, including the two historical private-tmpfs items, without suppressing security checks.",
+      "constraint": "The retained older Sonar report was red. Current source-matched status has not been retrieved. No analyzer access failure was proved by the gap inventory.",
+      "previous_status": "CURRENT STATUS UNVERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G23",
+      "group": "Validation",
+      "title": "Expanded Ruff scope",
+      "status": "FAILED FOR THE RECORDED CASES AND SOURCE",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-ruff.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Repair the six recorded findings in three example files in a dedicated quality cleanup.",
+      "constraint": "This audit observed the failures without fixing them. Scope is aerobrowse, tests, benchmarks and examples, not the complete repository. Historical 22-finding scope is not relabelled as six.",
+      "previous_status": "FAILED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "OBSERVED FAILURE IN RECORDED RUN"
+    },
+    {
+      "id": "G24",
+      "group": "Validation",
+      "title": "Expanded formatting scope",
+      "status": "FAILED FOR THE RECORDED CASES AND SOURCE",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-format.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Format the eight older benchmark and four example files in a dedicated cleanup, preserving frozen evidence copies.",
+      "constraint": "Twelve files need formatting and 134 already pass in this diagnostic scope. No formatting mutation was made.",
+      "previous_status": "FAILED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "OBSERVED FAILURE IN RECORDED RUN"
+    },
+    {
+      "id": "G25",
+      "group": "Validation",
+      "title": "Broader benchmark typing",
+      "status": "FAILED FOR THE RECORDED CASES AND SOURCE",
+      "evidence": [
+        "evidence/verification-gaps-2026-12-16/expanded-mypy.stdout",
+        "evidence/verification-gaps-2026-12-16/verification.json"
+      ],
+      "next_action": "Fix seventeen errors in the five listed benchmark modules and rerun this exact expanded invocation.",
+      "constraint": "The command checked 29 source files. The saved product gate checks a narrower benchmark set. These are retained pre-existing diagnostics, not a claim that its earlier pass failed.",
+      "previous_status": "FAILED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "OBSERVED FAILURE IN RECORDED RUN"
+    },
+    {
+      "id": "G26",
+      "group": "Broader product limits",
+      "title": "Independent security, exploit-chain and fuzz assessment",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "PHASE2_AUDIT.md",
+        "evidence/memory-production/RESULTS.md"
+      ],
+      "next_action": "Conduct the separately scoped independent security review and broader malformed-input and native-boundary assessment declared in the acceptance map.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNVERIFIED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G27",
+      "group": "Broader product limits",
+      "title": "General-site classification and semantic recall",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "COMPATIBILITY.md",
+        "evidence/compatibility/MATRIX.md"
+      ],
+      "next_action": "Define and measure a broader corpus covering classification, large and malformed pages, validation/error states and long dynamic content.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNMEASURED / PARTIAL",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G28",
+      "group": "Broader product limits",
+      "title": "Production capacity, fairness and long-lived sessions",
+      "status": "UNKNOWN UNTIL TESTED",
+      "evidence": [
+        "ACCEPTANCE.md",
+        "evidence/memory-production/RESULTS.md",
+        "ENGINEERING_REPORT.md"
+      ],
+      "next_action": "Specify a deployment workload and enclosing quotas, then measure multi-session saturation, fairness and long-lived behavior.",
+      "constraint": "The cited result does not establish current acceptance. This is an evidence gap and establishes no inability to perform or pass the check.",
+      "previous_status": "UNMEASURED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "NOT VERIFIED BY THE INSPECTED EVIDENCE"
+    },
+    {
+      "id": "G29",
+      "group": "Broader product limits",
+      "title": "Additional socket contexts and complete WebSocket behavior",
+      "status": "CURRENT EXTENT NEEDS FEATURE-SPECIFIC VERIFICATION",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md",
+        "evidence/portable/NATIVE-WEBSOCKET-IMPLEMENTATION.md"
+      ],
+      "next_action": "Check the concrete current interface and exercise the requested case. If an implementation restriction is confirmed, report that precise path and test, then investigate permitted extensions within the user's task.",
+      "constraint": "Earlier documents describe these boundaries. This audit did not retest every listed feature. A documented bound is not a physical limit, and optional extensions are not automatically required unfinished work.",
+      "previous_status": "PARTIAL / NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "DOCUMENTED BEHAVIOR OR OPTIONAL EXTENSION"
+    },
+    {
+      "id": "G30",
+      "group": "Broader product limits",
+      "title": "Streaming upload and complete advertised-size download",
+      "status": "CURRENT EXTENT NEEDS FEATURE-SPECIFIC VERIFICATION",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md"
+      ],
+      "next_action": "Check the concrete current interface and exercise the requested case. If an implementation restriction is confirmed, report that precise path and test, then investigate permitted extensions within the user's task.",
+      "constraint": "Earlier documents describe these boundaries. This audit did not retest every listed feature. A documented bound is not a physical limit, and optional extensions are not automatically required unfinished work.",
+      "previous_status": "PARTIAL / NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "DOCUMENTED BEHAVIOR OR OPTIONAL EXTENSION"
+    },
+    {
+      "id": "G31",
+      "group": "Broader product limits",
+      "title": "Remaining browser and session feature boundaries",
+      "status": "CURRENT EXTENT NEEDS FEATURE-SPECIFIC VERIFICATION",
+      "evidence": [
+        "evidence/portable/FINAL-STATUS.md",
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Check the concrete current interface and exercise the requested case. If an implementation restriction is confirmed, report that precise path and test, then investigate permitted extensions within the user's task.",
+      "constraint": "Earlier documents describe these boundaries. This audit did not retest every listed feature. A documented bound is not a physical limit, and optional extensions are not automatically required unfinished work.",
+      "previous_status": "NOT IMPLEMENTED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "DOCUMENTED BEHAVIOR OR OPTIONAL EXTENSION"
+    },
+    {
+      "id": "G32",
+      "group": "Broader product limits",
+      "title": "Remote MCP service and external observability",
+      "status": "CURRENT EXTENT NEEDS FEATURE-SPECIFIC VERIFICATION",
+      "evidence": [
+        "ACCEPTANCE.md"
+      ],
+      "next_action": "Check the concrete current interface and exercise the requested case. If an implementation restriction is confirmed, report that precise path and test, then investigate permitted extensions within the user's task.",
+      "constraint": "Earlier documents describe these boundaries. This audit did not retest every listed feature. A documented bound is not a physical limit, and optional extensions are not automatically required unfinished work.",
+      "previous_status": "NOT ESTABLISHED",
+      "previous_wording_is_historical": true,
+      "evidence_scope": "The referenced receipts and inspected implementation only.",
+      "universal_limit_established": false,
+      "finding_kind": "DOCUMENTED BEHAVIOR OR OPTIONAL EXTENSION"
+    }
+  ],
+  "earlier_closed_groups_preserved": [
+    {
+      "title": "Next.js startup and Phase 3 output equivalence",
+      "resolution": "Existing Linux dependencies resolved the startup blocker. All 21 static and 18 browser comparisons passed.",
+      "evidence": "evidence/cold-start/RESULTS.md"
+    },
+    {
+      "title": "CPU-budget failed gate",
+      "resolution": "Recovered in 713b011 with 699 Python passes, seven recorded skips and 22 Rust passes.",
+      "evidence": "evidence/cpu-budget-recovery/RESULTS.md"
+    },
+    {
+      "title": "Seven applicable skipped checks",
+      "resolution": "Six Windows checks and the opt-in MCP comparison have separate passing follow-up receipts. The original full-run skip count stays historical.",
+      "evidence": "evidence/verification-followup/RESULTS.md"
+    },
+    {
+      "title": "CPU-check overhead and current process roles",
+      "resolution": "Overhead was measured over five alternating rounds. Current roles have 378 verified outputs and 1,664 complete samples. Historical PID identities remain a separate gap.",
+      "evidence": "evidence/verification-followup/RESULTS.md"
+    },
+    {
+      "title": "Earlier Python full-duration soak failures",
+      "resolution": "Later production and snapshot-renewal protocols passed on their frozen sources. This does not renew the newest product source.",
+      "evidence": "evidence/snapshot-renewal/RESULTS.md"
+    },
+    {
+      "title": "Agent paging, hidden walk, tokenizer and shared vectors",
+      "resolution": "Registered equivalence, real-token paging, 1,500 hidden-element comparisons and shared vectors have passing receipts.",
+      "evidence": "evidence/cold-start/RESULTS.md"
+    },
+    {
+      "title": "JS-host candidate comparison and M1",
+      "resolution": "Five alternating rounds per candidate and the M1 static checks completed. Startup superiority was not established.",
+      "evidence": "evidence/engine-spike/RESULTS.md"
+    },
+    {
+      "title": "Older claims that all sockets, workers and transfers are absent",
+      "resolution": "Later portable receipts verify bounded data/state transfer, same-origin sockets and selected worker support. Remaining contexts are G29 to G31.",
+      "evidence": "evidence/portable/FINAL-STATUS.md"
+    },
+    {
+      "title": "Original article-ad oracle failure",
+      "resolution": "The old failure remains preserved. The dated origin-specific amendment passed both cases under the visible same-origin content policy. This is not a pending instruction to hide visible same-origin sponsor text.",
+      "evidence": "evidence/ad-frames/RESULTS.md"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 274, in <module>
+    child(
+    ~~~~~^
+        sys.argv[2],
+        ^^^^^^^^^^^^
+    ...<2 lines>...
+        sys.argv[5] if len(sys.argv) > 5 else None,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ),
+    ^
+  File "/var/tmp/aero-verification-20261216/after/evidence/verification-followup/cpu_overhead.py", line 71, in child
+    profiler.dump_stats(profile)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/cProfile.py", line 49, in dump_stats
+    with open(file, 'wb') as f:
+         ~~~~^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/var/tmp/aero-verification-20261216/cpu/sdk.prof'

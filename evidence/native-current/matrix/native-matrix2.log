@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/kartik/aerobrowse-linux/phase3-current-20261219/benchmarks/compatibility/native.py", line 408, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/kartik/aerobrowse-linux/phase3-current-20261219/benchmarks/compatibility/native.py", line 338, in main
+    args.output.mkdir()
+    ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 1012, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/var/tmp/aero-native-current-20261219f/matrix'

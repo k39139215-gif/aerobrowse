@@ -1,0 +1,19 @@
+{"kind": "cleanup", "elapsed_seconds": 117.283039562, "iteration": 30, "parent_rss_bytes": 85463040, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 231.27723568, "iteration": 60, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 344.799650027, "iteration": 90, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 458.46643879600003, "iteration": 120, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 570.218657851, "iteration": 150, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 683.597473902, "iteration": 180, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 796.2195415250001, "iteration": 210, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 907.0922534839999, "iteration": 240, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1017.93756624, "iteration": 270, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1129.057083898, "iteration": 300, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1240.291148632, "iteration": 330, "parent_rss_bytes": 85471232, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1352.693949857, "iteration": 360, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1465.25537125, "iteration": 390, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1580.294056367, "iteration": 420, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1697.61834106, "iteration": 450, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1811.9105524880001, "iteration": 480, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 1925.718377965, "iteration": 510, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"kind": "cleanup", "elapsed_seconds": 2037.13575738, "iteration": 540, "parent_rss_bytes": 85475328, "threads": 3, "processes": 0, "fds": 10, "active_sessions": 0}
+{"mode": "workload", "duration_seconds": 2100.070823828, "warmup_seconds": 300, "requested_measured_seconds": 1800, "measured_seconds": 1800.070823828, "iterations": 557, "workload_cycles": 557, "error": null, "source_unchanged": true, "commit": "4c6a23c2f4cf6672072f33edc3343bdc2f622a89", "source_sha256": "12b06d7b2106affe429b7f9595ed84819e115a07004eac85aa5579644c579c06", "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43", "python": "3.14.4", "completed_at": "2026-12-13T10:04:32.884958+00:00", "allocation_tracing": false, "composed": true, "diagnostics_scope": "parent resources and sampled busy process-tree RSS; no allocation tracing", "freeze_sha256": "c22089f48d22115cabc6267ff964a068e9fe38143c56297dfa8606387ae913ba"}

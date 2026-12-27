@@ -1,0 +1,13 @@
+{
+  "verified_at": "2026-12-13T12:55:17.580884+00:00",
+  "git_status": "clean",
+  "source": {
+    "revision": "a430af6259484ae7dd790c13a5183aa88860ebef",
+    "revision_status": "available",
+    "source_sha256": "bb85845605598f28bca1d0db48e5152326d0f34083144bb8e0ec816437012260",
+    "source_files": 72
+  },
+  "tracked_files": 1006,
+  "jsonl_sha256": "7e19eab25bf47c1cb2c535c294d1c3b1d29b5eb04646d6b9318296d042482b19",
+  "freeze_sha256": "88348df48dbd070ea2205b74abde714e525961d324c905afbdadaf60207f7959"
+}

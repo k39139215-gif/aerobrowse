@@ -1,0 +1,40 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_tree_memory_includes_live_child_and_marks_complete ____________
+
+    def test_tree_memory_includes_live_child_and_marks_complete():
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+        try:
+            parent = gate.psutil.Process()
+>           result = gate.tree_memory(parent)
+                     ^^^^^^^^^^^^^^^^
+E           AttributeError: module 'benchmarks.phase2.memory_gate' has no attribute 'tree_memory'
+
+tests/test_memory_gate.py:17: AttributeError
+_____________ test_production_control_does_not_trace_or_capture_gc _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_production_control_does_n0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ca00dd33950>
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="delegated cgroups")
+    def test_production_control_does_not_trace_or_capture_gc(tmp_path, monkeypatch):
+        import asyncio
+    
+        def forbidden(*args):
+            pytest.fail("Production monitor enabled allocation diagnostics")
+    
+        assert os.environ.get("AEROBROWSE_CGROUP_ROOT")
+        monkeypatch.setattr(gate.tracemalloc, "start", forbidden)
+        monkeypatch.setattr(gate, "diagnostic", forbidden)
+        monkeypatch.setattr(gate.gc, "get_count", forbidden)
+        manifest = {"files": {}, "commit": "test", "source_sha256": "test"}
+>       result = asyncio.run(gate.run("control", manifest, tmp_path, 0, 1, allocations=False))
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: run() got an unexpected keyword argument 'allocations'
+
+tests/test_memory_gate.py:39: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_memory_gate.py::test_tree_memory_includes_live_child_and_marks_complete
+FAILED tests/test_memory_gate.py::test_production_control_does_not_trace_or_capture_gc
+2 failed, 14 deselected in 1.82s

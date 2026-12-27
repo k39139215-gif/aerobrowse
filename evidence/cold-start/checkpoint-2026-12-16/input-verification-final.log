@@ -1,0 +1,201 @@
+{
+  "checkout_commit": "2d24b851e994716a4f0e9f9d5a287c9b50f180b1",
+  "tracked_and_added_files": 1116,
+  "matched_files": 1069,
+  "newline_only": {
+    "aerobrowse/engine.py": {
+      "checkout": "7c845a735dcc1c3f3d0a1e219683ca273e7ac0ecdb652b547b6da4fa5baefca0",
+      "linux": "32e4daf76eaaac6ace8148d5306fbfb504f3c634b21de60d8c70ed5c8186b84c"
+    },
+    "aerobrowse/mcp_server.py": {
+      "checkout": "f226589dfb1f0a41b8fa8a33e7c131971ceaef2dd78ce58ce799b3712a68a1f0",
+      "linux": "f8888c7c47bbb00d044fb94600cb39173dd8848e11beda85e9c0f8ba5122cba9"
+    },
+    "aerobrowse/output.py": {
+      "checkout": "5c01955ea86f483da16e68cb1c1cf8e78f5b3132ce639f231fbfc7d64becc167",
+      "linux": "1d86e957ded49ffe43463837ba3fa640f01bab6ee15f51ab9c6a2d8eb18e4275"
+    },
+    "aerobrowse/pruner.py": {
+      "checkout": "31c9cdcb8080694aa544df12331ecd9170f554aa4a2f50fdbf8af63c804f6a2f",
+      "linux": "552bdaec6ccb210abe7e200638f21ffe833a29cebe3b8b90843284ed24af92bb"
+    },
+    "aerobrowse/runtime.py": {
+      "checkout": "7d33ca8be4f715b4b627999ea4f16fadd72a5a7877291d977ff6e00d1439ad76",
+      "linux": "88b6b9ae27a08a14040ac2724f8001078579b8d39a3e91bb21a05e53ea03b53e"
+    },
+    "aerobrowse/sdk.py": {
+      "checkout": "e47c249dd6e25e20fcf67ffaabe97b23ba52d6f13945e2ada5eb2d97236b1eb0",
+      "linux": "1ed09a7bc066851b050dbd5ff7cfee10758378ec5963739bf400769690d50d4d"
+    },
+    "aerobrowse/security.py": {
+      "checkout": "20aeb488bf6739525d1e6dcb73b08bd2023c6c66edf8723afe32ccaba301b46a",
+      "linux": "61afb4b3eb0fcb1883ddda994e46322e0670eb5a4d8e3d38923b234df2c02793"
+    },
+    "aerobrowse/tokens.py": {
+      "checkout": "8af649d1546ff1ff562eebd2d45609cde980407209571cc4e9836d017cfc4fff",
+      "linux": "95fa6ff798450ea4ae33a716d557ed6831462b2aaea861126072584d74b4fe5c"
+    },
+    "aerobrowse/turbo.py": {
+      "checkout": "7dfb95e4ef0f88c7bf9cf9625ec69a15122e45455af7f490d3a3321f5b410705",
+      "linux": "703bc9575a37e78dbdd2308270114c67a8dad6e041dbbd8e0f1835c8508db047"
+    },
+    "aerobrowse/views.py": {
+      "checkout": "9c132eccdf28c154f4793012c78192d92acc501c5386096d64c17830aff66ff9",
+      "linux": "64fe5c82c804ba6c39bfc3a46133e28c090a4b8a753399f52340b4a6682531cb"
+    },
+    "benchmarks/compatibility/metrics.py": {
+      "checkout": "d7cc3fec17acd9ead4a9f35fb6e259dddba11d59e66d6d83a702db5d4966cfcb",
+      "linux": "20cd3a9f8f6f7effce6d867d86b3ebc64323ab00a65d5c5f577806b4d3b7b5be"
+    },
+    "benchmarks/compatibility/run.py": {
+      "checkout": "130c82aed6523ea191eca69f3601164b1971f1fa9a547859d35dbe6ad67872f3",
+      "linux": "05c34fdd75ee52b20a4d9ef36277fd03085a5e34bd954d85cb8fd66fdbbe41e0"
+    },
+    "benchmarks/compatibility/static.py": {
+      "checkout": "ed1fb2e021ba0c803e7ba455715807873ebd99b80c4f530529af41ed179a56fe",
+      "linux": "748879973587f57540b34a1745c11cc0a9ca1c70fe37f4601cfee46706e0c940"
+    },
+    "benchmarks/head_to_head/report.py": {
+      "checkout": "726d216e9753beeb96b8fa1d9402ad9a40f904bcb30040c4eb9128bea584d22c",
+      "linux": "7c9b07eb17b833ff3afee576e698c419f06c41bdfe8316bbf0a42dd6f283fa30"
+    },
+    "benchmarks/head_to_head/runner.py": {
+      "checkout": "7221546e43257cda51f96fc1d54d365e8ccc4e4a79cc184d66e15f660ff85a64",
+      "linux": "806bc4dc892495e5ea2aa09f689f45af83922505cefccb1abe920fc3ef76929d"
+    },
+    "benchmarks/head_to_head/scoring.py": {
+      "checkout": "f50a3b28454bbd2eef1f606aec108704d4cd4e69a53c4828c07549c117ea79c0",
+      "linux": "fbfaea1aae7015032e3e363ff23cb4d8c8ea9a0dae1db3b5a6eccbc4902afef9"
+    },
+    "benchmarks/head_to_head/worker.py": {
+      "checkout": "03f429cc4bd0ba1a5e9805dabf95c6d9b8077bbf123b376de9a2c6763c9ec0a7",
+      "linux": "6e53351fa36f0561a20c42d55e439da2949ebf267f42d7aa1d4e23195ffaa530"
+    },
+    "benchmarks/phase2/memory_gate.py": {
+      "checkout": "0388d2d4cbba448059fbdb743cf5322aa14c6ac6fbc259065fd0953caaf22c70",
+      "linux": "21a842ceefba9f998c1ffbedbf51e7093b11fbae9cf381fc4fba9f6864e9414d"
+    },
+    "benchmarks/phase2/snapshot_observer.py": {
+      "checkout": "d63f0cb90e2bc1abd199436bc7ecafeb68e96c0dcf5e47c9004fa0f4e100732c",
+      "linux": "8c7b7ce5e22b1706c8d2a358d12066f46aba0b6aeda6e71fe2d4b29ebffd38f8"
+    },
+    "benchmarks/provenance.py": {
+      "checkout": "f9234d6a06050bdbf637daba25ca004a4520d938a72315011ceb79004730d840",
+      "linux": "3f46a68d51788e3eb835bff998d6667629e8a20d73837e96dba4ea08d7fc3dfe"
+    },
+    "llms-full.txt": {
+      "checkout": "86a9e74195f4bd9735771e5817303443602546c4c389d073a333b3ab872691be",
+      "linux": "e803a137f885a643b8bf88e4c11a695347165b3cd00855dc06ec39aa819e506d"
+    },
+    "llms.txt": {
+      "checkout": "4e9a406b51a2583a07bbfa149bb1f83aacd3998e9f57547e58c74a62b4f0d56d",
+      "linux": "b6f54aac1650c26d6e6327492c3a34ccca7acacecf81fc47b8b6c9d6d1b0547b"
+    },
+    "rust_core/src/native_network.rs": {
+      "checkout": "205daf4a4835744c675f4ee55ab28bc97a8954e5eb972011f1cdad1bf96a5cc7",
+      "linux": "0f37d6c9f990b1d748b95a84a9d488258a08f2df3e94fa31be465589731349b6"
+    },
+    "rust_core/src/pruner.rs": {
+      "checkout": "8068ce89423406bdf8b93c6be58efa2470d185d18287b83d4e5eea64fa73bf27",
+      "linux": "6ed22efcb33829348f10bb089763e1ee802fe736b4c17024c8775fa5a53793c2"
+    },
+    "tests/browser/test_initial_navigation.py": {
+      "checkout": "32d7d2b314bf30f97ddef3843f85da469dde8b061b882da97827007fe904d445",
+      "linux": "27ace5fe6d512f7f90b8bd864dc68c00d2d6a9134f6bb9b2a59c772c2ad96219"
+    },
+    "tests/browser/test_live_views.py": {
+      "checkout": "5f02a603f0a6801b3c128a64797153e213a17e48773f1048c8724acd2027b2a4",
+      "linux": "4cc35bca7998ba246ca02bca03c02c9b8f9b2ed14177f344bf07b05f206bcecd"
+    },
+    "tests/compatibility/ad_frames_2026-12-13.json": {
+      "checkout": "5ae960144cd132ffb07438b2e2bffd3af38ef3d245e33f934098afced23b9071",
+      "linux": "a8068490f0eb3d8209a79825b8584314e3e4d99ed7d8157d8a2734578ad29a14"
+    },
+    "tests/compatibility/ground_truth.json": {
+      "checkout": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+      "linux": "b92617cec0b007dfd74be3410ac19e71054ea160f5857eb0cef0b7bb75999202"
+    },
+    "tests/compatibility/held_out.json": {
+      "checkout": "0e59fc393877604b378b114ea86d740ad96b78dfa43a59cacf250300ed2418c3",
+      "linux": "af705568318559e59cb16f60f94a67651a3863171b06ef4bf7a2408b0a2fb510"
+    },
+    "tests/compatibility/test_ad_frames.py": {
+      "checkout": "87579adedc4fad5b027bf69311749d77ac5ec7198ff5479ab73eef047b47ab3f",
+      "linux": "c54a74f182dd982c20d84a7dbc622d2d4125bea840674e6fd43acb040e0a4ec7"
+    },
+    "tests/compatibility/test_matrix.py": {
+      "checkout": "b6c5d6e07e8c634fbcbc5cc3812e52fd4e900f0ffcd0aaf83d6d30d80272478d",
+      "linux": "2ac8eb0905ab6268e7b8f90b433f21f61c1a8bb2deaae4b521e66ca304489177"
+    },
+    "tests/mcp/test_malformed_recovery.py": {
+      "checkout": "26a3b0250685b329a799de924b2dcff83545a04b1e403bb1843a806377d9cb3e",
+      "linux": "aef6269d02a43c53dcdd070016f2a46bc5c5ee43a2446274e095afb7d23b0b19"
+    },
+    "tests/runtime/test_shutdown_cancellation.py": {
+      "checkout": "2cca61c5c4a51874e0c6bf5eff03903ef2dd7e056309cb321126445c83f7af25",
+      "linux": "c58ce20dadd3e0d3413d622831aeba8a950fb00c4c1927e6f1bbdeaea75572e0"
+    },
+    "tests/rust_pruner.rs": {
+      "checkout": "cf388a6c7cab6f5dba11b46d135c7d9392728682714800a46643927308f2707a",
+      "linux": "be168e8847f706c08e3b839d3eb0a5ad12c55b08db7fd16b83b192dcfe608ca1"
+    },
+    "tests/test_agent_views.py": {
+      "checkout": "b80039e0c04299a48b6f3e38fc0d751ae31f5ab36d9a2e0437c8b4639653df06",
+      "linux": "66b65086823c0906b9ba28a6d7efd09bbc6de44e2e4cc15e502f6b8fc1127513"
+    },
+    "tests/test_benchmark_provenance.py": {
+      "checkout": "4a5da7c7272cbce5a350811abf1483b8520406f4352e2a0715a6faa7fdfdbb5c",
+      "linux": "97a7a6c55afe7c3a16d361f8e9e82804b38505918e55327f8de361c87c6c6dcb"
+    },
+    "tests/test_cli.py": {
+      "checkout": "161da7c40a68065a42338eafacf5cd50eb18d1d129afd585dae807b9b7bee76b",
+      "linux": "bd4a5ae7da2b0a7f78b04441dd3a450edcdb0d8f44f123436187d4bff3b462e5"
+    },
+    "tests/test_cold_start.py": {
+      "checkout": "5fc9fb45bcdb8d629ace1f9b3598fd9af9f05031e21888bf880fb99f13d7fe6e",
+      "linux": "ea2fdb725b6030a9d47f0c2deffa8eb6f3ea6c5c1f3029d880c8b5a59e9e2682"
+    },
+    "tests/test_compatibility_metrics.py": {
+      "checkout": "c8b6801aec7ae8b74004bdb03a0f4b1043d990ea050d85247255efa150405cce",
+      "linux": "ce9abcc1b951e1e1ac9ef321bf06c987b68e228fe5a4fe12febeb063d747035d"
+    },
+    "tests/test_head_to_head.py": {
+      "checkout": "00ff5873f27b68b779635ec779563f1e3edf4546282ab4c1a776cf6b2118e7d8",
+      "linux": "8de8e67f79c805a14ce56f2695db7c664ed41800bd7a2a6e68a5ea6a74a892cd"
+    },
+    "tests/test_head_to_head_report.py": {
+      "checkout": "813826148d996a87f9af17fad87e058f43aff44ad9452b785b32fb18db21212e",
+      "linux": "de48d8ca844620ec0aa08ab6ef9408fbb2eed8f6f34e4c8daaa8f81e66c11613"
+    },
+    "tests/test_hidden_walk.py": {
+      "checkout": "e3b891adbaf83e4edff3cb0eccd8e9812e5c2cc564d109256f253cf330206d44",
+      "linux": "dea5997c982c4796da13cf09996205d33b7dbb47fe7d90726602b2b83cc9a190"
+    },
+    "tests/test_memory_gate.py": {
+      "checkout": "4dd08f0339b051a2dcfdef31a004657545d75f150c6acc7ce4112ac2561849ab",
+      "linux": "17983d7442ad9d7afacb497bc9fa4c79261c76958f0c7f28067f12b69355c54d"
+    },
+    "tests/test_pruner_vectors.py": {
+      "checkout": "c9f7687e412641d95e8bab8d09ab2f87a6b9e9362d70685417c7ef76bf791096",
+      "linux": "df45f60314358d53e69236f91e43b81cf9c800846a7ad71a1ce19d716378e99b"
+    },
+    "tests/test_soak_monitor.py": {
+      "checkout": "2deda7514b2b64c55d90b9f13393fd9a935168d9386528cf957cb6901ee7657b",
+      "linux": "5466ec6efbe3d0a0c5697999fde4ec886bd506b35055f2dce73729eb45ed7174"
+    },
+    "tests/test_transport_tls.py": {
+      "checkout": "f45c50123d086a5d2b1d8c5378aaa728b81ac03ff0472492e629fedaaf72f37a",
+      "linux": "645dbf370db948723d5ae8eb4a96126a732cc84e7ec0be0f97f2a9fe5914c51d"
+    },
+    "tests/vectors/pruner_cases.json": {
+      "checkout": "5564744cb20c1239c170a5c51e6a4cc9e4b9a5449be6c377a0fc846fae6cbb26",
+      "linux": "1c4e32336633b9e9e5c07415d9f728897d09b0c9bd20f23556038864e7158c2a"
+    }
+  },
+  "differences": {},
+  "missing": [],
+  "dependency_archive_sha256": "1ee2f1f67efc0f0a54ef6e248dbfd2fed51f6ee646be080d905a33b0c21fa9d7",
+  "verified_dependency_files": 18698,
+  "verified_dependency_symlinks": 6,
+  "verified_dependency_bytes": 381219198
+}

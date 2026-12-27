@@ -1,0 +1,42 @@
+   Compiling aerobrowse v0.2.0 (/var/tmp/aero-native-recovery-20261217/source/rust_core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.33s
+     Running unittests src/main.rs (/home/kartik/aerobrowse-linux/target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)
+
+running 10 tests
+
+thread 'pruner::tests::structured_tables_preserve_spans_headers_and_nested_ownership' (751) panicked at src/../../tests/rust_pruner.rs:13:5:
+assertion `left == right` failed
+  left: Null
+ right: "Balances"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'pruner::tests::structured_tables_exclude_hidden_descendants_and_control_values' (750) panicked at src/../../tests/rust_pruner.rs:38:5:
+assertion `left == right` failed
+  left: Null
+ right: "42"
+test pruner::tests::live_snapshots_omit_static_hints ... ok
+test pruner::tests::structured_tables_preserve_spans_headers_and_nested_ownership ... FAILED
+test pruner::tests::structured_tables_exclude_hidden_descendants_and_control_values ... FAILED
+
+thread 'pruner::tests::table_header_inference_resets_row_spans_at_row_groups' (752) panicked at src/../../tests/rust_pruner.rs:50:5:
+assertion `left == right` failed
+  left: Null
+ right: Object {"column": Number(0), "row": Number(2)}
+test pruner::tests::table_header_inference_resets_row_spans_at_row_groups ... FAILED
+test pruner::tests::accessible_name_priority_and_image_text_match_static_contract ... ok
+test pruner::tests::hidden_ancestors_and_credential_urls_do_not_leak_into_actions ... ok
+test pruner::tests::does_not_expose_form_values_as_actions ... ok
+test pruner::tests::hidden_descendant_text_does_not_escape_in_action_labels ... ok
+test pruner::tests::shared_pruner_vectors ... ok
+test pruner::tests::measures_real_tokens_and_rejects_deep_documents ... ok
+
+failures:
+
+failures:
+    pruner::tests::structured_tables_exclude_hidden_descendants_and_control_values
+    pruner::tests::structured_tables_preserve_spans_headers_and_nested_ownership
+    pruner::tests::table_header_inference_resets_row_spans_at_row_groups
+
+test result: FAILED. 7 passed; 3 failed; 0 ignored; 0 measured; 15 filtered out; finished in 1.52s
+
+error: test failed, to rerun pass `--bin aerobrowse`

@@ -1,0 +1,2 @@
+    Checking aerobrowse v0.2.0 (/var/tmp/aero-native-recovery-20261217/source/rust_core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.19s

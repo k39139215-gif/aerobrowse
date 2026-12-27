@@ -1,0 +1,173 @@
+{
+  "matrix_gate_passed": true,
+  "cells": 63,
+  "supported_markdown_token_checks": 177,
+  "failures": [],
+  "historical_article_ad_failures": [
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 1,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 2,
+      "check": "ready_snapshot"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "first_response"
+    },
+    {
+      "id": "article-ad",
+      "round": 3,
+      "check": "ready_snapshot"
+    }
+  ],
+  "source": {
+    "checked_at": "2026-12-17T18:47:35.800092+00:00",
+    "verified_files": 1610,
+    "manifest_files_sha256": "788b626199dfa47572d7ad1562eef8cfe95465cf59071ac63182a54f18557757",
+    "source_sha256": "a0e5d8c608b50d21d2705b5f3b8b29479e8f0660898849545246a916942819ea",
+    "commit": "ff2ab46bc41f672e9e7071790e0b5459b22db9ed"
+  },
+  "input_checks": [
+    {
+      "path": "tests/compatibility/ground_truth.json",
+      "current_sha256": "b92617cec0b007dfd74be3410ac19e71054ea160f5857eb0cef0b7bb75999202",
+      "historical_sha256": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+      "identical_bytes": false,
+      "json_values_identical": true
+    },
+    {
+      "path": "tests/compatibility/held_out.json",
+      "current_sha256": "af705568318559e59cb16f60f94a67651a3863171b06ef4bf7a2408b0a2fb510",
+      "historical_sha256": "0e59fc393877604b378b114ea86d740ad96b78dfa43a59cacf250300ed2418c3",
+      "identical_bytes": false,
+      "json_values_identical": true
+    },
+    {
+      "path": "tests/compatibility/react/dist/app.js",
+      "current_sha256": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+      "historical_sha256": "7c8c48ec94da25c4162ba7545232f7e699d96bb9c78552b5946ee5f0cd7beaf0",
+      "identical_bytes": true,
+      "json_values_identical": null
+    },
+    {
+      "path": "tests/compatibility/vue/dist/app.js",
+      "current_sha256": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+      "historical_sha256": "02edbe468bf7d21fa96c75d22d71a38ee5cdb610835570c24e85a7e64150c72b",
+      "identical_bytes": true,
+      "json_values_identical": null
+    },
+    {
+      "path": "tests/compatibility/angular/dist/app.js",
+      "current_sha256": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+      "historical_sha256": "def68cf38006183f42bd7a2ebd56643bfcb21dfbaea7914d1d8e1cf2ea892d67",
+      "identical_bytes": true,
+      "json_values_identical": null
+    },
+    {
+      "path": "tests/compatibility/nextjs/.next/BUILD_ID",
+      "current_sha256": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be",
+      "historical_sha256": "36b9b0320d01e4c880f6fa79c8765eeb8fc8f5f882ca3094b690f3197565f5be",
+      "identical_bytes": true,
+      "json_values_identical": null
+    }
+  ],
+  "checks": {},
+  "totals": {
+    "first_response": {
+      "table_cells_matched": 72,
+      "table_cells_expected": 72,
+      "strings_found": 228,
+      "exclusions_passed": 282
+    },
+    "ready_snapshot": {
+      "table_cells_matched": 72,
+      "table_cells_expected": 72,
+      "strings_found": 228,
+      "exclusions_passed": 282
+    }
+  },
+  "receipt_sha256": {
+    "1-angular/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-article-ad/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-cross-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-cross-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-forms-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-forms-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-lazy-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-lazy-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-light-ui/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-long-report/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-nextjs/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-react/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-routing-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-routing-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-same-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-same-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-shadow-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-shadow-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-tables-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-tables-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1-vue/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-angular/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-article-ad/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-cross-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-cross-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-forms-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-forms-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-lazy-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-lazy-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-light-ui/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-long-report/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-nextjs/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-react/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-routing-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-routing-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-same-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-same-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-shadow-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-shadow-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-tables-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-tables-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2-vue/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-angular/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-article-ad/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-cross-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-cross-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-forms-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-forms-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-lazy-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-lazy-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-light-ui/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-long-report/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-nextjs/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-react/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-routing-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-routing-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-same-frame-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-same-frame-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-shadow-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-shadow-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-tables-csr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-tables-ssr/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3-vue/stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw.jsonl": "e3be8bbedb870c94df9c0f56d8a9d95ab824d980774ff648fd03e9dc2ed449f2",
+    "summary.json": "cfbf6247c03885d6f5190b87a0145f4366e42bacaa3078b6618ac322d348b39a"
+  },
+  "cleanup_identity_limit": null,
+  "cleanup_identities_independently_rechecked": 1386
+}

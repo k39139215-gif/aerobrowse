@@ -1,0 +1,76 @@
+..FF                                                                     [100%]
+=================================== FAILURES ===================================
+___________________ test_script_dom_mutation_timer_and_event ___________________
+
+    def test_script_dom_mutation_timer_and_event():
+>       with Runtime('<html><body><div id="app"></div></body></html>', 'http://127.0.0.1:7777/') as runtime:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+experiments/engine_spike/test_runtime.py:7: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/engine_spike/runtime.py:40: in __init__
+    self.execute((HERE / 'dom.js').read_text(), 'owned-dom-facade')
+experiments/engine_spike/runtime.py:81: in execute
+    return self._string(self.lib.ab_eval(self.pointer, source.encode(), filename.encode()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <experiments.engine_spike.runtime.Runtime object at 0x7d4bb4c40440>
+pointer = 653959984
+
+    def _string(self, pointer):
+        if not pointer:
+            raise RuntimeError('QuickJS returned no string')
+        try:
+            text = ctypes.string_at(pointer).decode('utf-8', errors='replace')
+        finally:
+            self.lib.ab_release(pointer)
+        if text.startswith('ERR:'):
+>           raise RuntimeError(text[4:])
+E           RuntimeError: SyntaxError: extraneous characters at the end     at owned-dom-facade:44:33
+
+experiments/engine_spike/runtime.py:77: RuntimeError
+________ test_engine_host_bindings_are_absent_and_unknown_api_is_logged ________
+
+    def test_engine_host_bindings_are_absent_and_unknown_api_is_logged():
+>       with Runtime('<html><body></body></html>', 'http://127.0.0.1:7777/') as runtime:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+experiments/engine_spike/test_runtime.py:15: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+experiments/engine_spike/runtime.py:40: in __init__
+    self.execute((HERE / 'dom.js').read_text(), 'owned-dom-facade')
+experiments/engine_spike/runtime.py:81: in execute
+    return self._string(self.lib.ab_eval(self.pointer, source.encode(), filename.encode()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <experiments.engine_spike.runtime.Runtime object at 0x7d4bb4dc5450>
+pointer = 653959984
+
+    def _string(self, pointer):
+        if not pointer:
+            raise RuntimeError('QuickJS returned no string')
+        try:
+            text = ctypes.string_at(pointer).decode('utf-8', errors='replace')
+        finally:
+            self.lib.ab_release(pointer)
+        if text.startswith('ERR:'):
+>           raise RuntimeError(text[4:])
+E           RuntimeError: SyntaxError: extraneous characters at the end     at owned-dom-facade:44:33
+
+experiments/engine_spike/runtime.py:77: RuntimeError
+=============================== warnings summary ===============================
+../../../../home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:487
+  /home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:487: PytestCacheWarning: cache could not write path /var/tmp/aero-engine-spike-20261216/source/.pytest_cache/v/cache/nodeids: [Errno 13] Permission denied: '/var/tmp/aero-engine-spike-20261216/source/.pytest_cache/v/cache/nodeids'
+    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
+
+../../../../home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:439
+  /home/kartik/aerobrowse-linux/venv/lib/python3.14/site-packages/_pytest/cacheprovider.py:439: PytestCacheWarning: cache could not write path /var/tmp/aero-engine-spike-20261216/source/.pytest_cache/v/cache/lastfailed: [Errno 13] Permission denied: '/var/tmp/aero-engine-spike-20261216/source/.pytest_cache/v/cache/lastfailed'
+    config.cache.set("cache/lastfailed", current_lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED experiments/engine_spike/test_runtime.py::test_script_dom_mutation_timer_and_event
+FAILED experiments/engine_spike/test_runtime.py::test_engine_host_bindings_are_absent_and_unknown_api_is_logged
+2 failed, 2 passed, 2 warnings in 0.24s

@@ -1,168 +1,231 @@
-mod pruner;
-mod turbo;
+//! Native browser commands fail closed. Markdown is the plain-text CLI output.
 mod fidelity;
 mod mcp;
+mod native_browser;
+mod native_mcp;
+mod native_network;
 
+use aerobrowse::cli::{run_stdio_session, security, TurboEngine};
 use clap::{Parser, Subcommand};
-use colored::*;
-use turbo::TurboEngine;
-use fidelity::FidelitySession;
-use std::time::Instant;
-
-const BANNER: &str = r#"
-     _                     ____                                
-    / \   ___ _ __ ___    | __ ) _ __ _____      _____  ___   
-   / _ \ / _ \ '__/ _ \   |  _ \| '__/ _ \ \ /\ / / __|/ _ \  
-  / ___ \  __/ | | (_) |  | |_) | | | (_) \ V  V /\__ \  __/  
- /_/   \_\___|_|  \___/   |____/|_|  \___/ \_/\_/ |___/\___|  
-"#;
+use futures_util::{stream, StreamExt};
+use serde_json::json;
+use std::io::{self, Write};
+use std::process::ExitCode;
+use tokio::runtime::Builder;
 
 #[derive(Parser)]
-#[command(name = "aerobrowse", author = "Kartik", version = "0.2.0", about = "Featherweight AI Browser Engine in Rust")]
+#[command(
+    name = "aerobrowse",
+    version,
+    about = "Bounded HTTP retrieval and owned MCP browser sessions"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
 }
-
 #[derive(Subcommand)]
 enum Commands {
-    /// Fetch URL, prune tokens, and output clean markdown
     Fetch {
-        /// Target URL to browse
         url: String,
-        /// Force full Blink/V8 JavaScript execution via native CDP session
         #[arg(short, long)]
         fidelity: bool,
     },
-    /// Click an element on a live page by Action ID
+    /// Fetch up to four pages at once. Write successful pages in input order,
+    /// separated by a horizontal rule. Any failed URL makes the command exit 1.
+    Markdown {
+        #[arg(required = true, value_name = "URL")]
+        urls: Vec<String>,
+        /// Report original and extracted cl100k_base token counts on stderr.
+        #[arg(long)]
+        tokens: bool,
+    },
+    /// Persistent bounded HTTP retrieval over newline-delimited JSON.
+    TurboSession,
+    #[cfg(all(feature = "native-js", target_os = "linux"))]
+    #[command(hide = true)]
+    JsWorker,
     Click {
         url: String,
         action_id: usize,
     },
-    /// Fill an input field on a live page by Action ID
     Fill {
         url: String,
         action_id: usize,
         text: String,
     },
-    /// Launch Model Context Protocol (MCP) server over stdio
+    /// Persistent correlated native browser session over bounded newline JSON.
+    NativeSession,
+    /// Native MCP tools over stdio using the isolated Rust browser.
+    NativeMcp,
+    #[command(hide = true)]
+    NativeGuardian {
+        path: std::path::PathBuf,
+    },
     Mcp,
 }
 
-#[tokio::main]
-async fn main() {
-    let cli = Cli::parse();
-
-    match cli.command {
-        Commands::Fetch { url, fidelity } => {
-            println!("{}", BANNER.cyan().bold());
-            
-            if fidelity {
-                println!("{}", "⚡ AeroBrowse Native Rust Core — Fidelity Mode (100% JS / CDP)".magenta().bold());
-                println!("\nLaunching Native CDP Session for: {}", url.yellow());
-                let start = Instant::now();
-                match FidelitySession::launch().await {
-                    Ok(session) => {
-                        match session.navigate(&url).await {
-                            Ok(res) => {
-                                let elapsed_ms = start.elapsed().as_millis();
-                                print_telemetry(&res, elapsed_ms, "Fidelity (Blink/V8)");
-                            }
-                            Err(e) => eprintln!("{}: {}", "Navigation Error".red().bold(), e),
-                        }
-                    }
-                    Err(e) => eprintln!("{}: {}", "CDP Launch Error".red().bold(), e),
-                }
-            } else {
-                println!("{}", "⚡ AeroBrowse Native Rust Core — Turbo Mode (Sub-100ms)".green().bold());
-                println!("\nFetching: {}", url.yellow());
-
-                let engine = TurboEngine::new();
-                match engine.fetch(&url).await {
-                    Ok(turbo_res) => {
-                        if turbo_res.needs_fidelity {
-                            println!("{}", "⚡ Client-side dynamic SPA detected! Automatically escalating to Fidelity Mode...".magenta().bold());
-                            let start = Instant::now();
-                            match FidelitySession::launch().await {
-                                Ok(session) => {
-                                    match session.navigate(&url).await {
-                                        Ok(res) => {
-                                            let elapsed_ms = start.elapsed().as_millis();
-                                            print_telemetry(&res, elapsed_ms, "Fidelity (Auto-Escalated Blink/V8)");
-                                        }
-                                        Err(_) => {
-                                            print_telemetry(&turbo_res.pruned, turbo_res.elapsed_ms, "Turbo (Reqwest/AST)");
-                                        }
-                                    }
-                                }
-                                Err(_) => {
-                                    print_telemetry(&turbo_res.pruned, turbo_res.elapsed_ms, "Turbo (Reqwest/AST)");
-                                }
-                            }
-                        } else {
-                            print_telemetry(&turbo_res.pruned, turbo_res.elapsed_ms, "Turbo (Reqwest/AST)");
-                        }
-                    }
-                    Err(e) => {
-                        eprintln!("{}: {}", "Error".red().bold(), e);
-                    }
-                }
-            }
-        }
-        Commands::Click { url, action_id } => {
-            println!("{}", BANNER.cyan().bold());
-            println!("Navigating to {} and clicking Action ID [{}]...", url.yellow(), action_id);
-            match FidelitySession::launch().await {
-                Ok(session) => {
-                    let _ = session.navigate(&url).await;
-                    match session.click(action_id).await {
-                        Ok(msg) => println!("{}: {}", "Success".green().bold(), msg),
-                        Err(e) => eprintln!("{}: {}", "Click Error".red().bold(), e),
-                    }
-                }
-                Err(e) => eprintln!("{}: {}", "Browser Error".red().bold(), e),
-            }
-        }
-        Commands::Fill { url, action_id, text } => {
-            println!("{}", BANNER.cyan().bold());
-            println!("Navigating to {} and typing into Action ID [{}]...", url.yellow(), action_id);
-            match FidelitySession::launch().await {
-                Ok(session) => {
-                    let _ = session.navigate(&url).await;
-                    match session.fill(action_id, &text).await {
-                        Ok(msg) => println!("{}: {}", "Success".green().bold(), msg),
-                        Err(e) => eprintln!("{}: {}", "Fill Error".red().bold(), e),
-                    }
-                }
-                Err(e) => eprintln!("{}: {}", "Browser Error".red().bold(), e),
-            }
-        }
-        Commands::Mcp => {
-            if let Err(e) = mcp::run_mcp_server().await {
-                eprintln!("MCP Error: {}", e);
-            }
+fn main() -> ExitCode {
+    let command = Cli::parse().command;
+    // A short-lived Markdown command can multiplex its HTTP requests on the
+    // calling thread. Keep the existing multi-thread runtime for every session.
+    let mut builder = match command {
+        Commands::Markdown { .. } => Builder::new_current_thread(),
+        _ => Builder::new_multi_thread(),
+    };
+    match builder.enable_all().build() {
+        Ok(runtime) => runtime.block_on(run(command)),
+        Err(_) => {
+            eprintln!("RUNTIME_ERROR");
+            ExitCode::FAILURE
         }
     }
 }
 
-fn print_telemetry(res: &pruner::PrunedResult, elapsed_ms: u128, engine_name: &str) {
-    println!("\n{}", "── Extraction Telemetry ──".green().bold());
-    println!("Engine: {}", engine_name.bold());
-    println!("Title: {}", res.title.bold());
-    println!("Latency: {} ms", elapsed_ms);
-    println!("Raw Size: {} bytes", res.original_chars);
-    println!("Pruned Size: {} bytes", res.pruned_chars);
-    println!("Token Savings: {}%", res.reduction_pct.to_string().green().bold());
-    println!("Interactive Actions: {} mapped elements", res.actions.len());
-
-    println!("\n{}", "── Clean Markdown Output ──".yellow().bold());
-    println!("{}", res.markdown);
-
-    if !res.actions.is_empty() {
-        println!("\n{}", "── Top Action Elements ──".cyan().bold());
-        for action in res.actions.iter().take(15) {
-            let href = action.href.as_deref().unwrap_or("");
-            println!("[{}] <{}> {} {}", action.id, action.tag.magenta(), action.label, href.dimmed());
+async fn run(command: Commands) -> ExitCode {
+    let result = match command {
+        #[cfg(all(feature = "native-js", target_os = "linux"))]
+        Commands::JsWorker => return aerobrowse::cli::run_worker(),
+        Commands::Fetch { url, fidelity } => {
+            if fidelity {
+                match fidelity::FidelitySession::launch().await {
+                    Err(code) => Err(code),
+                    Ok(mut session) => session.navigate(&url).await.and_then(|v| {
+                        serde_json::to_value(v).map_err(|_| "SERIALIZATION_ERROR".into())
+                    }),
+                }
+            } else {
+                TurboEngine::default().fetch(&url).await.and_then(|value| {
+                    if value.needs_fidelity {
+                        return Err("FIDELITY_REQUIRED: use the isolated Python engine".into());
+                    }
+                    serde_json::to_value(value).map_err(|_| "SERIALIZATION_ERROR".into())
+                })
+            }
+        }
+        Commands::Markdown { urls, tokens } => {
+            return match markdown(&urls, tokens).await {
+                Ok(status) => status,
+                Err(code) => {
+                    eprintln!("{code}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+        Commands::TurboSession => {
+            return if run_stdio_session().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("TURBO_SESSION_FAILED");
+                ExitCode::FAILURE
+            };
+        }
+        Commands::Click { url, action_id } => {
+            if let Err(code) = security::parse_url(&url) {
+                Err(code)
+            } else {
+                let _ = action_id;
+                Err("STALE_ACTION_ID: use native-session with a live generation".into())
+            }
+        }
+        Commands::Fill {
+            url,
+            action_id,
+            text,
+        } => {
+            if let Err(code) = security::parse_url(&url) {
+                Err(code)
+            } else {
+                let _ = (action_id, text);
+                Err("STALE_ACTION_ID: use native-session with a live generation".into())
+            }
+        }
+        Commands::NativeGuardian { path } => {
+            return if native_browser::guardian(path).is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
+        }
+        Commands::NativeSession => {
+            return if fidelity::run_session().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
+        }
+        Commands::NativeMcp => {
+            return if native_mcp::run().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("NATIVE_MCP_RUNTIME_FAILED");
+                ExitCode::FAILURE
+            };
+        }
+        Commands::Mcp => {
+            return if mcp::run_mcp_server().await.is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("MCP_RUNTIME_FAILED: install the Python AeroBrowse SDK");
+                ExitCode::FAILURE
+            }
+        }
+    };
+    match result {
+        Ok(value) => {
+            println!("{}", json!({"success":true,"result":value}));
+            ExitCode::SUCCESS
+        }
+        Err(code) => {
+            println!(
+                "{}",
+                json!({"success":false,"error":{"code":code,"message":"Operation failed"}})
+            );
+            ExitCode::FAILURE
         }
     }
+}
+
+const MARKDOWN_CONCURRENCY: usize = 4;
+
+async fn markdown(urls: &[String], tokens: bool) -> Result<ExitCode, String> {
+    let engine = TurboEngine::from_env().map_err(|error| error.to_string())?;
+    // Ordered buffering bounds both in-flight requests and completed pages
+    // waiting for a slow earlier URL. Each fetch validates every redirect.
+    let mut pages = stream::iter(urls)
+        .map(|url| engine.fetch_markdown(url, tokens))
+        .buffered(MARKDOWN_CONCURRENCY)
+        .enumerate();
+    let mut status = ExitCode::SUCCESS;
+    let mut separator = "";
+    while let Some((index, result)) = pages.next().await {
+        let prefix = if urls.len() > 1 {
+            format!("[{}] ", index + 1)
+        } else {
+            String::new()
+        };
+        let page = match result {
+            Ok(page) if !page.needs_fidelity => page,
+            other => {
+                let code = other
+                    .err()
+                    .unwrap_or_else(|| "FIDELITY_REQUIRED: use the isolated Python engine".into());
+                eprintln!("{prefix}{code}");
+                status = ExitCode::FAILURE;
+                continue;
+            }
+        };
+        let mut stdout = io::stdout().lock();
+        stdout
+            .write_all(separator.as_bytes())
+            .and_then(|_| stdout.write_all(page.markdown.as_bytes()))
+            .and_then(|_| stdout.flush())
+            .map_err(|_| "OUTPUT_ERROR")?;
+        separator = "\n\n---\n\n";
+        if let (Some(original), Some(extracted)) = (page.original_tokens, page.extracted_tokens) {
+            eprintln!(
+                "{prefix}cl100k_base original_tokens={original} extracted_tokens={extracted}"
+            );
+        }
+    }
+    Ok(status)
 }

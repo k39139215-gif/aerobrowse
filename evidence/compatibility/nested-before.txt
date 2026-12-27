@@ -1,0 +1,58 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__ test_nested_actions_preserve_identity_visibility_and_invalidation[shadow] ___
+
+kind = 'shadow', owned = 'http://127.0.0.1:35051'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("kind", ["shadow", "frame"])
+    def test_nested_actions_preserve_identity_visibility_and_invalidation(kind, owned):
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            assert browser.fetch(owned + "/forms-ssr")["success"]
+            page = browser._fidelity.current_page
+            if kind == "shadow":
+                page.evaluate("""() => {const host=document.createElement('section');host.id='nested';document.body.append(host);host.attachShadow({mode:'open'}).innerHTML=`<button onclick="this.textContent='Activated'">Open <span hidden>LABEL_SECRET</span>now</button><div hidden><a href='/nested-secret'>NESTED_SECRET</a></div>`;}""")
+                root = "document.querySelector('#nested').shadowRoot"
+            else:
+                page.evaluate("""() => {const host=document.createElement('iframe');host.id='nested';host.src='/frame';document.body.append(host);} """)
+                page.wait_for_function("document.querySelector('#nested').contentDocument?.URL.endsWith('/frame')")
+                page.evaluate("""document.querySelector('#nested').contentDocument.body.innerHTML=`<button onclick="this.textContent='Activated'">Open <span hidden>LABEL_SECRET</span>now</button><div hidden><a href='/nested-secret'>NESTED_SECRET</a></div>`""")
+                root = "document.querySelector('#nested').contentDocument"
+            first = browser.snapshot()
+            assert "NESTED_SECRET" not in str(first) and "LABEL_SECRET" not in str(first)
+>           target = next(a for a in first["actions"] if a["label"] == "Open now")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           StopIteration
+
+tests/compatibility/test_matrix.py:89: StopIteration
+___ test_nested_actions_preserve_identity_visibility_and_invalidation[frame] ___
+
+kind = 'frame', owned = 'http://127.0.0.1:35051'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    @pytest.mark.parametrize("kind", ["shadow", "frame"])
+    def test_nested_actions_preserve_identity_visibility_and_invalidation(kind, owned):
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            assert browser.fetch(owned + "/forms-ssr")["success"]
+            page = browser._fidelity.current_page
+            if kind == "shadow":
+                page.evaluate("""() => {const host=document.createElement('section');host.id='nested';document.body.append(host);host.attachShadow({mode:'open'}).innerHTML=`<button onclick="this.textContent='Activated'">Open <span hidden>LABEL_SECRET</span>now</button><div hidden><a href='/nested-secret'>NESTED_SECRET</a></div>`;}""")
+                root = "document.querySelector('#nested').shadowRoot"
+            else:
+                page.evaluate("""() => {const host=document.createElement('iframe');host.id='nested';host.src='/frame';document.body.append(host);} """)
+                page.wait_for_function("document.querySelector('#nested').contentDocument?.URL.endsWith('/frame')")
+                page.evaluate("""document.querySelector('#nested').contentDocument.body.innerHTML=`<button onclick="this.textContent='Activated'">Open <span hidden>LABEL_SECRET</span>now</button><div hidden><a href='/nested-secret'>NESTED_SECRET</a></div>`""")
+                root = "document.querySelector('#nested').contentDocument"
+            first = browser.snapshot()
+            assert "NESTED_SECRET" not in str(first) and "LABEL_SECRET" not in str(first)
+>           target = next(a for a in first["actions"] if a["label"] == "Open now")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           StopIteration
+
+tests/compatibility/test_matrix.py:89: StopIteration
+=========================== short test summary info ============================
+FAILED tests/compatibility/test_matrix.py::test_nested_actions_preserve_identity_visibility_and_invalidation[shadow]
+FAILED tests/compatibility/test_matrix.py::test_nested_actions_preserve_identity_visibility_and_invalidation[frame]
+2 failed, 32 deselected in 8.72s

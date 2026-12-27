@@ -1,0 +1,11 @@
+{
+  "prior_evidence_files_unchanged": 102,
+  "probe_stream_hashes_verified": 20,
+  "ledger_entries": 32,
+  "valid_revision": "b8488099a695372cdfee4697bda0a7987fb2964a",
+  "first_revision_probes_valid": false,
+  "recovered_revision_probes_valid": true,
+  "links_checked": 1,
+  "product_and_experiment_unchanged": true,
+  "browser_or_engine_workloads_run": 0
+}

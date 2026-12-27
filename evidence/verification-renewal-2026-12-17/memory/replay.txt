@@ -1,0 +1,120 @@
+{
+  "verified_at": "2026-12-17T16:51:05.850658+00:00",
+  "commit": "b08cb393a49809bd8657b52d86db863d7117a6c3",
+  "source_sha256": "48b51851a73af9f5ff070019e1e6abc7192d78004bada191a49e7a7c2164a94a",
+  "frozen_files_verified": 1489,
+  "freeze_sha256": "092b265b87fabe48a65d72ea7df9a57f556043e0cd14901b3822b164fc056443",
+  "control": {
+    "cycles": 0,
+    "measured_seconds": 300.013690801,
+    "scheduled_samples": 31,
+    "max_lateness_seconds": 0.006106491000004155,
+    "cleanup_rows": 75,
+    "post_warmup_cleanups_including_final": 75,
+    "cleanup_counts": {
+      "threads": [
+        2
+      ],
+      "fds": [
+        10
+      ],
+      "processes": [
+        0
+      ],
+      "active_sessions": [
+        0
+      ]
+    },
+    "final_cleanup": {
+      "kind": "cleanup",
+      "elapsed_seconds": 300.00759577,
+      "iteration": 75,
+      "parent_rss_bytes": 38731776,
+      "threads": 2,
+      "processes": 0,
+      "fds": 10,
+      "active_sessions": 0
+    }
+  },
+  "workload": {
+    "cycles": 586,
+    "measured_seconds": 1800.8064269360002,
+    "scheduled_samples": 211,
+    "max_lateness_seconds": 0.010831762999998773,
+    "cleanup_rows": 586,
+    "post_warmup_cleanups_including_final": 504,
+    "cleanup_counts": {
+      "threads": [
+        3
+      ],
+      "fds": [
+        10
+      ],
+      "processes": [
+        0
+      ],
+      "active_sessions": [
+        0
+      ]
+    },
+    "final_cleanup": {
+      "kind": "cleanup",
+      "elapsed_seconds": 2100.791409191,
+      "iteration": 586,
+      "parent_rss_bytes": 82010112,
+      "threads": 3,
+      "processes": 0,
+      "fds": 10,
+      "active_sessions": 0
+    },
+    "warmed_rss_bytes": 82006016,
+    "max_minimum_growth_bytes": 4096,
+    "max_minimum_growth_percent": 0.004994755506717946,
+    "slope_bytes_per_minute": 0.0,
+    "concordance": 0.0,
+    "rss": {
+      "median_bytes": 1290395648,
+      "p95_bytes": 1293590528,
+      "min_bytes": 1284546560,
+      "max_bytes": 1303224320,
+      "count": 503
+    },
+    "pss": {
+      "median_bytes": 630213632,
+      "p95_bytes": 631836672,
+      "min_bytes": 627018752,
+      "max_bytes": 637126656,
+      "count": 503
+    },
+    "pss_samples": 18742,
+    "pss_incomplete": 691,
+    "pss_errors": {
+      "ProcessLookupError": 4492,
+      "FileNotFoundError": 1647,
+      "NoSuchProcess": 247
+    },
+    "pss_process_counts": {
+      "17": 586
+    }
+  },
+  "success": true,
+  "observed_process_identities": 9377,
+  "survivors": [],
+  "runner_cgroups": [],
+  "receipt_sha256": {
+    "control/analysis.json": "bd834c1bf39d5a108fb4ca4a849f4fb6d8775fdc3d52c7265aa884e1b017a520",
+    "control/run.json": "1a4dfb63f645ab750b421b4b2a134f34b45eff65c5d8662a12455abfd701954b",
+    "control/samples.jsonl": "08877bb710f4c2b0dafd0dbc094b8e159e2682c7563526ede787caa239607418",
+    "control-analysis-console.txt": "7693c676c4a5ac9847f4da4123024fb167cb0ce04932179e9c2fe6a68e4e4a69",
+    "control-console.txt": "7afbfe6953bb2b06e03dd988875c8cab6f24321a79a9702c995f31e976f8d33a",
+    "driver.txt": "b2682ed49867f9e9760030dbad1f112c279693d04428267d2e4e28c2070fc2bf",
+    "freeze.json": "092b265b87fabe48a65d72ea7df9a57f556043e0cd14901b3822b164fc056443",
+    "run-status.txt": "b2682ed49867f9e9760030dbad1f112c279693d04428267d2e4e28c2070fc2bf",
+    "workload/analysis.json": "d2315e63ee4096e872c591438471093af0f92a1f5dfb89692f00805f00c6be14",
+    "workload/pss.jsonl": "699cae9209cf5162464956c1c69a5ed9a81dd5d2a809c7e15a539abe833120b0",
+    "workload/run.json": "9758b6aa0690d931dfc8a96d8a210c3a633505a41fce3ab536fa47fd28b2796c",
+    "workload/samples.jsonl": "d265a59b094401a0d6994ebdb7493a82103ec844e36a6ddb68ef28c29a75dd69",
+    "workload-analysis-console.txt": "21f51302a633ceb513983361b75f31a5659c542b742a1fd8e93fb6350849d8d8",
+    "workload-console.txt": "08a1a34d19efa51cff5fef07c498d0dd57ced5f8a97a8dc2b1f89979fc05efd8"
+  }
+}

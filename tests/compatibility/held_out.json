@@ -1,0 +1,56 @@
+[
+  {
+    "id": "article-ad",
+    "html": "<article><h1>Coastal walks</h1><p>Follow the path past the lighthouse.</p><iframe title=\"Ad space\" src=\"/sponsor\"></iframe><p>The ferry returns at dusk.</p></article>",
+    "must_appear": [
+      "Coastal walks",
+      "Follow the path past the lighthouse.",
+      "The ferry returns at dusk."
+    ],
+    "must_not_appear": [
+      "Sponsor copy"
+    ],
+    "actions": [],
+    "expected": [
+      "iframe"
+    ]
+  },
+  {
+    "id": "light-ui",
+    "html": "<main><h1>Reader settings</h1><zoom-control><button>Enlarge text</button></zoom-control></main><script>customElements.define('zoom-control',class extends HTMLElement {connectedCallback(){this.onclick=()=>document.body.style.fontSize='125%'}})</script>",
+    "must_appear": [
+      "Reader settings",
+      "Enlarge text"
+    ],
+    "must_not_appear": [
+      "connectedCallback"
+    ],
+    "actions": [
+      {
+        "label": "Enlarge text",
+        "href": ""
+      }
+    ],
+    "expected": [
+      "custom_element"
+    ]
+  },
+  {
+    "id": "long-report",
+    "html": "<main id=\"app\"><h1>Wetland survey</h1><field-note>Rangers followed the western reed bed at dawn and recorded each nesting pair from the footbridge. The water level had fallen since the last survey, exposing a narrow strip of sand along the bank.</field-note><survey-result>Herons returned to the inlet. Three volunteers checked the counts independently before the afternoon rain and logged the final observations at the station.</survey-result><p hidden>Survey draft</p></main>",
+    "must_appear": [
+      "Wetland survey",
+      "western reed bed",
+      "narrow strip of sand",
+      "Herons returned to the inlet.",
+      "final observations at the station."
+    ],
+    "must_not_appear": [
+      "Survey draft"
+    ],
+    "actions": [],
+    "expected": [
+      "custom_element"
+    ]
+  }
+]

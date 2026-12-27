@@ -1,0 +1,54 @@
+{
+  "inspection_receipt_hashes_verified": 20,
+  "linux_python_sources_compared": 145,
+  "comparison": "Equal after CRLF normalization across the declared diagnostic scope",
+  "source": {
+    "revision": null,
+    "revision_status": "unavailable",
+    "source_sha256": "7d39bde0a0c6f4a123b9dde5c7cbb4e705200a34c9a8134507adb2e38fe526cc",
+    "source_files": 73
+  },
+  "versions": {
+    "ruff": "0.17.6",
+    "mypy": "2.4.1"
+  },
+  "expanded_ruff": {
+    "findings": 6,
+    "files": [
+      "examples/crewai_agent.py",
+      "examples/langchain_agent.py",
+      "examples/llamaindex_reader.py"
+    ]
+  },
+  "expanded_format": {
+    "unformatted_files": 12,
+    "already_formatted_files": 134,
+    "files": [
+      "benchmarks/comparison.py",
+      "benchmarks/content_quality.py",
+      "benchmarks/controlled.py",
+      "benchmarks/engine_comparison.py",
+      "benchmarks/multi_sites.py",
+      "benchmarks/real_benchmark.py",
+      "benchmarks/stress_test_100_pages.py",
+      "benchmarks/verify_zero_loss.py",
+      "examples/crewai_agent.py",
+      "examples/langchain_agent.py",
+      "examples/llamaindex_reader.py",
+      "examples/openai_agent.py"
+    ]
+  },
+  "expanded_mypy": {
+    "errors": 17,
+    "files": [
+      "benchmarks/agent/concurrency.py",
+      "benchmarks/agent/extraction_quality.py",
+      "benchmarks/agent/fixture.py",
+      "benchmarks/agent/shared_load.py",
+      "benchmarks/phase2/soak.py"
+    ],
+    "source_files_checked": 29
+  },
+  "hosted_commit_available": false,
+  "no_workload_run": true
+}

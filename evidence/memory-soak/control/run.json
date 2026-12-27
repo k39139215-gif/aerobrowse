@@ -1,0 +1,18 @@
+{
+  "mode": "control",
+  "duration_seconds": 2100.045641233,
+  "warmup_seconds": 300,
+  "requested_measured_seconds": 1800,
+  "measured_seconds": 1800.045641233,
+  "iterations": 524,
+  "workload_cycles": 0,
+  "error": null,
+  "source_unchanged": true,
+  "commit": "6f0e28d58d032e07110b012b4ae1e484c715a1a7",
+  "source_sha256": "a09d217a2488b893b402eb0849997331d79aaff94fccb7c7d4f439be01cfa122",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "completed_at": "2026-12-12T09:23:40.550433+00:00",
+  "diagnostics_scope": "parent only; no forced GC or allocator trimming",
+  "freeze_sha256": "0900a93b45aeb3b860f22f061d350c58489842e51471bf3c2a825dafa3271b29"
+}

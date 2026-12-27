@@ -1,0 +1,477 @@
+[
+  {
+    "name": "hidden_ancestors",
+    "html": "<div hidden><a href='https://secret.example/x'>SECRETLINK</a></div><div aria-hidden='true'><button>HIDDENBTN</button></div><section inert><button>INERTBTN</button></section><button>Visible</button>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Visible",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRETLINK",
+      "secret.example",
+      "HIDDENBTN",
+      "INERTBTN"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "hidden_input_case",
+    "html": "<input type='HIDDEN' aria-label='SECRET'><input type='HiDdEn' aria-label='MIXED'><button>Visible</button>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Visible",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "MIXED"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "descendant_label",
+    "html": "<a href='/open'>Open <span hidden>SECRET</span>now</a>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Open now",
+        "href": "https://example.com/open"
+      }
+    ],
+    "absent": [
+      "SECRET"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "removed_subtree_labels",
+    "html": "<button>Open <svg><text>SVGSECRET</text><a href='https://leak.example/'>LINKSECRET</a></svg><template>TEMPLATESECRET</template>now</button>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Open now",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SVGSECRET",
+      "LINKSECRET",
+      "TEMPLATESECRET",
+      "leak.example"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "hidden_image_label",
+    "html": "<button><img hidden alt='IMAGESECRET'></button>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "",
+        "href": null
+      }
+    ],
+    "absent": [
+      "IMAGESECRET"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "relative_urls",
+    "html": "<a href='../next?TOKEN=1#SECRET'>Next</a><a href='https://user:PASS@example.net/path?q=TOKEN#SECRET'>Absolute</a>",
+    "base_url": "https://example.com/docs/start",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Next",
+        "href": "https://example.com/next"
+      },
+      {
+        "label": "Absolute",
+        "href": "https://example.net/path"
+      }
+    ],
+    "absent": [
+      "TOKEN",
+      "PASS",
+      "SECRET",
+      "user:"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "no_base_urls",
+    "html": "<a href='/next'>Relative</a><a href='https://example.net/path'>Absolute</a><a href='javascript:SECRET'>Unsafe</a>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Relative",
+        "href": null
+      },
+      {
+        "label": "Absolute",
+        "href": "https://example.net/path"
+      },
+      {
+        "label": "Unsafe",
+        "href": null
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "javascript:"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "title_matches_python",
+    "html": "<html><head><title>Document title</title></head><body><h1>Body</h1></body></html>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "markdown": "Document title\n\n# Body",
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "script_notice_not_content",
+    "html": "<script>please enable js</script><p>Ready</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "please enable js"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "template_notice_not_content",
+    "html": "<template>Please enable JavaScript</template><p>Ready</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Please enable JavaScript"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "split_notice",
+    "html": "<p>You need to <b>enable</b> JavaScript</p>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_notice"
+    ]
+  },
+  {
+    "name": "noscript_notice",
+    "html": "<noscript>PLEASE ENABLE JAVASCRIPT</noscript>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [
+      "PLEASE ENABLE JAVASCRIPT"
+    ],
+    "static_incomplete_reasons": [
+      "javascript_notice"
+    ]
+  },
+  {
+    "name": "mount_single_quote",
+    "html": "<div id='root'>Loading</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_shell"
+    ]
+  },
+  {
+    "name": "mount_unquoted",
+    "html": "<div id=app>Loading</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_shell"
+    ]
+  },
+  {
+    "name": "attribute_not_markup",
+    "html": "<p>ng-version is a documentation example</p>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "noscript_mount",
+    "html": "<noscript><div id='root'>Fallback</div></noscript>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Fallback"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "template_mount",
+    "html": "<template><div data-v-app>Fallback</div></template>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Fallback"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "hidden_mount",
+    "html": "<div hidden id='root'>SECRET</div>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "SECRET"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "twenty_nine_words",
+    "html": "<div id='__next'>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine</div>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_shell"
+    ]
+  },
+  {
+    "name": "thirty_words",
+    "html": "<div id='__next'>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty</div>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "hidden_words_excluded",
+    "html": "<div data-v-app>Ready</div><p hidden>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty</p>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [
+      "twentynine"
+    ],
+    "static_incomplete_reasons": [
+      "javascript_shell"
+    ]
+  },
+  {
+    "name": "hidden_document_title",
+    "html": "<html><head><title hidden>TITLESECRET</title></head><body><p>Ready</p></body></html>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "TITLESECRET"
+    ],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "angular_custom_mount",
+    "html": "<app-root></app-root><script src=\"/app.js\"></script>",
+    "base_url": "",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_shell",
+      "custom_element"
+    ]
+  },
+  {
+    "name": "iframe_src",
+    "html": "<IFRAME SRC='/doc'></IFRAME><iframe src=''></iframe>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "iframe"
+    ]
+  },
+  {
+    "name": "iframe_srcdoc",
+    "html": "<iframe srcdoc='<unseen-tag>PRIVATE</unseen-tag>'></iframe>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "PRIVATE",
+      "unseen-tag"
+    ],
+    "static_incomplete_reasons": [
+      "iframe"
+    ]
+  },
+  {
+    "name": "bare_frame_and_attributes",
+    "html": "<iframe title='No source'></iframe><div data-x='a-b' id='foo-bar'></div>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "custom_element",
+    "html": "<x-panel>Ready</x-panel><A-BOX></A-BOX>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "custom_element"
+    ]
+  },
+  {
+    "name": "coexisting_signals",
+    "html": "<template shadowrootmode></template><abc-box></abc-box><iframe srcdoc></iframe><div id='root'></div><noscript>Please enable JS</noscript>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_notice",
+      "javascript_shell",
+      "iframe",
+      "custom_element",
+      "declarative_shadow"
+    ]
+  },
+  {
+    "name": "excluded_signals",
+    "html": "<section hidden><x-one></x-one><iframe src='/h'></iframe></section><div aria-hidden='true'><x-two></x-two></div><p inert><x-three></x-three></p><template><x-four></x-four><iframe srcdoc></iframe></template><noscript><x-five></x-five><iframe src='/n'></iframe></noscript><script>const x='<x-tag>'</script><!-- <x-other> -->",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "shadow_on_div",
+    "html": "<div><template shadowrootmode='open'><x-unseen>PRIVATE</x-unseen></template></div>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "PRIVATE"
+    ],
+    "static_incomplete_reasons": ["declarative_shadow"]
+  },
+  {
+    "name": "legacy_shadow",
+    "html": "<section><TEMPLATE SHADOWROOT='closed'><button>UNSEEN</button></TEMPLATE><template shadowroot></template></section>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "UNSEEN"
+    ],
+    "static_incomplete_reasons": [
+      "declarative_shadow"
+    ]
+  },
+  {
+    "name": "hidden_templates",
+    "html": "<div hidden><template shadowrootmode></template></div><template hidden shadowroot></template><aside inert><template shadowroot></template></aside><div aria-hidden='true'><template shadowrootmode='open'></template></div><template><template shadowroot></template></template><noscript><template shadowrootmode></template></noscript>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "ordinary_template",
+    "html": "<template><iframe src='/'></iframe><x-inner></x-inner></template><div shadowrootmode='open'></div><script>host.attachShadow({mode:'open'})</script>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "reserved_hyphenated",
+    "html": "<FONT-FACE></FONT-FACE><font-face-src></font-face-src><font-face-uri></font-face-uri><font-face-format></font-face-format><font-face-name></font-face-name><missing-glyph></missing-glyph><color-profile></color-profile><annotation-xml></annotation-xml>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "reserved_and_custom",
+    "html": "<font-face><x-face></x-face></font-face><font-face-name-extra></font-face-name-extra>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "custom_element"
+    ]
+  },
+  {
+    "name": "hidden_input_mount",
+    "html": "<input type='HIDDEN' id='app'><template shadowrootmode='open'><div id='root'>Please enable JS</div></template>",
+    "base_url": "",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [
+      "Please enable JS"
+    ],
+    "static_incomplete_reasons": [
+      "declarative_shadow"
+    ]
+  },
+  {
+    "name": "late_script",
+    "html": "<section></section><script>setTimeout(()=>{document.body.innerHTML='<x-late></x-late>'},10)</script>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "doctype_at_word_boundary",
+    "html": "<!doctype html><div id='__next'>one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine</div>",
+    "base_url": "https://example.com/",
+    "needs_fidelity": true,
+    "actions": [],
+    "absent": [],
+    "static_incomplete_reasons": [
+      "javascript_shell"
+    ]
+  }
+]

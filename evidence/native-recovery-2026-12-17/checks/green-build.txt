@@ -1,0 +1,2 @@
+   Compiling aerobrowse v0.2.0 (/var/tmp/aero-native-recovery-20261217/source/rust_core)
+    Finished `release` profile [optimized] target(s) in 18.69s

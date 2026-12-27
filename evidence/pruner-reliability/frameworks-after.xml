@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="11.706" timestamp="2026-12-12T07:53:59.780976+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.compatibility.test_frameworks" name="test_framework_controlled_state_and_targets[react]" time="4.034" /><testcase classname="tests.compatibility.test_frameworks" name="test_framework_controlled_state_and_targets[vue]" time="2.599" /><testcase classname="tests.compatibility.test_frameworks" name="test_framework_controlled_state_and_targets[angular]" time="3.294" /><testcase classname="tests.compatibility.test_frameworks" name="test_framework_controlled_state_and_targets[nextjs]" time="0.003"><failure message="AssertionError: Build real Next fixture before test&#10;assert False&#10; +  where False = is_file()&#10; +    where is_file = (((PosixPath('/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility') / 'nextjs') / '.next') / 'BUILD_ID').is_file">framework = 'nextjs'
+
+    @pytest.mark.parametrize("framework", ["react", "vue", "angular", "nextjs"])
+    def test_framework_controlled_state_and_targets(framework):
+        with (
+&gt;           server(framework) as url,
+            ^^^^^^^^^^^^^^^^^
+            AeroBrowser(
+                default_mode="fidelity",
+                policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)),
+            ) as browser,
+        ):
+
+tests/compatibility/test_frameworks.py:110: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+framework = 'nextjs'
+
+    @contextmanager
+    def server(framework):
+        if framework != "nextjs":
+            directory = ROOT / framework / "dist"
+            assert (directory / "app.js").is_file(), (
+                "Build fixtures with npm ci --ignore-scripts &amp;&amp; npm run build"
+            )
+            handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            thread = Thread(target=httpd.serve_forever, daemon=True)
+            thread.start()
+            try:
+                yield f"http://127.0.0.1:{httpd.server_port}"
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+                thread.join()
+            return
+&gt;       assert (ROOT / "nextjs" / ".next" / "BUILD_ID").is_file(), (
+            "Build real Next fixture before test"
+        )
+E       AssertionError: Build real Next fixture before test
+E       assert False
+E        +  where False = is_file()
+E        +    where is_file = (((PosixPath('/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/tests/compatibility') / 'nextjs') / '.next') / 'BUILD_ID').is_file
+
+tests/compatibility/test_frameworks.py:46: AssertionError</failure></testcase></testsuite></testsuites>

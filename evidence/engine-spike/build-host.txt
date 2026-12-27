@@ -1,0 +1,80 @@
+In file included from /mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:6:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘__JS_NewFloat64’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:254:50: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  254 | static inline JSValue __JS_NewFloat64(JSContext *ctx, double d)
+      |                                       ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘__JS_NewShortBigInt’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:274:54: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  274 | static inline JSValue __JS_NewShortBigInt(JSContext *ctx, int64_t d)
+      |                                           ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewBool’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:555:54: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  555 | static js_force_inline JSValue JS_NewBool(JSContext *ctx, JS_BOOL val)
+      |                                           ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewInt32’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:560:55: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  560 | static js_force_inline JSValue JS_NewInt32(JSContext *ctx, int32_t val)
+      |                                            ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewCatchOffset’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:565:61: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  565 | static js_force_inline JSValue JS_NewCatchOffset(JSContext *ctx, int32_t val)
+      |                                                  ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_IsBigInt’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:620:46: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  620 | static inline JS_BOOL JS_IsBigInt(JSContext *ctx, JSValueConst v)
+      |                                   ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_DupValue’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:707:46: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  707 | static inline JSValue JS_DupValue(JSContext *ctx, JSValueConst v)
+      |                                   ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_DupValueRT’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:716:48: warning: unused parameter ‘rt’ [-Wunused-parameter]
+  716 | static inline JSValue JS_DupValueRT(JSRuntime *rt, JSValueConst v)
+      |                                     ~~~~~~~~~~~^~
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c: In function ‘ab_jobs’:
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:52:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |         if (status < 0) return exception(host); if (!status) return strdup("0");
+      |         ^~
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:52:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |         if (status < 0) return exception(host); if (!status) return strdup("0");
+      |                                                 ^~
+In file included from /mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:6:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘__JS_NewFloat64’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:254:50: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  254 | static inline JSValue __JS_NewFloat64(JSContext *ctx, double d)
+      |                                       ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘__JS_NewShortBigInt’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:274:54: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  274 | static inline JSValue __JS_NewShortBigInt(JSContext *ctx, int64_t d)
+      |                                           ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewBool’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:555:54: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  555 | static js_force_inline JSValue JS_NewBool(JSContext *ctx, JS_BOOL val)
+      |                                           ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewInt32’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:560:55: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  560 | static js_force_inline JSValue JS_NewInt32(JSContext *ctx, int32_t val)
+      |                                            ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_NewCatchOffset’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:565:61: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  565 | static js_force_inline JSValue JS_NewCatchOffset(JSContext *ctx, int32_t val)
+      |                                                  ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_IsBigInt’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:620:46: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  620 | static inline JS_BOOL JS_IsBigInt(JSContext *ctx, JSValueConst v)
+      |                                   ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_DupValue’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:707:46: warning: unused parameter ‘ctx’ [-Wunused-parameter]
+  707 | static inline JSValue JS_DupValue(JSContext *ctx, JSValueConst v)
+      |                                   ~~~~~~~~~~~^~~
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h: In function ‘JS_DupValueRT’:
+/var/tmp/aero-engine-spike-20261216/quickjs-2026-06-04/quickjs.h:716:48: warning: unused parameter ‘rt’ [-Wunused-parameter]
+  716 | static inline JSValue JS_DupValueRT(JSRuntime *rt, JSValueConst v)
+      |                                     ~~~~~~~~~~~^~
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c: In function ‘ab_jobs’:
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:52:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+   52 |         if (status < 0) return exception(host); if (!status) return strdup("0");
+      |         ^~
+/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/experiments/engine_spike/quickjs_host.c:52:49: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+   52 |         if (status < 0) return exception(host); if (!status) return strdup("0");
+      |                                                 ^~

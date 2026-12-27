@@ -1,0 +1,272 @@
+{
+  "captured_utc": "2026-12-16T17:24:28.152943+00:00",
+  "run_root": "/var/tmp/aero-engine-spike-20261216",
+  "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "original_files": {
+    "QuickJS-LICENSE": {
+      "bytes": 1130,
+      "sha256": "598fd7fc928e4350abce36e337ba5a1346923c5c692f5be92c3d8e29ddd7c18d",
+      "mtime_ns": 1797439749614573694
+    },
+    "build-host-final.txt": {
+      "bytes": 6120,
+      "sha256": "bf3d66c87b3c5f5aa9738c71e7b2aea1676c29bdbcc9b2a17dd60b1469bbe971",
+      "mtime_ns": 1797441186412834491
+    },
+    "build-recovery.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "mtime_ns": 1797439749704459503
+    },
+    "build-recovery.log": {
+      "bytes": 1369,
+      "sha256": "e7a72e1d202875a07770b9aac7367d8e9bb29b79285b6cc3cd2390509bc25855",
+      "mtime_ns": 1797439749677820983
+    },
+    "comparison-driver.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797440308485609981
+    },
+    "comparison.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "mtime_ns": 1797440314614438985
+    },
+    "comparison.json": {
+      "bytes": 17149,
+      "sha256": "beb1027fef5a2a9e60cf371259710b13f32ac6a4be4fa2610892283d0bfea28b",
+      "mtime_ns": 1797440314593437938
+    },
+    "cutils.o": {
+      "bytes": 9440,
+      "sha256": "c082db23a38894169b7abdd96161666f38701b79b701522a0dd7501a700e5b12",
+      "mtime_ns": 1797439749589824819
+    },
+    "dtoa.o": {
+      "bytes": 18048,
+      "sha256": "6d77a7e552a75e24d49260ace35911b39a1dd6aaab9f80b28ea584950879698e",
+      "mtime_ns": 1797439746533943957
+    },
+    "libaeroquickjs.so": {
+      "bytes": 1077984,
+      "sha256": "849872e30a643dcdbffccc08856d2b4b336bff22e5aa5d9cb4fc362f445fb0e2",
+      "mtime_ns": 1797441186304837274
+    },
+    "libquickjs.a": {
+      "bytes": 1363022,
+      "sha256": "b7f3497bdf5dd8b0a8594d601c7868bbdf0b1b02a478f8045ad8b114d78c6126",
+      "mtime_ns": 1797439749605824121
+    },
+    "libregexp.o": {
+      "bytes": 57408,
+      "sha256": "791546bf92ae6127c5bb5cc5747afe839fec43f90c6d85cc9725448f11d81947",
+      "mtime_ns": 1797439748321874422
+    },
+    "libunicode.o": {
+      "bytes": 79688,
+      "sha256": "5dd02d56f2fbcbd8ae656a0f7ff3d6a5aae05ac35d16b7a5f0ac603b82a27544",
+      "mtime_ns": 1797439749229839110
+    },
+    "m2-driver.txt": {
+      "bytes": 1679,
+      "sha256": "6505731c866fa6fe52db94f475e2daee9d3b65692cfba6a31709e5dc0756f31c",
+      "mtime_ns": 1797441211751460892
+    },
+    "m2.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "mtime_ns": 1797441211879928981
+    },
+    "pre-matrix-checks.txt": {
+      "bytes": 284,
+      "sha256": "98abb93b58820fbb0b269b076a075d5c36072a162d07d6d026bd1f7a01e23abe",
+      "mtime_ns": 1797441196008660748
+    },
+    "quickjs-2026-06-04.tar.xz": {
+      "bytes": 621500,
+      "sha256": "b376e839b322978313d929fd20663b11ba58b75df5a46c126dd19ea2fa70ad2a",
+      "mtime_ns": 1797439383658570186
+    },
+    "quickjs-probe": {
+      "bytes": 1052152,
+      "sha256": "3793c476dfaa20652b7341327af48b306b8373f0c8231f5e246c0cd3bb14bfd8",
+      "mtime_ns": 1797441187344810460
+    },
+    "quickjs.o": {
+      "bytes": 1192792,
+      "sha256": "3ec08c89f5a638296ff95467df30f9f67dc23d731f9da32eecc2fb84462605eb",
+      "mtime_ns": 1797439745605977460
+    },
+    "setup.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "mtime_ns": 1797439386704838374
+    },
+    "setup.log": {
+      "bytes": 2245,
+      "sha256": "3945b6ea3328e58ee4b2d0f95275e5a257aa76910d1784156d068097f691d123",
+      "mtime_ns": 1797439384994517746
+    },
+    "m2/angular.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441202444555418
+    },
+    "m2/forms-csr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441204536505999
+    },
+    "m2/forms-ssr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441203416537607
+    },
+    "m2/lazy-csr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441206980437075
+    },
+    "m2/lazy-ssr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441205784470803
+    },
+    "m2/raw.jsonl": {
+      "bytes": 46078,
+      "sha256": "56442c9744fdbf58fa960da1b7047e5c15a3c7f85e8e80d7c245c2ab47787de3",
+      "mtime_ns": 1797441210840416585
+    },
+    "m2/react.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441198364594298
+    },
+    "m2/routing-csr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441208956409730
+    },
+    "m2/routing-ssr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441208016407859
+    },
+    "m2/summary.json": {
+      "bytes": 1144,
+      "sha256": "26ab1886889f797248dc3520dd6172b245f11d05f38853e9a09d26c046a7c780",
+      "mtime_ns": 1797441211751460892
+    },
+    "m2/tables-csr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441210840416585
+    },
+    "m2/tables-ssr.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441209852425081
+    },
+    "m2/vue.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mtime_ns": 1797441199548560900
+    }
+  },
+  "experiment_sources": [
+    {
+      "path": "experiments/engine_spike/arena.py",
+      "linux_sha256": "ea7c2cd307feafeacf91f7160fbba9233d829e7d6818385d701b09fee8d088ae",
+      "checkout_sha256": "ea7c2cd307feafeacf91f7160fbba9233d829e7d6818385d701b09fee8d088ae",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/build_host.py",
+      "linux_sha256": "2c74f41f80a93bea02672a59560f7a65f8936b0a6af714be171836ce7bd624de",
+      "checkout_sha256": "2c74f41f80a93bea02672a59560f7a65f8936b0a6af714be171836ce7bd624de",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/compare_engines.py",
+      "linux_sha256": "0aedbd110033d10082a77a7a778913999d99efacebbba87602d6c1b786b88902",
+      "checkout_sha256": "0aedbd110033d10082a77a7a778913999d99efacebbba87602d6c1b786b88902",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/dom.js",
+      "linux_sha256": "3d0000c5976c6bb8f2cb0fd2b27d2c8ddb78ada9216e9d74a12daade73a128de",
+      "checkout_sha256": "3d0000c5976c6bb8f2cb0fd2b27d2c8ddb78ada9216e9d74a12daade73a128de",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/m1_check.py",
+      "linux_sha256": "121d1fceb343a7fb9e1d679597524a23d069ebc1bb5edf7e65257fea17e2abef",
+      "checkout_sha256": "121d1fceb343a7fb9e1d679597524a23d069ebc1bb5edf7e65257fea17e2abef",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/matrix.py",
+      "linux_sha256": "d7e648bb3241399d87c3a2e989f33c4b9a462256004286ec48e6ab5000de2311",
+      "checkout_sha256": "d7e648bb3241399d87c3a2e989f33c4b9a462256004286ec48e6ab5000de2311",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/quickjs_host.c",
+      "linux_sha256": "4e6afd1f2593acf3fe5ae7d192898b3ba295d7494ad5f2b423e3719f2c8bb356",
+      "checkout_sha256": "4e6afd1f2593acf3fe5ae7d192898b3ba295d7494ad5f2b423e3719f2c8bb356",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/runtime.py",
+      "linux_sha256": "90d86d9675deb7818774608a8e1f100e6aaf490376f300cd42b798f5e1b9a2c3",
+      "checkout_sha256": "90d86d9675deb7818774608a8e1f100e6aaf490376f300cd42b798f5e1b9a2c3",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/test_arena.py",
+      "linux_sha256": "3c5760f487bf65457778a8d89f64c22504ebed77987ece48fa263943587dd6b5",
+      "checkout_sha256": "3c5760f487bf65457778a8d89f64c22504ebed77987ece48fa263943587dd6b5",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/test_network.py",
+      "linux_sha256": "839db7f94cd30df9676cb6b1d71fabaecc2a86fbab6eb7b1504012de3b6dc59d",
+      "checkout_sha256": "839db7f94cd30df9676cb6b1d71fabaecc2a86fbab6eb7b1504012de3b6dc59d",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    },
+    {
+      "path": "experiments/engine_spike/test_runtime.py",
+      "linux_sha256": "1f8252c5a3f8c144a3050dfd8b11689cb8e145ff495549ced1810cfe0aad9da2",
+      "checkout_sha256": "1f8252c5a3f8c144a3050dfd8b11689cb8e145ff495549ced1810cfe0aad9da2",
+      "byte_equal": true,
+      "equal_after_crlf_normalization": true
+    }
+  ],
+  "timebox": {
+    "registered_commit": "974416b3c071ef7c1d9821a6e7f0a8b745027126",
+    "registered_utc": "2026-12-16T16:41:25+00:00",
+    "m2_summary_written_utc": "2026-12-16T17:13:31.751461+00:00",
+    "elapsed_wall_minutes": 32.11252435,
+    "active_minutes": null,
+    "active_time_tracking": "not instrumented",
+    "registered_active_limit_minutes": 90
+  },
+  "cleanup": {
+    "matching_processes": [],
+    "wrapper_cgroups": [],
+    "observation_errors": [],
+    "scope": "one post-run observation, not 200 lifecycle cycles"
+  }
+}

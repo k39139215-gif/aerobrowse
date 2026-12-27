@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="2.810" timestamp="2026-12-12T07:43:35.847001+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.runtime.test_reliability_gates" name="test_cpu_exhaustion_during_startup_returns_resource_limit" time="0.496"><failure message="AssertionError: {'success': False, 'error': {'code': 'WORKER_PROTOCOL_ERROR', 'message': 'Worker response is missing or exceeds its limit'}, 'markdown': '', 'actions': [], ...}&#10;assert 'WORKER_PROTOCOL_ERROR' == 'WORKER_RESOURCE_LIMIT'&#10;  &#10;  - WORKER_RESOURCE_LIMIT&#10;  + WORKER_PROTOCOL_ERROR">@pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="Linux CPU budget during startup")
+    def test_cpu_exhaustion_during_startup_returns_resource_limit():
+        async def run():
+            manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))
+            sid = await manager.create("owner")
+            try:
+                result = await manager.call("owner", sid, "snapshot")
+                assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+                assert manager.active_sessions == 0
+            finally:
+                await manager.close_all()
+&gt;       asyncio.run(run())
+
+tests/runtime/test_reliability_gates.py:128: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/asyncio/runners.py:204: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/runners.py:127: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/asyncio/base_events.py:719: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def run():
+        manager = SessionManager(resource_limits=ResourceLimits(cpu_seconds=0.001))
+        sid = await manager.create("owner")
+        try:
+            result = await manager.call("owner", sid, "snapshot")
+&gt;           assert result["error"]["code"] == "WORKER_RESOURCE_LIMIT", result
+E           AssertionError: {'success': False, 'error': {'code': 'WORKER_PROTOCOL_ERROR', 'message': 'Worker response is missing or exceeds its limit'}, 'markdown': '', 'actions': [], ...}
+E           assert 'WORKER_PROTOCOL_ERROR' == 'WORKER_RESOURCE_LIMIT'
+E             
+E             - WORKER_RESOURCE_LIMIT
+E             + WORKER_PROTOCOL_ERROR
+
+tests/runtime/test_reliability_gates.py:124: AssertionError</failure></testcase></testsuite></testsuites>

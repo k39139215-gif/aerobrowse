@@ -1,0 +1,60 @@
+{
+  "revision": null,
+  "revision_status": "unavailable",
+  "source_sha256": "27141c2803d12ec78d1e032c6f632155f369ae36256ed9dbcbaedffca3f6caac",
+  "source_files": 67,
+  "oracles": {
+    "ground_truth.json": "f91a319611a1dd26a41ebc64d4175ff073dbe365806735ef625dc0fd81faf8b6",
+    "held_out.json": "0e59fc393877604b378b114ea86d740ad96b78dfa43a59cacf250300ed2418c3"
+  },
+  "matrix": {
+    "attempts": 18,
+    "passed": true,
+    "fetch_failures": [],
+    "flagged_misses": [
+      "react",
+      "vue",
+      "angular",
+      "same-frame-ssr",
+      "same-frame-csr",
+      "cross-frame-csr",
+      "shadow-ssr",
+      "shadow-csr",
+      "forms-csr",
+      "lazy-csr",
+      "routing-csr",
+      "tables-csr"
+    ],
+    "unflagged_misses": [
+      "lazy-ssr"
+    ],
+    "flagged_complete": [
+      "cross-frame-ssr"
+    ],
+    "unflagged_complete": [
+      "nextjs",
+      "forms-ssr",
+      "routing-ssr",
+      "tables-ssr"
+    ],
+    "wrong_escalation": [],
+    "leaks": [],
+    "invalid_signals": []
+  },
+  "held_out": {
+    "attempts": 3,
+    "passed": true,
+    "fetch_failures": [],
+    "flagged_misses": [],
+    "unflagged_misses": [],
+    "flagged_complete": [
+      "article-ad",
+      "light-ui",
+      "long-report"
+    ],
+    "unflagged_complete": [],
+    "wrong_escalation": [],
+    "leaks": [],
+    "invalid_signals": []
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="6" time="1.434" timestamp="2026-12-12T07:13:42.850308+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_soak_monitor" name="test_monitor_retains_bounded_history_and_complete_summary" time="0.005" /><testcase classname="tests.test_soak_monitor" name="test_sustained_rss_growth_fails_after_minute_windows" time="0.001" /><testcase classname="tests.test_soak_monitor" name="test_rss_collection_sawtooth_does_not_count_as_sustained_growth" time="0.001" /><testcase classname="tests.test_soak_monitor" name="test_short_rss_warmup_does_not_claim_sustained_growth" time="0.001"><failure message="AssertionError: assert ['parent_rss_bytes'] == []&#10;  &#10;  Left contains one more item: 'parent_rss_bytes'&#10;  Use -v to get more diff">def test_short_rss_warmup_does_not_claim_sustained_growth():
+        history = soak.SoakHistory()
+        for second in range(0, 120, 10):
+            history.record({"elapsed_seconds": second, "parent_rss_bytes": 100 + second,
+                            "threads": 2, "processes": 0, "fds": 8})
+&gt;       assert history.violations() == []
+E       AssertionError: assert ['parent_rss_bytes'] == []
+E         
+E         Left contains one more item: 'parent_rss_bytes'
+E         Use -v to get more diff
+
+tests/test_soak_monitor.py:39: AssertionError</failure></testcase><testcase classname="tests.test_soak_monitor" name="test_monotonic_resource_growth_is_a_failure" time="0.001" /><testcase classname="tests.test_soak_monitor" name="test_flat_and_oscillating_counts_are_not_monotonic_growth" time="0.001" /></testsuite></testsuites>

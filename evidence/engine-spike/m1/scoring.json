@@ -1,0 +1,867 @@
+{
+  "passed": true,
+  "static_cases": [
+    {
+      "fixture": "forms-ssr",
+      "nodes": 62,
+      "score": {
+        "success": true,
+        "expected_strings": 7,
+        "found_strings": 7,
+        "string_recall": 1.0,
+        "missing_strings": [],
+        "prohibited_strings": 6,
+        "leaked_strings": [],
+        "exclusion_precision": 1.0,
+        "expected_actions": 7,
+        "actual_actions": 7,
+        "correct_actions": 7,
+        "action_precision": 1.0,
+        "missing_actions": [],
+        "extra_actions": [],
+        "table_cells": [],
+        "table_cell_fidelity": null,
+        "action_states": [
+          {
+            "label": "Full name",
+            "property": "required",
+            "matched": true
+          },
+          {
+            "label": "Disabled action",
+            "property": "disabled",
+            "matched": true
+          }
+        ]
+      },
+      "page": {
+        "title": "Compatibility fixture",
+        "document": {
+          "language": "",
+          "direction": ""
+        },
+        "landmarks": [
+          {
+            "role": "main",
+            "label": ""
+          }
+        ],
+        "language_regions": [],
+        "markdown": "Compatibility fixture\n# Contact form\n\nFull name[input text ]\nChoiceAlphaBeta\n[input checkbox ]Accept terms\n[input radio ]Personal\n[input radio ]Business\nDisabled action\nRequired note\nSend form\n\nThis owned compatibility document describes an account with explicit\nlabels and public sample values. Its content is intentionally long enough to\ndistinguish a completed server response from an empty application mount point.\nAll links stay on controlled fixture servers.",
+        "actions": [
+          {
+            "id": "1",
+            "tag": "input",
+            "element_type": "input",
+            "label": "Full name",
+            "accessible_name": "Full name",
+            "role": "",
+            "input_type": "",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "",
+            "attributes": {
+              "required": true,
+              "readonly": false
+            }
+          },
+          {
+            "id": "2",
+            "tag": "select",
+            "element_type": "select",
+            "label": "Choice",
+            "accessible_name": "Choice",
+            "role": "",
+            "input_type": "",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          },
+          {
+            "id": "3",
+            "tag": "input",
+            "element_type": "input",
+            "label": "Accept terms",
+            "accessible_name": "Accept terms",
+            "role": "",
+            "input_type": "checkbox",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          },
+          {
+            "id": "4",
+            "tag": "input",
+            "element_type": "input",
+            "label": "Personal",
+            "accessible_name": "Personal",
+            "role": "",
+            "input_type": "radio",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "kind",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          },
+          {
+            "id": "5",
+            "tag": "input",
+            "element_type": "input",
+            "label": "Business",
+            "accessible_name": "Business",
+            "role": "",
+            "input_type": "radio",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "kind",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          },
+          {
+            "id": "6",
+            "tag": "button",
+            "element_type": "button",
+            "label": "Disabled action",
+            "accessible_name": "Disabled action",
+            "role": "",
+            "input_type": "",
+            "value": null,
+            "disabled": true,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          },
+          {
+            "id": "7",
+            "tag": "button",
+            "element_type": "button",
+            "label": "Send form",
+            "accessible_name": "Send form",
+            "role": "",
+            "input_type": "",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "",
+            "name": "",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          }
+        ],
+        "tables": [],
+        "original_chars": 1329,
+        "pruned_chars": 464,
+        "character_reduction_pct": 65.09,
+        "quality": {
+          "node_count": 62,
+          "empty_content": false,
+          "embedded_content_inaccessible": 0,
+          "visibility_verified": false,
+          "missing_content_indicators": []
+        },
+        "needs_fidelity": false,
+        "static_incomplete_reasons": [],
+        "original_tokens": 325,
+        "extracted_tokens": 86,
+        "token_reduction_pct": 73.54,
+        "reduction_pct": 73.54,
+        "tokenizer": {
+          "library": "tiktoken",
+          "version": "0.14.0",
+          "name": "cl100k_base"
+        },
+        "serialized_output": {
+          "tokens": 688,
+          "bytes": 3073,
+          "reduction_pct": -111.69,
+          "serialization": "json;ensure_ascii=false;sort_keys=true;compact=true",
+          "excluded_fields": [
+            "serialized_output"
+          ]
+        },
+        "success": true
+      }
+    },
+    {
+      "fixture": "routing-ssr",
+      "nodes": 34,
+      "score": {
+        "success": true,
+        "expected_strings": 2,
+        "found_strings": 2,
+        "string_recall": 1.0,
+        "missing_strings": [],
+        "prohibited_strings": 6,
+        "leaked_strings": [],
+        "exclusion_precision": 1.0,
+        "expected_actions": 1,
+        "actual_actions": 1,
+        "correct_actions": 1,
+        "action_precision": 1.0,
+        "missing_actions": [],
+        "extra_actions": [],
+        "table_cells": [],
+        "table_cell_fidelity": null,
+        "action_states": []
+      },
+      "page": {
+        "title": "Compatibility fixture",
+        "document": {
+          "language": "",
+          "direction": ""
+        },
+        "landmarks": [
+          {
+            "role": "main",
+            "label": ""
+          }
+        ],
+        "language_regions": [],
+        "markdown": "Compatibility fixture\n# Route overview\n\nAccount overview\n\n[Open details](http://127.0.0.1:7777/details)\nThis owned compatibility document describes an account with explicit\nlabels and public sample values. Its content is intentionally long enough to\ndistinguish a completed server response from an empty application mount point.\nAll links stay on controlled fixture servers.",
+        "actions": [
+          {
+            "id": "1",
+            "tag": "a",
+            "element_type": "a",
+            "label": "Open details",
+            "accessible_name": "Open details",
+            "role": "",
+            "input_type": "",
+            "value": null,
+            "disabled": false,
+            "visible": null,
+            "executable": false,
+            "generation": null,
+            "href": "http://127.0.0.1:7777/details",
+            "name": "",
+            "attributes": {
+              "required": false,
+              "readonly": false
+            }
+          }
+        ],
+        "tables": [],
+        "original_chars": 1084,
+        "pruned_chars": 374,
+        "character_reduction_pct": 65.5,
+        "quality": {
+          "node_count": 34,
+          "empty_content": false,
+          "embedded_content_inaccessible": 0,
+          "visibility_verified": false,
+          "missing_content_indicators": []
+        },
+        "needs_fidelity": false,
+        "static_incomplete_reasons": [],
+        "original_tokens": 266,
+        "extracted_tokens": 73,
+        "token_reduction_pct": 72.56,
+        "reduction_pct": 72.56,
+        "tokenizer": {
+          "library": "tiktoken",
+          "version": "0.14.0",
+          "name": "cl100k_base"
+        },
+        "serialized_output": {
+          "tokens": 306,
+          "bytes": 1315,
+          "reduction_pct": -15.04,
+          "serialization": "json;ensure_ascii=false;sort_keys=true;compact=true",
+          "excluded_fields": [
+            "serialized_output"
+          ]
+        },
+        "success": true
+      }
+    },
+    {
+      "fixture": "tables-ssr",
+      "nodes": 65,
+      "score": {
+        "success": true,
+        "expected_strings": 10,
+        "found_strings": 10,
+        "string_recall": 1.0,
+        "missing_strings": [],
+        "prohibited_strings": 6,
+        "leaked_strings": [],
+        "exclusion_precision": 1.0,
+        "expected_actions": 0,
+        "actual_actions": 0,
+        "correct_actions": 0,
+        "action_precision": null,
+        "missing_actions": [],
+        "extra_actions": [],
+        "table_cells": [
+          {
+            "expected": {
+              "table": 0,
+              "row": 0,
+              "cell": 0,
+              "text": "Account",
+              "rowspan": "2",
+              "colspan": "1"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 0,
+              "cell": 1,
+              "text": "Balance",
+              "rowspan": "1",
+              "colspan": "2"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 1,
+              "cell": 0,
+              "text": "Debit"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 1,
+              "cell": 1,
+              "text": "Credit"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 2,
+              "cell": 0,
+              "text": "Cash"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 2,
+              "cell": 1,
+              "text": "42",
+              "header_texts": [
+                "Balance",
+                "Debit",
+                "Cash"
+              ]
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 2,
+              "cell": 2,
+              "text": "0"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 3,
+              "cell": 0,
+              "text": "Bank"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 3,
+              "cell": 1,
+              "text": "7",
+              "nested_tables": [
+                1
+              ]
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 0,
+              "row": 3,
+              "cell": 2,
+              "text": "1"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 1,
+              "row": 0,
+              "cell": 0,
+              "text": "Nested"
+            },
+            "matched": true
+          },
+          {
+            "expected": {
+              "table": 1,
+              "row": 0,
+              "cell": 1,
+              "text": "9",
+              "header_texts": [
+                "Nested"
+              ]
+            },
+            "matched": true
+          }
+        ],
+        "table_cell_fidelity": 1.0,
+        "action_states": []
+      },
+      "page": {
+        "title": "Compatibility fixture",
+        "document": {
+          "language": "",
+          "direction": ""
+        },
+        "landmarks": [
+          {
+            "role": "main",
+            "label": ""
+          }
+        ],
+        "language_regions": [],
+        "markdown": "Compatibility fixture\n# Balance sheet\n\n| Account | Balance |\n\n| Debit | Credit |\n\n| Cash | 42 | 0 |\n\n| Bank | 7\n\\| Nested \\| 9 \\| | 1 |\n\nThis owned compatibility document describes an account with explicit\nlabels and public sample values. Its content is intentionally long enough to\ndistinguish a completed server response from an empty application mount point.\nAll links stay on controlled fixture servers.",
+        "actions": [],
+        "tables": [
+          {
+            "caption": "",
+            "rows": [
+              [
+                {
+                  "text": "Account",
+                  "header": true,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "2",
+                  "colspan": "1",
+                  "position": {
+                    "row": 0,
+                    "column": 0
+                  },
+                  "inferred_headers": [],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "Balance",
+                  "header": true,
+                  "id": null,
+                  "scope": "colgroup",
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "2",
+                  "position": {
+                    "row": 0,
+                    "column": 1
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Account",
+                      "row": 0,
+                      "column": 0,
+                      "scope": "auto"
+                    }
+                  ],
+                  "header_inference_limited": false
+                }
+              ],
+              [
+                {
+                  "text": "Debit",
+                  "header": true,
+                  "id": null,
+                  "scope": "col",
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 1,
+                    "column": 1
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    }
+                  ],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "Credit",
+                  "header": true,
+                  "id": null,
+                  "scope": "col",
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 1,
+                    "column": 2
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    }
+                  ],
+                  "header_inference_limited": false
+                }
+              ],
+              [
+                {
+                  "text": "Cash",
+                  "header": true,
+                  "id": null,
+                  "scope": "row",
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 2,
+                    "column": 0
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Account",
+                      "row": 0,
+                      "column": 0,
+                      "scope": "auto"
+                    }
+                  ],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "42",
+                  "header": false,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 2,
+                    "column": 1
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    },
+                    {
+                      "text": "Debit",
+                      "row": 1,
+                      "column": 1,
+                      "scope": "col"
+                    },
+                    {
+                      "text": "Cash",
+                      "row": 2,
+                      "column": 0,
+                      "scope": "row"
+                    }
+                  ],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "0",
+                  "header": false,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 2,
+                    "column": 2
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    },
+                    {
+                      "text": "Credit",
+                      "row": 1,
+                      "column": 2,
+                      "scope": "col"
+                    },
+                    {
+                      "text": "Cash",
+                      "row": 2,
+                      "column": 0,
+                      "scope": "row"
+                    }
+                  ],
+                  "header_inference_limited": false
+                }
+              ],
+              [
+                {
+                  "text": "Bank",
+                  "header": true,
+                  "id": null,
+                  "scope": "row",
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 3,
+                    "column": 0
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Account",
+                      "row": 0,
+                      "column": 0,
+                      "scope": "auto"
+                    }
+                  ],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "7",
+                  "header": false,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [
+                    1
+                  ],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 3,
+                    "column": 1
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    },
+                    {
+                      "text": "Debit",
+                      "row": 1,
+                      "column": 1,
+                      "scope": "col"
+                    },
+                    {
+                      "text": "Bank",
+                      "row": 3,
+                      "column": 0,
+                      "scope": "row"
+                    }
+                  ],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "1",
+                  "header": false,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 3,
+                    "column": 2
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Balance",
+                      "row": 0,
+                      "column": 1,
+                      "scope": "colgroup"
+                    },
+                    {
+                      "text": "Credit",
+                      "row": 1,
+                      "column": 2,
+                      "scope": "col"
+                    },
+                    {
+                      "text": "Bank",
+                      "row": 3,
+                      "column": 0,
+                      "scope": "row"
+                    }
+                  ],
+                  "header_inference_limited": false
+                }
+              ]
+            ],
+            "parent_table": null,
+            "parent_cell": null
+          },
+          {
+            "caption": "",
+            "rows": [
+              [
+                {
+                  "text": "Nested",
+                  "header": true,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 0,
+                    "column": 0
+                  },
+                  "inferred_headers": [],
+                  "header_inference_limited": false
+                },
+                {
+                  "text": "9",
+                  "header": false,
+                  "id": null,
+                  "scope": null,
+                  "headers": [],
+                  "resolved_headers": [],
+                  "nested_tables": [],
+                  "rowspan": "1",
+                  "colspan": "1",
+                  "position": {
+                    "row": 0,
+                    "column": 1
+                  },
+                  "inferred_headers": [
+                    {
+                      "text": "Nested",
+                      "row": 0,
+                      "column": 0,
+                      "scope": "auto"
+                    }
+                  ],
+                  "header_inference_limited": false
+                }
+              ]
+            ],
+            "parent_table": 0,
+            "parent_cell": {
+              "row": 3,
+              "column": 1
+            }
+          }
+        ],
+        "original_chars": 1086,
+        "pruned_chars": 407,
+        "character_reduction_pct": 62.52,
+        "quality": {
+          "node_count": 65,
+          "empty_content": false,
+          "embedded_content_inaccessible": 0,
+          "visibility_verified": false,
+          "missing_content_indicators": []
+        },
+        "needs_fidelity": false,
+        "static_incomplete_reasons": [],
+        "original_tokens": 297,
+        "extracted_tokens": 89,
+        "token_reduction_pct": 70.03,
+        "reduction_pct": 70.03,
+        "tokenizer": {
+          "library": "tiktoken",
+          "version": "0.14.0",
+          "name": "cl100k_base"
+        },
+        "serialized_output": {
+          "tokens": 1320,
+          "bytes": 4823,
+          "reduction_pct": -344.44,
+          "serialization": "json;ensure_ascii=false;sort_keys=true;compact=true",
+          "excluded_fields": [
+            "serialized_output"
+          ]
+        },
+        "success": true
+      }
+    }
+  ]
+}

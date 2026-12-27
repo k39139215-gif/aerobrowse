@@ -1,0 +1,24 @@
+F...                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_snapshot_does_not_run_custom_element_constructors ____________
+
+owned = 'http://127.0.0.1:38721'
+
+    @pytest.mark.browser
+    @pytest.mark.skipif(sys.platform != "linux", reason="isolated Linux Chromium")
+    def test_snapshot_does_not_run_custom_element_constructors(owned):
+        with AeroBrowser(default_mode="fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))) as browser:
+            assert browser.fetch(owned + "/forms-ssr")["success"]
+            page = browser._fidelity.current_page
+            page.evaluate("""() => {window.constructions=0;customElements.define('owned-card',class extends HTMLElement {constructor(){super();window.constructions++}});document.body.append(document.createElement('owned-card'));} """)
+            before = page.evaluate("window.constructions")
+            assert browser.snapshot()["success"]
+>           assert page.evaluate("window.constructions") == before
+E           AssertionError: assert 2 == 1
+E            +  where 2 = evaluate('window.constructions')
+E            +    where evaluate = <Page url='http://127.0.0.1:38721/forms-ssr'>.evaluate
+
+tests/compatibility/test_matrix.py:112: AssertionError
+=========================== short test summary info ============================
+FAILED tests/compatibility/test_matrix.py::test_snapshot_does_not_run_custom_element_constructors
+1 failed, 3 passed, 34 deselected in 11.07s

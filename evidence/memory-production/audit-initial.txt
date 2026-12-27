@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\kartik\.codex\worktrees\aerobrowse-rust-continuation\memory-production-20261212\audit.py", line 51, in <module>
+    assert all(a["elapsed_seconds"] <= b["elapsed_seconds"] for a, b in zip(rows, rows[1:]))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

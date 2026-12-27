@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="12.361" timestamp="2026-12-10T08:08:44.145125+00:00" hostname="LAPTOP-Q3H62JCV"><testcase classname="tests.test_native_websocket" name="test_native_socket_csp_and_binding_spoof_are_denied" time="9.849"><failure message="AssertionError: ({'id': 211, 'success': True, 'value': False}, {'id': 212, 'success': True, 'value': {}})">native = &lt;test_native_fidelity.native.&lt;locals&gt;.Client object at 0x7795251f4c20&gt;
+socket_site = ('http://127.0.0.1:38113', [], [])
+
+    def test_native_socket_csp_and_binding_spoof_are_denied(native, socket_site):
+        origin, received, _ = socket_site
+        assert native.call("navigate", url=origin + "/csp")["success"]
+        expression = """(()=&gt;{
+            Object.prototype.toJSON=function(){globalThis.leakedToken=this.token;return this;};
+            globalThis.opened=false;globalThis.closed=false;
+            const socket=new WebSocket(URL);
+            socket.onopen=()=&gt;globalThis.opened=true;
+            socket.onclose=()=&gt;globalThis.closed=true;
+            __aeroSocketBinding(JSON.stringify({id:'spoof',type:'connect',url:URL,protocols:[],token:'wrong'}));
+            return true;
+        })()""".replace("URL", json.dumps(origin.replace("http", "ws") + "/secret"))
+        assert native.call("evaluate", expression=expression)["success"]
+&gt;       assert wait_value(native, "globalThis.closed")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_native_websocket.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+client = &lt;test_native_fidelity.native.&lt;locals&gt;.Client object at 0x7795251f4c20&gt;
+expression = 'globalThis.closed'
+
+    def wait_value(client, expression):
+        deadline = time.monotonic() + 5
+        while time.monotonic() &lt; deadline:
+            result = client.call("evaluate", expression=expression)
+            assert result["success"], result
+            if result["value"]:
+                return result["value"]
+            time.sleep(0.02)
+&gt;       raise AssertionError((result, client.call("evaluate", expression="({cycles:globalThis.cycles,failure:globalThis.failure})")))
+E       AssertionError: ({'id': 211, 'success': True, 'value': False}, {'id': 212, 'success': True, 'value': {}})
+
+tests/test_native_websocket.py:68: AssertionError</failure></testcase></testsuite></testsuites>

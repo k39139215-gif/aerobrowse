@@ -1,0 +1,5 @@
+All checks passed!
+119 files already formatted
+Success: no issues found in 23 source files
+benchmarks/head_to_head/report.py:52: error: Need type annotation for "sequence" (hint: "sequence: list[<type>] = ...")  [var-annotated]
+Found 1 error in 1 file (checked 11 source files)

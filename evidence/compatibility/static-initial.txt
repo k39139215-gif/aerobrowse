@@ -1,0 +1,5 @@
+All checks passed!
+110 files already formatted
+Success: no issues found in 23 source files
+benchmarks/compatibility/metrics.py:91: error: Name "found" already defined on line 73  [no-redef]
+Found 1 error in 1 file (checked 3 source files)

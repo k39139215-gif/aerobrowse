@@ -1,0 +1,16 @@
+{
+  "audited_revision": "d2ff603deb388b80c4c3116c3cceb95a14dcc006",
+  "tracked_items": 32,
+  "closed_or_superseded_groups": 9,
+  "raw_stream_hashes_checked": 20,
+  "report_links_checked": 90,
+  "evidence_and_source_hashes_retained": 83,
+  "product_experiment_historical_reports_unchanged": true,
+  "no_browser_or_engine_workload_run": true,
+  "expected_open_failure_results": {
+    "hosted-head": 1,
+    "expanded-ruff": 1,
+    "expanded-format": 1,
+    "expanded-mypy": 1
+  }
+}

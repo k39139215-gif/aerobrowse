@@ -1,0 +1,17 @@
+{
+  "processes": [
+    23143,
+    23145,
+    23147,
+    23150,
+    23151,
+    23200,
+    23202,
+    23237,
+    23246,
+    23247,
+    23175
+  ],
+  "host_tmp_exposed": false,
+  "private_workspace": "/workspace"
+}

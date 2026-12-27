@@ -1,0 +1,6 @@
+All checks passed!
+113 files already formatted
+Success: no issues found in 23 source files
+benchmarks/phase2/run.py:194: error: Need type annotation for "row" (hint: "row: list[<type>] = ...")  [var-annotated]
+benchmarks/phase2/run.py:247: error: Need type annotation for "rows" (hint: "rows: list[<type>] = ...")  [var-annotated]
+Found 2 errors in 1 file (checked 7 source files)
