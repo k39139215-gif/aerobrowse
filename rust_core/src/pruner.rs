@@ -653,25 +653,57 @@ impl SemanticPruner {
         Some(url.to_string())
     }
 
-    fn label_text(element: scraper::ElementRef<'_>) -> String {
-        let mut parts = Vec::new();
-        for node in element.descendants() {
+    // Only drop same-document shortcuts. Keep article text, ordinary navigation
+    // and links to other pages even if their labels use the same words.
+    fn content_shortcut(element: scraper::ElementRef<'_>) -> bool {
+        if element.value().name() != "a"
+            || !element.attr("href").is_some_and(|href| {
+                href.trim()
+                    .strip_prefix('#')
+                    .is_some_and(|id| !id.is_empty())
+            })
+        {
+            return false;
+        }
+        let label = element
+            .text()
+            .flat_map(str::split_whitespace)
+            .take(5)
+            .collect::<Vec<_>>()
+            .join(" ");
+        matches!(
+            label.to_ascii_lowercase().as_str(),
+            "skip to content" | "skip to main content" | "jump to content" | "jump to main content"
+        )
+    }
+
+    // Visit each subtree once, skipping the same non-content elements as the
+    // Markdown walker. ElementRef::text() alone also returns scripts and CSS.
+    fn visible_text<'a>(element: scraper::ElementRef<'a>, parts: &mut Vec<&'a str>) {
+        if !Self::included(element)
+            || matches!(element.value().name(), "input" | "textarea" | "select")
+            || Self::content_shortcut(element)
+        {
+            return;
+        }
+        for node in element.children() {
             if let scraper::node::Node::Text(text) = node.value() {
-                let in_control = node
-                    .ancestors()
-                    .filter_map(scraper::ElementRef::wrap)
-                    .take_while(|parent| parent.id() != element.id())
-                    .any(|parent| matches!(parent.value().name(), "input" | "textarea" | "select"));
-                let visible_ancestors = node
-                    .ancestors()
-                    .filter_map(scraper::ElementRef::wrap)
-                    .all(Self::included);
-                if !in_control && visible_ancestors && !text.trim().is_empty() {
-                    parts.push(text.trim().to_string());
-                }
+                parts.push(text);
+            } else if let Some(child) = scraper::ElementRef::wrap(node) {
+                Self::visible_text(child, parts);
             }
         }
-        parts.join(" ")
+    }
+
+    fn label_text(element: scraper::ElementRef<'_>) -> String {
+        let mut parts = Vec::new();
+        Self::visible_text(element, &mut parts);
+        parts
+            .into_iter()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     fn accessible_name(
@@ -836,10 +868,7 @@ impl SemanticPruner {
                                         id.replace('\"', "\\\"")
                                     ))
                                     .ok()?;
-                                    document
-                                        .select(&selector)
-                                        .next()
-                                        .map(|node| node.text().collect::<Vec<_>>().join(" "))
+                                    document.select(&selector).next().map(Self::label_text)
                                 })
                                 .collect::<Vec<_>>()
                                 .join(" ")
@@ -860,7 +889,7 @@ impl SemanticPruner {
                 if language.is_empty() && direction.is_empty() {
                     return None;
                 }
-                let text = node.text().collect::<Vec<_>>().join(" ");
+                let text = Self::label_text(node);
                 let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
                 Some(LanguageRegion {
                     language: language.chars().take(128).collect(),
@@ -952,6 +981,9 @@ impl SemanticPruner {
                 }
                 let is_heading = matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6");
                 if tag == "a" {
+                    if Self::content_shortcut(element) {
+                        return;
+                    }
                     let label = elem.attr("title").unwrap_or("");
                     let href = elem
                         .attr("href")
@@ -971,14 +1003,9 @@ impl SemanticPruner {
                     return;
                 }
                 if tag == "pre" {
-                    let text = node
-                        .descendants()
-                        .filter_map(|descendant| match descendant.value() {
-                            scraper::node::Node::Text(value) => Some(value.to_string()),
-                            _ => None,
-                        })
-                        .collect::<Vec<_>>()
-                        .join("");
+                    let mut parts = Vec::new();
+                    Self::visible_text(element, &mut parts);
+                    let text = parts.concat();
                     out.push_str(&format!("\n```\n{}\n```\n", text.trim()));
                     return;
                 }
@@ -1004,13 +1031,10 @@ impl SemanticPruner {
                         } else {
                             "- ".to_string()
                         };
-                        let text = item.text().collect::<Vec<_>>().join(" ");
-                        out.push_str(&format!(
-                            "\n{}{}{}\n",
-                            "  ".repeat(depth),
-                            marker,
-                            text.trim()
-                        ));
+                        let text = Self::label_text(item);
+                        if !text.is_empty() {
+                            out.push_str(&format!("\n{}{}{}\n", "  ".repeat(depth), marker, text));
+                        }
                         ordinal += if reverse { -1 } else { 1 };
                     }
                     return;
