@@ -6,7 +6,7 @@ use ipnet::IpNet;
 use reqwest::redirect::Policy;
 use serde::Serialize;
 use std::collections::HashMap;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::net::SocketAddr;
 use std::sync::Mutex;
 use std::time::Instant;
@@ -26,6 +26,7 @@ pub struct TurboResponse {
 
 const MAX_CACHED_CLIENTS: usize = 16;
 const MAX_SESSION_FRAME_BYTES: usize = 16 * 1024;
+const PAGE_ENCODINGS: &str = "gzip, br";
 
 #[derive(Default)]
 struct PinnedClientPool {
@@ -271,6 +272,7 @@ fn public_error_code(error: &str) -> &'static str {
         "TOO_MANY_REDIRECTS" => "TOO_MANY_REDIRECTS",
         "INVALID_REDIRECT" => "INVALID_REDIRECT",
         "HTTP_ERROR" => "HTTP_ERROR",
+        "INVALID_RESPONSE" => "INVALID_RESPONSE",
         "UNSUPPORTED_ENCODING" => "UNSUPPORTED_ENCODING",
         "RESPONSE_TOO_LARGE" => "RESPONSE_TOO_LARGE",
         "TOKENIZER_ERROR" => "TOKENIZER_ERROR",
@@ -297,8 +299,65 @@ fn stage_timing_requested() -> bool {
     std::env::var_os("AEROBROWSE_STAGE_TIMING").as_deref() == Some(std::ffi::OsStr::new("1"))
 }
 
-fn identity_encoding(value: &reqwest::header::HeaderValue) -> bool {
-    value.as_bytes().eq_ignore_ascii_case(b"identity")
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ContentEncoding {
+    Identity,
+    Gzip,
+    Brotli,
+}
+
+impl ContentEncoding {
+    fn from_headers(headers: &reqwest::header::HeaderMap) -> Result<Self, &'static str> {
+        let mut values = headers.get_all(reqwest::header::CONTENT_ENCODING).iter();
+        let Some(value) = values.next() else {
+            return Ok(Self::Identity);
+        };
+        // Accept one coding only, whether the sender uses one field or several.
+        if values.next().is_some() {
+            return Err("UNSUPPORTED_ENCODING");
+        }
+        match value.as_bytes() {
+            v if v.eq_ignore_ascii_case(b"identity") => Ok(Self::Identity),
+            v if v.eq_ignore_ascii_case(b"gzip") => Ok(Self::Gzip),
+            v if v.eq_ignore_ascii_case(b"br") => Ok(Self::Brotli),
+            _ => Err("UNSUPPORTED_ENCODING"),
+        }
+    }
+
+    fn decode(self, bytes: Vec<u8>) -> Result<Vec<u8>, &'static str> {
+        match self {
+            Self::Identity => Ok(bytes),
+            Self::Gzip => decompress_bounded(flate2::bufread::MultiGzDecoder::new(&bytes[..])),
+            Self::Brotli => {
+                use brotli_decompressor::BrotliDecoderParameter::BROTLI_DECODER_PARAM_LARGE_WINDOW;
+                let mut reader = brotli_decompressor::Decompressor::new(&bytes[..], 8192);
+                // HTTP br uses the standard window, never the large-window extension.
+                if !reader.set_parameter(BROTLI_DECODER_PARAM_LARGE_WINDOW, 0) {
+                    return Err("INVALID_RESPONSE");
+                }
+                let decoded = decompress_bounded(&mut reader)?;
+                // This reader reports buffered trailing data on the read after EOF.
+                if !reader.get_ref().is_empty() || !matches!(reader.read(&mut [0]), Ok(0)) {
+                    return Err("INVALID_RESPONSE");
+                }
+                Ok(decoded)
+            }
+        }
+    }
+}
+
+fn decompress_bounded(mut decoder: impl Read) -> Result<Vec<u8>, &'static str> {
+    let mut decoded = Vec::new();
+    decoder
+        .by_ref()
+        .take(MAX_BYTES as u64)
+        .read_to_end(&mut decoded)
+        .map_err(|_| "INVALID_RESPONSE")?;
+    // Probe EOF separately so an exact-limit body must still have a valid trailer.
+    if decoder.read(&mut [0]).map_err(|_| "INVALID_RESPONSE")? != 0 {
+        return Err("RESPONSE_TOO_LARGE");
+    }
+    Ok(decoded)
 }
 
 impl Default for TurboEngine {
@@ -435,7 +494,14 @@ impl TurboEngine {
             addresses.sort_unstable();
             addresses.dedup();
             let response = self
-                .request_with_pinned_addresses(&url, &addresses, stages, profile, headers)
+                .request_with_pinned_addresses(
+                    &url,
+                    &addresses,
+                    stages,
+                    profile,
+                    headers,
+                    PAGE_ENCODINGS,
+                )
                 .await?;
             if matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
                 if hop == 5 {
@@ -454,19 +520,6 @@ impl TurboEngine {
             let status_code = response.status().as_u16();
             if !response.status().is_success() {
                 return Err("HTTP_ERROR".into());
-            }
-            if response
-                .headers()
-                .get("content-encoding")
-                .is_some_and(|v| !identity_encoding(v))
-            {
-                return Err("UNSUPPORTED_ENCODING".into());
-            }
-            if response
-                .content_length()
-                .is_some_and(|n| n > MAX_BYTES as u64)
-            {
-                return Err("RESPONSE_TOO_LARGE".into());
             }
             #[cfg(all(feature = "native-js", target_os = "linux"))]
             let try_js = matches!(mode, FetchMode::Structured(_))
@@ -527,6 +580,7 @@ impl TurboEngine {
         stages: &mut FetchStageDurations,
         profile: bool,
         headers: Option<&HashMap<String, String>>,
+        accept_encoding: &'static str,
     ) -> Result<reqwest::Response, String> {
         let host = url
             .host_str()
@@ -545,6 +599,12 @@ impl TurboEngine {
                     ")"
                 ))
                 .tls_built_in_root_certs(url.scheme() == "https")
+                // Keep wire headers and limits intact even if another dependency
+                // enables reqwest's automatic decoding through feature unification.
+                .no_gzip()
+                .no_brotli()
+                .no_deflate()
+                .no_zstd()
                 .no_proxy()
                 .redirect(Policy::none())
                 .timeout(DEADLINE)
@@ -558,7 +618,7 @@ impl TurboEngine {
         let request_started = profile.then(Instant::now);
         let mut request = client
             .get(url.clone())
-            .header("Accept-Encoding", "identity");
+            .header("Accept-Encoding", accept_encoding);
         if let Some(headers) = headers {
             for (key, value) in headers {
                 if matches!(
@@ -585,14 +645,21 @@ async fn read_bounded_body(
 ) -> Result<Vec<u8>, String> {
     let body_started = profile.then(Instant::now);
     let result = async {
+        let encoding = ContentEncoding::from_headers(response.headers())?;
+        if response
+            .content_length()
+            .is_some_and(|n| n > MAX_BYTES as u64)
+        {
+            return Err("RESPONSE_TOO_LARGE".into());
+        }
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await.map_err(|_| "NETWORK_ERROR")? {
-            if bytes.len() + chunk.len() > MAX_BYTES {
+            if chunk.len() > MAX_BYTES - bytes.len() {
                 return Err("RESPONSE_TOO_LARGE".into());
             }
             bytes.extend_from_slice(&chunk);
         }
-        Ok(bytes)
+        encoding.decode(bytes).map_err(String::from)
     }
     .await;
     stages.record_body_read(body_started);
@@ -767,7 +834,14 @@ mod tests {
         let mut stages = FetchStageDurations::default();
         let engine = TurboEngine::default();
         let response = engine
-            .request_with_pinned_addresses(&url, &[address], &mut stages, true, None)
+            .request_with_pinned_addresses(
+                &url,
+                &[address],
+                &mut stages,
+                true,
+                None,
+                PAGE_ENCODINGS,
+            )
             .await
             .unwrap();
         assert_eq!(response.status().as_u16(), 200);
@@ -923,14 +997,7 @@ mod tests {
         );
         assert_eq!(report.error_code, Some("OPERATION_FAILED"));
     }
-
-    #[test]
-    fn identity_is_case_insensitive_but_other_encodings_fail() {
-        for value in ["identity", "IDENTITY", "Identity", "iDeNtItY"] {
-            assert!(identity_encoding(&value.parse().unwrap()), "{value}");
-        }
-        for value in ["gzip", "identity,gzip", "unknown"] {
-            assert!(!identity_encoding(&value.parse().unwrap()), "{value}");
-        }
-    }
 }
+
+#[cfg(test)]
+mod compression_tests;

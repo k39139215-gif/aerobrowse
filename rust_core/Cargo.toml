@@ -1,6 +1,6 @@
 [package]
 name = "aerobrowse"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 authors = ["Kartik <k39139215@gmail.com>"]
 description = "Bounded HTTP retrieval and isolated Linux browser automation with native Rust MCP"
@@ -25,6 +25,8 @@ tokio = { version = "1.38", features = ["full"] }
 futures-util = { version = "0.3", features = ["sink"] }
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-native-roots"] }
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-native-roots", "json"] }
+brotli-decompressor = "6.4.2"
+flate2 = "1.1.11"
 scraper = "0.19"
 html5ever = "0.27"
 clap = { version = "4.5", features = ["derive"] }
@@ -42,3 +44,6 @@ rmcp = { version = "=3.12.1", default-features = false, features = ["server"] }
 uuid = { version = "1", features = ["v4"] }
 jsonschema = { version = "=0.64.1", default-features = false }
 unicode-casefold = "=0.2.0"
+
+[dev-dependencies]
+brotli = "9.1.6"
