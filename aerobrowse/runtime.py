@@ -891,6 +891,16 @@ def _worker_main() -> None:
                 value = AeroError(
                     "WORKER_OPERATION_FAILED", "Browser operation failed"
                 ).result()
+            except Exception as exc:
+                # Keep static workers free of browser imports on the normal path.
+                # Playwright messages may contain page data, URLs and local paths.
+                from playwright.sync_api import Error as PlaywrightError
+
+                if not isinstance(exc, PlaywrightError):
+                    raise
+                value = AeroError(
+                    "BROWSER_OPERATION_FAILED", "Page operation failed"
+                ).result()
             _frame_write(sys.stdout.buffer, {"id": request.get("id"), "result": value})
     finally:
         browser.close()
