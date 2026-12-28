@@ -54,3 +54,19 @@ def test_transition_ranges_fail_closed_even_with_allowlist(address):
     with pytest.raises(AeroError) as caught:
         policy.check_address(address)
     assert caught.value.code == "BLOCKED_DESTINATION"
+
+
+@pytest.mark.parametrize(
+    ("address", "network"),
+    [
+        ("169.254.169.254", "169.254.169.254/32"),
+        ("169.254.169.254", "0.0.0.0/0"),
+        ("169.254.1.1", "169.254.0.0/16"),
+        ("fe80::1", "::/0"),
+    ],
+)
+def test_link_local_stays_denied_under_development_allowlists(address, network):
+    policy = NetworkPolicy(allow_networks=(network,))
+    with pytest.raises(AeroError) as caught:
+        policy.check_address(address)
+    assert caught.value.code == "BLOCKED_DESTINATION"

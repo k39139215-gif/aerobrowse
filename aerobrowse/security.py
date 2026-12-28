@@ -126,6 +126,7 @@ class NetworkPolicy:
         )
         if (
             special
+            or address.is_link_local
             or (not address.is_global or address.is_multicast or address.is_reserved)
             and not allowed
         ):

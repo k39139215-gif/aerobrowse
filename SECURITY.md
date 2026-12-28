@@ -20,8 +20,10 @@ request headers and cookies and removes response cookies. The Chromium broker
 uses a separate browser-scoped cookie path for ephemeral form authentication;
 Explicit session Authorization is scoped to an exact origin. See the session details below.
 
-Python allow_networks is an explicit development capability, not an MCP argument
-or a production default. Rust currently offers no private-network allowlist.
+Python and Rust support explicit development allowlists configured by the
+operator. The defaults allow no private networks. An MCP caller cannot set the
+allowlist. IPv4 and IPv6 link-local addresses, including the metadata endpoint
+at 169.254.169.254, remain blocked even when a configured CIDR includes them.
 IPv4-mapped and transition IPv6 paths are conservatively rejected. DNS checks
 alone are not the security boundary: actual socket destinations are pinned.
 
