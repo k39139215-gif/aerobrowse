@@ -11,7 +11,9 @@ suffixes are rejected. IDNs are normalized with strict IDNA rules. All DNS answe
 must be public unless explicitly allowlisted by the application. Mixed public and
 private answers fail closed. Redirect targets are revalidated with a count limit.
 Python shares one deadline between DNS slot admission and resolution.
-Python connects a numeric socket to a validated address; Rust pins reqwest's
+Python tries validated numeric addresses in DNS order within each family,
+IPv4 first. Only TCP setup can fall back, within one connect deadline. TLS
+handshakes and requests are never replayed. Rust pins reqwest's
 resolver to validated socket addresses. TLS retains hostname/certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
 request headers and cookies and removes response cookies. The Chromium broker

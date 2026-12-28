@@ -43,20 +43,28 @@ def _origin(url: str) -> tuple[str, str, int]:
 
 
 async def _dial(target: Destination) -> socket.socket:
-    address = target.addresses[0]
-    sock = socket.socket(
-        socket.AF_INET6 if ":" in address else socket.AF_INET, socket.SOCK_STREAM
-    )
-    try:
-        sock.setblocking(False)
-        await asyncio.wait_for(
-            asyncio.get_running_loop().sock_connect(sock, (address, target.port)),
-            timeout=5,
-        )
-        return sock
-    except BaseException:
-        sock.close()
-        raise
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 5
+    for index, address in enumerate(target.addresses):
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            raise TimeoutError("WebSocket connect deadline exceeded")
+        family = socket.AF_INET6 if ":" in address else socket.AF_INET
+        sock = None
+        try:
+            sock = socket.socket(family, socket.SOCK_STREAM)
+            sock.setblocking(False)
+            await asyncio.wait_for(
+                loop.sock_connect(sock, (address, target.port)),
+                timeout=remaining / (len(target.addresses) - index),
+            )
+            return sock
+        except BaseException as exc:
+            if sock is not None:
+                sock.close()
+            if not isinstance(exc, OSError) or index + 1 == len(target.addresses):
+                raise
+    raise OSError("No validated address")
 
 
 @dataclass

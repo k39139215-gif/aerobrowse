@@ -141,7 +141,10 @@ class NetworkPolicy:
             host, addresses = self._destination_addresses(
                 host, port, timeout or self.limits.timeout
             )
-            checked = tuple(sorted({self.check_address(a) for a in addresses}))
+            # Validate the complete answer before connecting. Keep DNS order
+            # within each family, trying IPv4 first.
+            pins = dict.fromkeys(self.check_address(a) for a in addresses)
+            checked = tuple(sorted(pins, key=lambda ip: ":" in ip))
             if not checked:
                 raise AeroError("DNS_ERROR", "DNS returned no usable addresses")
             authority = f"[{host}]" if ":" in host else host
@@ -228,6 +231,8 @@ class NetworkPolicy:
 
 
 class _PinnedConnection(http.client.HTTPConnection):
+    timeout: float
+
     def __init__(
         self,
         target: Destination,
@@ -250,16 +255,42 @@ class _PinnedConnection(http.client.HTTPConnection):
                 # Socket already closed by normal completion/connection failure.
                 return
 
+    def _dial(self, deadline: float) -> socket.socket:
+        pins = self.target.addresses
+        for index, address in enumerate(pins):
+            remaining = deadline - time.monotonic()
+            if self.expired or remaining <= 0:
+                raise TimeoutError(DEADLINE_MESSAGE)
+            family = socket.AF_INET6 if ":" in address else socket.AF_INET
+            sock = None
+            try:
+                sock = socket.socket(family, socket.SOCK_STREAM)
+                self.active_socket = sock
+                sock.settimeout(remaining / (len(pins) - index))
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                sock.connect((address, self.target.port))
+                return sock
+            except BaseException as exc:
+                if sock is not None:
+                    sock.close()
+                self.active_socket = None
+                if (
+                    not isinstance(exc, OSError)
+                    or self.expired
+                    or index + 1 == len(pins)
+                ):
+                    raise
+        raise OSError("No validated address")
+
     def connect(self) -> None:
-        address = self.target.addresses[0]
-        sock = socket.socket(
-            socket.AF_INET6 if ":" in address else socket.AF_INET, socket.SOCK_STREAM
-        )
-        self.active_socket = sock
+        # TLS and request transmission happen only once, outside the dial loop.
+        deadline = time.monotonic() + self.timeout
+        sock = self._dial(deadline)
         try:
-            sock.settimeout(self.timeout)
-            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            sock.connect((address, self.target.port))
+            remaining = deadline - time.monotonic()
+            if self.expired or remaining <= 0:
+                raise TimeoutError(DEADLINE_MESSAGE)
+            sock.settimeout(remaining)
             if self.target.scheme == "https":
                 context = self.tls_context or _default_tls_context()
                 sock = context.wrap_socket(
