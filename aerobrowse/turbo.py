@@ -29,11 +29,22 @@ def _decode_html(body: bytes, content_type: str) -> str:
 
     import webencodings
 
+    mime = content_type.partition(";")[0].strip().lower()
+    if mime and not (
+        mime.startswith("text/")
+        or mime in {"application/json", "application/xml", "application/javascript"}
+        or (mime.startswith("application/") and mime.endswith(("+json", "+xml")))
+    ):
+        raise AeroError("UNSUPPORTED_CONTENT_TYPE", "Expected a text document")
     header = Message()
     header["Content-Type"] = content_type
     charset = header.get_content_charset() or "utf-8"
     encoding = webencodings.lookup(charset) or webencodings.UTF8
-    return webencodings.decode(body, encoding)[0]
+    text = webencodings.decode(body, encoding)[0]
+    # Inspect decoded text so legitimate UTF-16 documents are not mistaken for binary.
+    if text.startswith("%PDF-") or "\x00" in text:
+        raise AeroError("UNSUPPORTED_CONTENT_TYPE", "Expected a text document")
+    return text
 
 
 def find_rust_binary() -> str | None:
