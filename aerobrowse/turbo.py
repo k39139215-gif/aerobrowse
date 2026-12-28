@@ -111,7 +111,7 @@ def _rust_result(envelope: dict[str, Any]) -> dict[str, Any]:
         return envelope
     value = envelope.get("result", {})
     pruned = dict(value.get("pruned", {}))
-    actions = []
+    actions: list[dict[str, Any]] = []
     for action in pruned.get("actions", []):
         action = dict(action)
         label = str(action.get("label", ""))

@@ -1,6 +1,7 @@
 """Owned real processes: in-flight death, hard kill and repeat lifecycle counts."""
 
 import asyncio
+import gc
 import json
 import os
 import signal
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -273,6 +275,13 @@ def test_chromium_death_during_pending_action_reaps_namespace_and_recovers():
 def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
     async def run():
         parent = psutil.Process()
+        if sys.platform == "win32":
+            # Calls are serial. A new to_thread submission can otherwise race
+            # the prior executor thread returning to the idle pool.
+            asyncio.get_running_loop().set_default_executor(
+                ThreadPoolExecutor(max_workers=1)
+            )
+            idle_threads = threading.active_count() + 1
         manager = SessionManager(max_sessions=1)
         rows = []
         try:
@@ -283,6 +292,24 @@ def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
                 pid = manager._sessions[sid].worker.pid
                 assert (await manager.close("owner", sid))["success"]
                 assert not psutil.pid_exists(pid) and manager.active_sessions == 0
+                if sys.platform == "win32" and index >= 2:
+                    if index == 2:
+                        # Release cycles left by earlier tests before the baseline.
+                        gc.collect()
+                    # Native helpers can release their handles after thread exit.
+                    # Require two stable readings without assuming a handle count.
+                    async with asyncio.timeout(420 if index == 2 else 150):
+                        while True:
+                            while parent.num_threads() != idle_threads:
+                                await asyncio.sleep(0.25)
+                            handles = parent.num_handles()
+                            await asyncio.sleep(0.1)
+                            if (
+                                parent.num_threads() == idle_threads
+                                and parent.num_handles() == handles
+                            ):
+                                break
+                        assert threading.active_count() == idle_threads
                 if index >= 3:
                     rows.append(
                         {
