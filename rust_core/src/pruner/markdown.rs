@@ -85,7 +85,7 @@ pub(super) fn write_table(table: ElementRef<'_>, out: &mut String, base: &str, d
         .child_elements()
         .filter(|c| c.value().name() == "caption" && visible(c))
     {
-        SemanticPruner::walk_tree_with_context(*caption, out, None, base, depth);
+        SemanticPruner::walk_tree_with_context(*caption, out, true, base, depth);
         out.push_str("\n\n");
     }
     let start = out.len();
@@ -119,7 +119,7 @@ pub(super) fn write_table(table: ElementRef<'_>, out: &mut String, base: &str, d
             } else {
                 scratch.clear();
                 for child in cell.children() {
-                    SemanticPruner::walk_tree_with_context(child, &mut scratch, None, base, depth);
+                    SemanticPruner::walk_tree_with_context(child, &mut scratch, true, base, depth);
                 }
                 write_cell(&scratch, out);
             }

@@ -16,8 +16,8 @@ fn profile_static_extraction_phases() {
     let signals_ms = begin.elapsed().as_secs_f64() * 1000.0;
     let begin = Instant::now();
     let mut text = String::new();
-    let mut nodes = Vec::new();
-    SemanticPruner::walk_tree(document.tree.root(), &mut text, &mut nodes);
+    let nodes = SemanticPruner::candidates(&document);
+    SemanticPruner::walk_tree_with_context(document.tree.root(), &mut text, false, "", 0);
     let walk_ms = begin.elapsed().as_secs_f64() * 1000.0;
     let begin = Instant::now();
     let _tables = tables::extract(&nodes);
@@ -102,7 +102,7 @@ fn list_items_keep_citations_and_numbering_without_non_content_text() {
                 .filter(|s| !s.is_empty())
                 .collect::<Vec<_>>(),
             [
-                "7. First citation here",
+                "7. First [citation]()here",
                 "10. Second",
                 "11. Third",
                 "- Visible entry"
@@ -119,7 +119,7 @@ fn list_items_in_pre_keep_literal_code_but_exclude_real_styles_and_scripts() {
         SemanticPruner::prune_markdown(html, "", None).unwrap(),
         SemanticPruner::prune_live(html, "", false).unwrap(),
     ] {
-        assert!(result.markdown.contains("example:\n<style>note"));
+        assert!(result.markdown.contains("  example:\n  <style>note"));
         assert!(!serde_json::to_string(&result).unwrap().contains("SECRET"));
     }
 }
@@ -159,7 +159,7 @@ fn list_items_and_links_trim_only_same_page_content_shortcuts() {
         assert!(!text.contains("[Jump to content]"));
         assert!(!text.contains("Skip to main content"));
         assert!(!text.contains("- Skip to content"));
-        assert!(text.contains("- Examples"));
+        assert!(text.contains("- [Examples](https://example.org/)"));
         assert!(text.contains("Jump to content is a useful shortcut."));
         assert!(text.contains("[Skip to content](https://example.org/guide)"));
         assert!(text.contains("[Jump to content settings](https://example.org/)"));
@@ -678,4 +678,60 @@ fn hidden_descendant_text_does_not_escape_in_action_labels() {
     assert!(!serde_json::to_string(&result)
         .expect("serialize")
         .contains("SECRET"));
+}
+
+#[test]
+fn nested_list_actions_labels_and_tables_are_collected_in_document_order() {
+    let html = r#"<ol reversed><li><a href='top'>Top</a><ul><li><button>Open</button></li><li><label for='q'>Quantity</label><input id='q' value='SECRET'></li></ul></li><li value='7'><a href='more'>More…</a></li><li><table><tr><td>Cell</td></tr></table></li></ol>"#;
+    let page = SemanticPruner::extract(html, "https://example.org/docs/", true, None).unwrap();
+    assert_eq!(
+        page.actions
+            .iter()
+            .map(|a| a.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Top", "Open", "Quantity", "More…"]
+    );
+    assert!(page.actions.iter().all(|a| !a.executable));
+    assert_eq!(page.tables.len(), 1);
+    assert!(!serde_json::to_string(&page).unwrap().contains("SECRET"));
+    assert!(page.markdown.starts_with("3. [Top](https://example.org/docs/top)\n  - Open\n  - Quantity[input text ]\n7. [More…](https://example.org/docs/more)\n6. | Cell |"), "{}", page.markdown);
+}
+
+#[test]
+fn preformatted_indentation_and_literal_fences_survive_normalization() {
+    let source = "  if ready:\n\tprint(1)  \n\n\n    print(2)\n```\n  done";
+    for (open, close) in [
+        ("<pre>", "</pre>"),
+        ("<code>", "</code>"),
+        ("<pre><code>", "</code></pre>"),
+    ] {
+        let html = format!("{open}{source}<style>SECRET</style>{close}");
+        let expected = format!("````\n{source}\n````");
+        assert_eq!(
+            SemanticPruner::prune_markdown(&html, "", None)
+                .unwrap()
+                .markdown,
+            expected
+        );
+        assert_eq!(
+            SemanticPruner::prune_live(&html, "", false)
+                .unwrap()
+                .markdown,
+            expected
+        );
+    }
+}
+
+#[test]
+fn abbreviated_link_labels_require_a_nonblank_title() {
+    let html = "<a href='/a'>One...</a> <a href='/b' title=' '>Two…</a> <a href='/c' title='Three items'>Three...</a>";
+    let page = SemanticPruner::extract(html, "https://example.org", true, None).unwrap();
+    assert_eq!(page.markdown,"[One...](https://example.org/a) [Two…](https://example.org/b) [Three items](https://example.org/c)");
+    assert_eq!(
+        page.actions
+            .iter()
+            .map(|a| a.label.as_str())
+            .collect::<Vec<_>>(),
+        ["One...", "Two…", "Three items"]
+    );
 }

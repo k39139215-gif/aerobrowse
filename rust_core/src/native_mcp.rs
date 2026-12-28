@@ -145,11 +145,7 @@ impl NativeServer {
         }
         let mut request = args.clone();
         let operation = name.strip_prefix("browser_").unwrap_or(name);
-        request["operation"] = json!(if operation == "find_text" {
-            "snapshot"
-        } else {
-            operation
-        });
+        request["operation"] = json!(operation);
         if operation == "check" {
             request["value"] = args["checked"].clone();
         }
@@ -165,9 +161,15 @@ impl NativeServer {
             }
         }
         let browser = session.browser.as_mut().expect("browser initialized");
-        let result = tokio::select! {
-            _=context.ct.cancelled()=>Err("REQUEST_CANCELLED".into()),
-            result=browser.bounded(&request)=>result,
+        let result = if operation == "find_text" {
+            browser
+                .retained_markdown()
+                .map(|text| find_text(text, &args))
+        } else {
+            tokio::select! {
+                _=context.ct.cancelled()=>Err("REQUEST_CANCELLED".into()),
+                result=browser.bounded(&request)=>result,
+            }
         };
         let mut result = match result {
             Ok(value) => value,
@@ -180,9 +182,6 @@ impl NativeServer {
                 failure(&code)
             }
         };
-        if operation == "find_text" && result["success"].as_bool() == Some(true) {
-            result = find_text(&result, &args);
-        }
         result["session_id"] = json!(id);
         result["request_id"] = json!(context.id.to_string());
         result
@@ -239,8 +238,7 @@ fn failure(code: &str) -> Value {
     json!({"success":false,"error":{"code":code,"message":"Operation failed"}})
 }
 
-fn find_text(page: &Value, args: &Value) -> Value {
-    let text = page["markdown"].as_str().unwrap_or_default();
+fn find_text(text: &str, args: &Value) -> Value {
     let query = args["query"].as_str().unwrap_or_default();
     let sensitive = args["case_sensitive"].as_bool().unwrap_or(false);
     let limit = args["max_results"].as_u64().unwrap_or(5) as usize;
@@ -281,8 +279,11 @@ fn find_text(page: &Value, args: &Value) -> Value {
                 .iter()
                 .collect::<String>();
             matches.push(json!({"position":position,"snippet":snippet}));
+            cursor = end;
+        } else {
+            // A rejected partial fold may overlap a complete match (ss in sß).
+            cursor = start + haystack[start..].chars().next().unwrap().len_utf8();
         }
-        cursor = end;
     }
     json!({"success":true,"query":query,"case_sensitive":sensitive,"matches":matches,"truncated":truncated})
 }
@@ -384,24 +385,18 @@ mod tests {
 
     #[test]
     fn search_preserves_unicode_offsets_and_complete_characters() {
-        let page = json!({"markdown":"世界 Straße ﬃ σς"});
-        let result = find_text(&page, &json!({"query":"STRASSE"}));
-        assert_eq!(result["matches"][0]["position"], 3);
-        assert_eq!(
-            find_text(&page, &json!({"query":"ffi"}))["matches"][0]["position"],
-            10
-        );
-        assert!(
-            find_text(&json!({"markdown":"ß"}), &json!({"query":"s"}))["matches"]
+        let cases: Vec<Value> =
+            serde_json::from_str(include_str!("../../tests/vectors/find_text.json")).unwrap();
+        for case in cases {
+            let result = find_text(case["text"].as_str().unwrap(), &case);
+            let positions: Vec<_> = result["matches"]
                 .as_array()
                 .unwrap()
-                .is_empty()
-        );
-        let bounded = find_text(
-            &json!({"markdown":"s s"}),
-            &json!({"query":"s","max_results":1}),
-        );
-        assert_eq!(bounded["matches"].as_array().unwrap().len(), 1);
-        assert_eq!(bounded["truncated"], true);
+                .iter()
+                .map(|m| &m["position"])
+                .collect();
+            assert_eq!(json!(positions), case["positions"], "{case}");
+            assert_eq!(result["truncated"], case["truncated"], "{case}");
+        }
     }
 }

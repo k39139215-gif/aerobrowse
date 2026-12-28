@@ -82,7 +82,7 @@ the successful documents and exits with status 1. Batch errors and optional
 
 ### Verified Rust CLI Benchmarks (Static Markdown Extraction)
 
-All results below were measured in WSL Ubuntu with zero surviving processes, OOM kills, or leftover cgroups. Blood Browser and Obscura execute JavaScript; AeroBrowse's `markdown` command performs bounded static extraction and refers JS-dependent pages to Fidelity.
+All results below were measured in WSL Ubuntu with zero surviving processes or leftover cgroups. In the public crawl, AeroBrowse and Blood Browser had zero OOM kills. Obscura had four. Blood Browser and Obscura execute JavaScript; AeroBrowse's `markdown` command performs bounded static extraction and refers JS-dependent pages to Fidelity.
 
 #### 10,000 Real Public HTTPS URLs (107 Hosts, 3-Way Host-Paced)
 
@@ -233,6 +233,7 @@ session's operations and preserves Playwright thread affinity.
 |---|---|
 | browser_navigate | url; optional force_js, compact, max_tokens |
 | browser_snapshot | optional compact, max_tokens, cursor, since |
+| browser_find_text | query, optional case_sensitive and max_results (1–20). Searches the last capture without refreshing IDs or consuming its cursor. |
 | browser_click | action_id, generation |
 | browser_fill | action_id, generation, value |
 | browser_select | action_id, generation, value |

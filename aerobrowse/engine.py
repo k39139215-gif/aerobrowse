@@ -437,6 +437,8 @@ class AeroBrowser:
             "operations": [
                 "navigate",
                 "snapshot",
+                "find_text",
+                "capabilities",
                 "click",
                 "fill",
                 "select",
@@ -499,10 +501,13 @@ class AeroBrowser:
             "session_state": "current-origin local/session storage and applicable host-only unpartitioned cookies; explicit sensitive JSON; import replaces storage and merges cookies",
             "upload": "one inline base64 file, fresh file-input action; no host paths",
             "download": "same-origin URL fetched by Chromium through broker; inline base64 result; disk downloads denied",
+            "websockets": {
+                "python": "Pinned ws/wss relay, zero or one negotiated subprotocol, bounded messages and lifetime",
+                "native": "Same-origin document ws/wss relay, up to 16 offered protocols. Iframe and Worker sockets denied.",
+            },
             "unsupported": [
                 "trusted physical input",
                 "host filesystem paths and unrestricted profile mounting",
-                "native WebSocket and cross-origin/subprotocol Python WebSocket",
                 "HTTP authentication challenge negotiation",
             ],
             "recovery": {

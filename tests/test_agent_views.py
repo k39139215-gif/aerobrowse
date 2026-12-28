@@ -116,6 +116,13 @@ async def test_owned_views_reject_foreign_and_concurrent_cursor_reuse(long_site)
         assert_budget(first, 512)
         options = {"cursor": first["next_cursor"], "max_tokens": 512}
         assert options["cursor"]
+        found = await manager.call(
+            "reader", sid, "find_text", query="Continue", max_results=1
+        )
+        assert found["truncated"] and found["request_id"] != first["request_id"]
+        assert found["session_id"] == sid and "markdown" not in found
+        denied = await manager.call("other", sid, "find_text", query="Continue")
+        assert denied["error"]["code"] == "SESSION_NOT_FOUND"
         other = await manager.call("other", sid, "snapshot", **options)
         assert other["error"]["code"] == "SESSION_NOT_FOUND"
         attempts = await asyncio.gather(
@@ -124,6 +131,14 @@ async def test_owned_views_reject_foreign_and_concurrent_cursor_reuse(long_site)
         good, bad = sorted(attempts, key=lambda p: not p["success"])
         assert_budget(good, 512)
         assert bad["error"]["code"] == "STALE_SNAPSHOT"
+        page = await manager.call("reader", sid, "navigate", long_site + "/")
+        assert page["success"] and "Done" in page["markdown"]
+        replaced = await manager.call("reader", sid, "find_text", query="Continue")
+        assert replaced["matches"] == []
+        failed = await manager.call("reader", sid, "navigate", "http://127.0.0.2/")
+        assert failed["error"]["code"] == "BLOCKED_DESTINATION"
+        cleared = await manager.call("reader", sid, "find_text", query="Done")
+        assert cleared["error"]["code"] == "NO_ACTIVE_PAGE"
     finally:
         await manager.close_all()
 

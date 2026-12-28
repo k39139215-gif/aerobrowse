@@ -525,9 +525,20 @@ impl TurboEngine {
             let try_js = matches!(mode, FetchMode::Structured(_))
                 && self.native_js
                 && native_js::eligible_response(&response);
+            let encoding = response
+                .headers()
+                .get(reqwest::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse::<mime::Mime>().ok())
+                .and_then(|mime| {
+                    mime.get_param(mime::CHARSET).and_then(|label| {
+                        encoding_rs::Encoding::for_label(label.as_str().as_bytes())
+                    })
+                })
+                .unwrap_or(encoding_rs::UTF_8);
             let bytes = read_bounded_body(response, stages, profile).await?;
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
-            let html = String::from_utf8_lossy(&bytes);
+            let (html, _, _) = encoding.decode(&bytes);
             let extraction_started = profile.then(Instant::now);
             let pruned_result = match mode {
                 FetchMode::Structured(_) => {

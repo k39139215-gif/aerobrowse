@@ -70,6 +70,11 @@ def test_stdio_mcp_paging_and_long_text_replacement():
                 "browser_navigate", url=base + "/reader", force_js=True, max_tokens=600
             )
             assert page["success"] and page["next_cursor"] and page["actions"]
+            found = browser.call(
+                "browser_find_text", query="Unchanged context", max_results=1
+            )
+            assert found["matches"] and found["truncated"]
+            assert found["request_id"] and found["request_id"] != page["request_id"]
             part = browser.call(
                 "browser_snapshot", cursor=page["next_cursor"], max_tokens=600
             )
