@@ -226,3 +226,10 @@ pool. `SESSION_RESOURCE_LIMIT` is explicit backpressure,not a browser startup
 attempt. Worker response checks include both session and aggregate pids/OOM counters;
 exhaustion retires the worker. Operator metrics have bounded labels and omit request
 inputs; they are local embedding APIs,not MCP tools or a public metrics endpoint.
+
+## Streamlit playground
+
+The demo admits six fetch attempts per session and 30 per server process in a
+rolling 60-second window. Failed attempts count. The limiter retains timestamps
+only and runs before browser creation. Restarting a process clears its window.
+For public multi-process deployments, enforce a shared quota at the gateway.

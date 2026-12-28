@@ -5,10 +5,12 @@ Test live semantic pruning, token savings, and Set-of-Marks indexing on any URL.
 Deployable directly to Hugging Face Spaces or Streamlit Cloud.
 """
 
-import sys
 import os
-import streamlit as st
+import sys
+from collections import deque
+
 import pandas as pd
+import streamlit as st
 
 # Add parent directory to path so aerobrowse can be imported directly
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -16,6 +18,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from aerobrowse import AeroBrowser
+from web_demo.rate_limit import limiter
 
 st.set_page_config(
     page_title="AeroBrowse Playground",
@@ -77,6 +80,10 @@ with col_run:
     run_btn = st.button("🚀 Run AeroBrowse", type="primary", use_container_width=True)
 
 if run_btn:
+    wait = limiter.retry_after(st.session_state.setdefault("fetch_times", deque()))
+    if wait:
+        st.warning(f"Request limit reached. Try again in {wait} seconds.")
+        st.stop()
     with st.spinner(f"Browsing {url_input} via AeroBrowse..."):
         try:
             with AeroBrowser() as browser:
