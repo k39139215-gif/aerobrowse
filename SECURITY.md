@@ -10,6 +10,7 @@ backslashes, scoped IPv6, private/non-public addresses and internal hostname
 suffixes are rejected. IDNs are normalized with strict IDNA rules. All DNS answers
 must be public unless explicitly allowlisted by the application. Mixed public and
 private answers fail closed. Redirect targets are revalidated with a count limit.
+Python shares one deadline between DNS slot admission and resolution.
 Python connects a numeric socket to a validated address; Rust pins reqwest's
 resolver to validated socket addresses. TLS retains hostname/certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive

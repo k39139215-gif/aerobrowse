@@ -205,12 +205,22 @@ class NetworkPolicy:
     @staticmethod
     def _resolve(host: str, port: int, timeout: float) -> tuple[str, ...]:
         workers = _resolver()
-        if not _dns_slots.acquire(blocking=False):
+        deadline = time.monotonic() + timeout
+        slots = _dns_slots
+        if not slots.acquire(timeout=timeout):
             raise AeroError("DNS_BUSY", "DNS capacity exhausted")
-        future = workers.submit(socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM)
-        future.add_done_callback(lambda _: _dns_slots.release())
         try:
-            return tuple(str(item[4][0]) for item in future.result(timeout=timeout))
+            future = workers.submit(
+                socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM
+            )
+        except BaseException:
+            slots.release()
+            raise
+        # A timed out lookup still occupies a worker until getaddrinfo returns.
+        future.add_done_callback(lambda _: slots.release())
+        try:
+            answers = future.result(timeout=max(0, deadline - time.monotonic()))
+            return tuple(str(item[4][0]) for item in answers)
         except TimeoutError as exc:
             raise AeroError("TIMEOUT", "DNS resolution timed out") from exc
         except OSError as exc:
