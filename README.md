@@ -335,8 +335,9 @@ and Turbo behavior. See the [runtime contract](docs/ENGINE_PARITY.md).
 - Ephemeral form/cookie sessions, explicit tabs and history are tested on owned
   fixtures for Python and native Linux. Portable state and inline files are described
   below. Linux service workers use the pinned host broker on Python and native
-  Rust. Python supports bounded same-origin WebSockets with zero or one
-  negotiated subprotocol. Native Rust supports bounded same-origin document
+  Rust. Python supports bounded same-origin WebSockets from a verified top-level
+  Chromium document with zero or one negotiated subprotocol. Python denies
+  iframe and worker sockets. Native Rust supports bounded same-origin document
   ws/wss over a pinned host relay and CDP binding, with up to 16 offered protocols.
   Native iframe and Worker sockets remain denied.
   Host Chrome profiles, HTTP authentication challenges,

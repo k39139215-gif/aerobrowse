@@ -502,7 +502,7 @@ class AeroBrowser:
             "upload": "one inline base64 file, fresh file-input action; no host paths",
             "download": "same-origin URL fetched by Chromium through broker; inline base64 result; disk downloads denied",
             "websockets": {
-                "python": "Pinned ws/wss relay, zero or one negotiated subprotocol, bounded messages and lifetime",
+                "python": "Pinned top-document ws/wss relay, zero or one negotiated subprotocol, bounded messages and lifetime. Iframe and Worker sockets denied.",
                 "native": "Same-origin document ws/wss relay, up to 16 offered protocols. Iframe and Worker sockets denied.",
             },
             "unsupported": [

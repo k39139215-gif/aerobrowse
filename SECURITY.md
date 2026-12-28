@@ -38,8 +38,14 @@ network fallback. Turbo remains available with the same public-destination polic
 
 Service-worker scripts and network requests use the same broker policy as page
 HTTP requests. Native service workers pause before execution while interception is
-installed, with at most 64 attached page/worker targets. Python WebSocket traffic
-uses validated pinned sockets with TLS verification, same-origin requests and at most one negotiated subprotocol. Redirects are rejected. Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
+installed, with at most 64 attached page/worker targets. Python brokers WebSockets only for the live default execution context of the
+main frame in the owning Chromium CDP session. Chromium's frame ID, security
+origin and context identity must agree. The broker denies child frames, workers,
+opaque origins and missing identity. It retires channels on document replacement
+and directs replies to the original unique execution context. An unrelated
+iframe navigation leaves the main document's channels intact. Connections use
+validated pinned sockets, TLS verification, same-origin requests and at most one
+negotiated subprotocol. Redirects are rejected. Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
 a 16 MiB multipart body. The native input frame cap remains 8 MiB. There are at most eight sockets
 per
 session, 256 KiB per message, 8 MiB total per direction, four queued outgoing
