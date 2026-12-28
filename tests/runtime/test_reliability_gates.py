@@ -296,11 +296,19 @@ def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
                     if index == 2:
                         # Release cycles left by earlier tests before the baseline.
                         gc.collect()
-                    # Windows native helper threads come and go even when idle.
-                    # Wait for their exit, then sample the actual OS counts.
+                    # Native helpers can release their handles after thread exit.
+                    # Require two stable readings without assuming a handle count.
                     async with asyncio.timeout(420 if index == 2 else 150):
-                        while parent.num_threads() != idle_threads:
-                            await asyncio.sleep(0.25)
+                        while True:
+                            while parent.num_threads() != idle_threads:
+                                await asyncio.sleep(0.25)
+                            handles = parent.num_handles()
+                            await asyncio.sleep(0.1)
+                            if (
+                                parent.num_threads() == idle_threads
+                                and parent.num_handles() == handles
+                            ):
+                                break
                         assert threading.active_count() == idle_threads
                 if index >= 3:
                     rows.append(
