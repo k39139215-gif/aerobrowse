@@ -473,5 +473,127 @@
     "static_incomplete_reasons": [
       "javascript_shell"
     ]
+  },
+  {
+    "name": "missing_base",
+    "html": "<a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://example.org/docs/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://example.org/docs/read)"
+  },
+  {
+    "name": "relative_base",
+    "html": "<base target=\"_blank\"><base href=\"../guide/\"><a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://example.org/guide/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://example.org/guide/read)"
+  },
+  {
+    "name": "first_base_wins",
+    "html": "<base href=\"https://user:SECRET@other.example/a/?SECRET\"><base href=\"/wrong/\"><a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://other.example/a/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://other.example/a/read)"
+  },
+  {
+    "name": "invalid_base",
+    "html": "<base href=\"https://[bad\"><base href=\"/wrong/\"><a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://example.org/docs/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://example.org/docs/read)"
+  },
+  {
+    "name": "non_http_base",
+    "html": "<base href=\"javascript:alert(1)\"><a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://example.org/docs/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://example.org/docs/read)"
+  },
+  {
+    "name": "template_base",
+    "html": "<template><base href=\"/wrong/\"></template><base href=\"/right/\"><a href=\"read?SECRET#fragment\">Read...</a>",
+    "base_url": "https://example.org/docs/page",
+    "needs_fidelity": false,
+    "actions": [
+      {
+        "label": "Read...",
+        "href": "https://example.org/right/read"
+      }
+    ],
+    "absent": [
+      "SECRET",
+      "wrong/"
+    ],
+    "static_incomplete_reasons": [],
+    "markdown": "[Read...](https://example.org/right/read)"
+  },
+  {
+    "name": "ellipsis_link_titles",
+    "html": "<a href='/a'>One...</a> <a href='/b' title=' '>Two\u2026</a> <a href='/c' title=' Three items '>Three\u2026</a>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [
+      {"label": "One...", "href": "https://example.org/a"},
+      {"label": "Two\u2026", "href": "https://example.org/b"},
+      {"label": "Three items", "href": "https://example.org/c"}
+    ],
+    "absent": [],
+    "static_incomplete_reasons": [],
+    "markdown": "[One...](https://example.org/a) [Two\u2026](https://example.org/b) [Three items](https://example.org/c)"
   }
 ]

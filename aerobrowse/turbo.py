@@ -23,6 +23,19 @@ if TYPE_CHECKING:
     from aerobrowse.pruner import SemanticPruner
 
 
+def _decode_html(body: bytes, content_type: str) -> str:
+    """Use web charset labels only. A BOM overrides the HTTP fallback."""
+    from email.message import Message
+
+    import webencodings
+
+    header = Message()
+    header["Content-Type"] = content_type
+    charset = header.get_content_charset() or "utf-8"
+    encoding = webencodings.lookup(charset) or webencodings.UTF8
+    return webencodings.decode(body, encoding)[0]
+
+
 def find_rust_binary() -> str | None:
     configured = os.environ.get("AEROBROWSE_RUST_TURBO_BINARY")
     candidates = [Path(configured)] if configured else []
@@ -297,9 +310,13 @@ class TurboEngine:
             response = self.transport.request(url, headers=headers)
             from bs4 import BeautifulSoup
 
-            html = response.body.decode("utf-8", errors="replace")
             if len(response.body) > self.pruner.limits.response_bytes:
                 raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
+            html = _decode_html(response.body, response.headers.get("content-type", ""))
+            if len(html.encode("utf-8")) > self.pruner.limits.response_bytes:
+                raise AeroError(
+                    "HTML_TOO_LARGE", "Decoded HTML exceeds parser byte limit"
+                )
             soup = BeautifulSoup(html, "html.parser")
             result = self.pruner._prune(soup, html, response.url)
             result.update(

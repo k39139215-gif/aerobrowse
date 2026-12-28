@@ -115,6 +115,10 @@ def test_native_mcp_page_tools_owned_sessions_and_content(site, entrypoint):
             )
             assert waited["success"] and waited["wait"]["matched_action_ids"], waited
             page = waited
+            found = await call(
+                "browser_find_text", session_id=sid, query="Form fixture"
+            )
+            assert found["matches"] and found["request_id"]
             field = next(a for a in page["actions"] if a["label"] == "Name")
             page = await call(
                 "browser_fill",

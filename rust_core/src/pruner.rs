@@ -90,8 +90,8 @@ pub struct Quality {
 pub struct SemanticPruner;
 
 impl SemanticPruner {
-    pub fn prune(html_str: &str, _base_url: &str) -> Result<PrunedResult, String> {
-        Self::prune_with_tokens(html_str, _base_url, &TokenCounter::Full)
+    pub fn prune(html_str: &str, base_url: &str) -> Result<PrunedResult, String> {
+        Self::prune_with_tokens(html_str, base_url, &TokenCounter::Full)
     }
 
     pub(crate) fn prune_with_tokens(
@@ -134,7 +134,8 @@ impl SemanticPruner {
     ) -> Result<PrunedResult, String> {
         let document = markdown::parse(html)?;
         let needs_fidelity = markdown::needs_fidelity(&document);
-        let markdown = Self::render_markdown(&document, base_url, None);
+        let base = Self::document_base(&document, base_url);
+        let markdown = Self::render_markdown(&document, &base, true);
         let (original_tokens, extracted_tokens) = if let Some(counter) = tokens {
             let (original, extracted) = counter.counts(html, &markdown)?;
             (Some(original), Some(extracted))
@@ -150,47 +151,89 @@ impl SemanticPruner {
         })
     }
 
-    fn render_markdown<'a>(
-        document: &'a Html,
-        base_url: &str,
-        candidates: Option<&mut Vec<scraper::ElementRef<'a>>>,
-    ) -> String {
-        let mut raw_markdown = String::new();
-        Self::walk_tree_with_context(
-            document.tree.root(),
-            &mut raw_markdown,
-            candidates,
-            base_url,
-            0,
-        );
-        // Normalize whitespace and multiple newlines
-        let normalized_lines = raw_markdown
-            .lines()
-            .map(str::trim)
-            .collect::<Vec<_>>()
-            .join("\n");
-        let mut markdown = normalized_lines.trim().to_string();
-        while markdown.contains("\n\n\n") {
-            markdown = markdown.replace("\n\n\n", "\n\n");
-        }
+    fn document_base(document: &Html, fallback: &str) -> String {
+        // An invalid first href falls back to the response URL. Later bases
+        // never override it. Inert template contents are not document bases.
+        document
+            .root_element()
+            .descendants()
+            .filter_map(scraper::ElementRef::wrap)
+            .find(|e| {
+                e.value().name() == "base"
+                    && e.attr("href").is_some()
+                    && !e
+                        .ancestors()
+                        .filter_map(scraper::ElementRef::wrap)
+                        .any(|p| matches!(p.value().name(), "template" | "noscript" | "svg"))
+            })
+            .and_then(|e| Self::safe_href(e.attr("href")?, fallback))
+            .unwrap_or_else(|| fallback.to_owned())
+    }
 
-        markdown
+    fn candidates(document: &Html) -> Vec<scraper::ElementRef<'_>> {
+        // Rendering can consume a whole subtree at once, but its visible
+        // descendants still participate in labels, actions and table ownership.
+        document
+            .root_element()
+            .descendants()
+            .filter_map(scraper::ElementRef::wrap)
+            .filter(|e| Self::included(*e) && !Self::content_shortcut(*e))
+            .collect()
+    }
+
+    fn render_markdown(document: &Html, base: &str, plain_tables: bool) -> String {
+        let mut raw = String::new();
+        Self::walk_tree_with_context(document.tree.root(), &mut raw, plain_tables, base, 0);
+        let mut output = String::with_capacity(raw.len());
+        let mut fence = None;
+        for line in raw.lines() {
+            let trimmed = line.trim();
+            if let Some(end) = fence {
+                if line == end {
+                    fence = None;
+                }
+                output.push_str(line);
+            } else if trimmed.is_empty() {
+                if output.is_empty() || output.ends_with("\n\n") {
+                    continue;
+                }
+            } else {
+                // Preserve indentation on generated list lines, including a
+                // code block at the start of an item.
+                let item = trimmed.strip_prefix("- ").or_else(|| {
+                    let (number, content) = trimmed.split_once(". ")?;
+                    number.parse::<i64>().ok().map(|_| content)
+                });
+                let content = item.unwrap_or(trimmed);
+                if content.starts_with("```") && content.bytes().all(|b| b == b'`') {
+                    fence = Some(content);
+                }
+                output.push_str(if item.is_some() {
+                    line.trim_end()
+                } else {
+                    trimmed
+                });
+            }
+            output.push('\n');
+        }
+        output.truncate(output.trim_end().len());
+        output
     }
 
     fn extract(
         html_str: &str,
-        _base_url: &str,
+        base_url: &str,
         static_actions: bool,
         token_metrics: Option<&TokenCounter>,
     ) -> Result<PrunedResult, String> {
         let document = Self::parse_document(html_str)?;
-        Self::extract_document(html_str, _base_url, static_actions, token_metrics, document)
+        Self::extract_document(html_str, base_url, static_actions, token_metrics, document)
     }
 
     // The original response remains the denominator for token and character metrics.
     fn extract_document(
         html_str: &str,
-        _base_url: &str,
+        base_url: &str,
         static_actions: bool,
         token_metrics: Option<&TokenCounter>,
         document: Html,
@@ -230,8 +273,9 @@ impl SemanticPruner {
                 .take(8)
                 .collect(),
         };
-        let mut candidates = Vec::new();
-        let markdown = Self::render_markdown(&document, _base_url, Some(&mut candidates));
+        let base = Self::document_base(&document, base_url);
+        let candidates = Self::candidates(&document);
+        let markdown = Self::render_markdown(&document, &base, false);
         let tables = tables::extract(&candidates);
 
         let mut actions = Vec::new();
@@ -257,15 +301,10 @@ impl SemanticPruner {
             let selector = Selector::parse("a[href],button,input,textarea,select,summary,[role=button],[role=link],[role=textbox],[role=checkbox],[role=combobox],[role=radio],[role=switch],[role=menuitem]")
                 .map_err(|_| "PARSER_ERROR")?;
             for element in candidates.iter().copied().filter(|e| selector.matches(e)) {
-                if !Self::included(element) {
-                    continue;
-                }
                 let val = element.value();
                 let tag = val.name().to_string();
                 let input_type = val.attr("type").map(str::to_string);
-                let href = val
-                    .attr("href")
-                    .and_then(|raw| Self::safe_href(raw, _base_url));
+                let href = val.attr("href").and_then(|raw| Self::safe_href(raw, &base));
                 let label = Self::accessible_name(element, &ids, &labels);
                 let id = actions.len().saturating_add(1);
                 actions.push(ActionElement {
@@ -706,6 +745,19 @@ impl SemanticPruner {
             .join(" ")
     }
 
+    fn link_label<'a>(element: scraper::ElementRef<'a>, text: &'a str) -> &'a str {
+        if element.value().name() == "a" && (text.ends_with("...") || text.ends_with('…')) {
+            if let Some(title) = element
+                .attr("title")
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                return title;
+            }
+        }
+        text
+    }
+
     fn accessible_name(
         element: scraper::ElementRef<'_>,
         ids: &std::collections::HashMap<String, scraper::ElementRef<'_>>,
@@ -786,7 +838,7 @@ impl SemanticPruner {
             parts.join(" ")
         };
         if !text.is_empty() {
-            return text;
+            return Self::link_label(element, &text).to_owned();
         }
         let images = element
             .descendants()
@@ -901,25 +953,74 @@ impl SemanticPruner {
             .collect()
     }
 
-    #[cfg(test)]
-    fn walk_tree<'a>(
-        node: ego_tree::NodeRef<'a, scraper::node::Node>,
+    fn write_list(
+        element: scraper::ElementRef<'_>,
         out: &mut String,
-        candidates: &mut Vec<scraper::ElementRef<'a>>,
+        plain_tables: bool,
+        base: &str,
+        depth: usize,
     ) {
-        Self::walk_tree_with_context(node, out, Some(candidates), "", 0);
+        let items = || {
+            element
+                .child_elements()
+                .filter(|e| e.value().name() == "li" && Self::included(*e))
+        };
+        let ordered = element.value().name() == "ol";
+        let reverse = ordered && element.attr("reversed").is_some();
+        let start = if reverse { items().count() as i64 } else { 1 };
+        let mut ordinal = element
+            .attr("start")
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .map(i64::from)
+            .unwrap_or(start);
+        out.push('\n');
+        for item in items() {
+            if let Some(value) = item
+                .attr("value")
+                .and_then(|s| s.trim().parse::<i32>().ok())
+            {
+                ordinal = i64::from(value);
+            }
+            let mut content = String::new();
+            for child in item.children() {
+                Self::walk_tree_with_context(child, &mut content, plain_tables, base, depth + 1);
+            }
+            if !content.trim().is_empty() {
+                let marker = if ordered {
+                    format!("{ordinal}. ")
+                } else {
+                    "- ".to_owned()
+                };
+                out.push_str(&"  ".repeat(depth));
+                out.push_str(&marker);
+                out.push_str(content.trim());
+                out.push('\n');
+            }
+            ordinal += if reverse { -1 } else { 1 };
+        }
     }
 
-    fn walk_tree_with_context<'a>(
-        node: ego_tree::NodeRef<'a, scraper::node::Node>,
+    fn walk_tree_with_context(
+        node: ego_tree::NodeRef<'_, scraper::node::Node>,
         out: &mut String,
-        mut candidates: Option<&mut Vec<scraper::ElementRef<'a>>>,
+        plain_tables: bool,
         base: &str,
         depth: usize,
     ) {
         match node.value() {
             scraper::node::Node::Text(text) => {
-                out.push_str(text);
+                if depth > 0 && text.contains('\n') {
+                    // Source indentation between inline elements is not a list break.
+                    if text.starts_with(char::is_whitespace) {
+                        out.push(' ');
+                    }
+                    out.push_str(&text.split_whitespace().collect::<Vec<_>>().join(" "));
+                    if !text.trim().is_empty() && text.ends_with(char::is_whitespace) {
+                        out.push(' ');
+                    }
+                } else {
+                    out.push_str(text);
+                }
             }
             scraper::node::Node::Element(elem) => {
                 let tag = elem.name();
@@ -927,9 +1028,7 @@ impl SemanticPruner {
                 if !Self::included(element) {
                     return;
                 }
-                if let Some(nodes) = &mut candidates {
-                    nodes.push(element);
-                } else if tag == "table" {
+                if plain_tables && tag == "table" {
                     markdown::write_table(element, out, base, depth);
                     return;
                 }
@@ -984,17 +1083,12 @@ impl SemanticPruner {
                     if Self::content_shortcut(element) {
                         return;
                     }
-                    let label = elem.attr("title").unwrap_or("");
                     let href = elem
                         .attr("href")
                         .and_then(|raw| Self::safe_href(raw, base))
                         .unwrap_or_default();
                     let text = Self::label_text(element);
-                    let label = if text.ends_with("...") || text.ends_with('…') {
-                        label
-                    } else {
-                        &text
-                    };
+                    let label = Self::link_label(element, &text);
                     out.push_str(&format!("[{label}]({href})"));
                     return;
                 }
@@ -1002,41 +1096,30 @@ impl SemanticPruner {
                     out.push('\n');
                     return;
                 }
-                if tag == "pre" {
+                if matches!(tag, "pre" | "code") {
                     let mut parts = Vec::new();
                     Self::visible_text(element, &mut parts);
                     let text = parts.concat();
-                    out.push_str(&format!("\n```\n{}\n```\n", text.trim()));
+                    if tag == "pre" || text.contains('\n') || text.trim() != text {
+                        // A literal fence in the source must not end the code block.
+                        let longest = text
+                            .lines()
+                            .map(|s| s.trim_start().bytes().take_while(|&b| b == b'`').count())
+                            .max()
+                            .unwrap_or(0);
+                        let fence = "`".repeat(3.max(longest + 1));
+                        out.push_str(&format!("\n{fence}\n{text}"));
+                        if !text.ends_with('\n') {
+                            out.push('\n');
+                        }
+                        out.push_str(&format!("{fence}\n"));
+                    } else {
+                        out.push_str(&text);
+                    }
                     return;
                 }
-                if tag == "ul" || tag == "ol" {
-                    let items = node
-                        .children()
-                        .filter_map(scraper::ElementRef::wrap)
-                        .filter(|child| child.value().name() == "li")
-                        .collect::<Vec<_>>();
-                    let reverse = tag == "ol" && elem.attr("reversed").is_some();
-                    let mut ordinal = elem
-                        .attr("start")
-                        .and_then(|value| value.parse::<i32>().ok())
-                        .unwrap_or(if reverse { items.len() as i32 } else { 1 });
-                    for item in items {
-                        ordinal = item
-                            .value()
-                            .attr("value")
-                            .and_then(|value| value.parse().ok())
-                            .unwrap_or(ordinal);
-                        let marker = if tag == "ol" {
-                            format!("{ordinal}. ")
-                        } else {
-                            "- ".to_string()
-                        };
-                        let text = Self::label_text(item);
-                        if !text.is_empty() {
-                            out.push_str(&format!("\n{}{}{}\n", "  ".repeat(depth), marker, text));
-                        }
-                        ordinal += if reverse { -1 } else { 1 };
-                    }
+                if matches!(tag, "ul" | "ol") {
+                    Self::write_list(element, out, plain_tables, base, depth);
                     return;
                 }
                 let mut inner = String::new();
@@ -1044,7 +1127,7 @@ impl SemanticPruner {
                     Self::walk_tree_with_context(
                         child,
                         &mut inner,
-                        candidates.as_deref_mut(),
+                        plain_tables,
                         base,
                         depth + usize::from(tag == "li"),
                     );
@@ -1086,13 +1169,7 @@ impl SemanticPruner {
             }
             _ => {
                 for child in node.children() {
-                    Self::walk_tree_with_context(
-                        child,
-                        out,
-                        candidates.as_deref_mut(),
-                        base,
-                        depth,
-                    );
+                    Self::walk_tree_with_context(child, out, plain_tables, base, depth);
                 }
             }
         }

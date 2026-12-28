@@ -68,6 +68,29 @@ def safe_link(value: str, base: str = "") -> str:
         return "[invalid destination]"
 
 
+def _document_base(soup: BeautifulSoup, fallback: str) -> str:
+    """Only the first base with an href counts, even if it is invalid."""
+    for node in soup.find_all("base", href=True):
+        if node.find_parent(["template", "noscript", "svg"]):
+            continue
+        value = str(node["href"]).strip()
+        try:
+            resolved = urljoin(fallback, value)
+            parts = urlsplit(resolved)
+            if (
+                parts.scheme in {"http", "https"}
+                and parts.hostname
+                and not any(c.isspace() for c in parts.hostname)
+            ):
+                # Validate the port before allowing this base to affect all links.
+                _ = parts.port
+                return resolved
+        except ValueError:
+            pass
+        break
+    return fallback
+
+
 def _validate_tree(soup: BeautifulSoup, limits: Limits) -> int:
     """Bound recursive rendering with an iterative node/depth check first."""
     stack: list[tuple[Any, int]] = [(soup, 0)]
@@ -205,6 +228,12 @@ def _referenced_label(
     )
 
 
+def _expanded_label(node: Tag, text: str) -> str:
+    if text.endswith(("...", "…")):
+        return str(node.get("title", "")).strip() or text
+    return text
+
+
 def _action_label(
     node: Tag,
     soup: BeautifulSoup,
@@ -222,8 +251,7 @@ def _action_label(
     text = node.get_text(" ", strip=True)
     if not text:
         text = " ".join(str(image.get("alt", "")) for image in node.find_all("img"))
-    if text.endswith(("...", "â€¦")) and node.get("title"):
-        text = str(node["title"])
+    text = _expanded_label(node, text)
     return label or text or str(node.get("placeholder") or node.get("title") or "")
 
 
@@ -470,11 +498,8 @@ def _render_input(node: Tag) -> str:
 
 
 def _render_link(node: Tag, text: str, base_url: str) -> str:
-    if text.strip().endswith(("...", "â€¦")) and node.get("title"):
-        text = str(node["title"])
-    return (
-        "[" + text.strip() + "](" + safe_link(str(node.get("href", "")), base_url) + ")"
-    )
+    label = _expanded_label(node, text.strip())
+    return "[" + label + "](" + safe_link(str(node.get("href", "")), base_url) + ")"
 
 
 def _format_container(node: Tag, text: str, depth: int, base_url: str) -> str:
@@ -638,6 +663,7 @@ class SemanticPruner:
     ) -> dict[str, Any]:
         count = _validate_tree(soup, self.limits)
         signals = _static_signals(soup) if live_actions is None else None
+        base_url = _document_base(soup, base_url)
         _sanitize(soup, self.UNWANTED_TAGS)
         title = _document_title(soup, html)
         embedded = soup.find_all(list(EMBEDDED_TAGS))

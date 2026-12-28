@@ -60,3 +60,25 @@ def test_sdk_session_lifetime_cannot_be_extended_by_calls():
     assert result["error"]["code"] == "SESSION_EXPIRED"
     assert browser._worker.process is None
     assert browser._closed
+
+
+def test_pre_dispatch_fidelity_refusal_keeps_active_turbo_metadata(monkeypatch, site):
+    from aerobrowse.security import NetworkPolicy
+
+    with AeroBrowser(
+        "turbo", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
+    ) as browser:
+        page = browser.fetch(site)
+        assert page["success"]
+        monkeypatch.setattr(
+            type(browser._pool), "enforced", property(lambda self: False)
+        )
+        refused = browser.fetch(site + "/other", force_fidelity=True)
+        assert refused["error"]["code"] == "RESOURCE_ISOLATION_UNAVAILABLE"
+        assert (browser.current_url, browser.active_engine) == (
+            page["url"],
+            page["engine"],
+        )
+        assert browser.snapshot()["markdown"] == page["markdown"]
+        assert not browser.fetch("http://127.0.0.2/")["success"]
+        assert browser.current_url is browser.active_engine is None

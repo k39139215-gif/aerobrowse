@@ -14,6 +14,7 @@ OPERATIONS = frozenset(
     {
         "navigate",
         "snapshot",
+        "find_text",
         "click",
         "fill",
         "select",

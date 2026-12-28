@@ -112,10 +112,16 @@ class AeroBrowser:
                 result = AeroError(
                     "TIMEOUT", "Request timed out; worker was terminated"
                 ).result()
-            return self._finish(operation, result, request_id, start)
+            return self._finish(operation, result, request_id, start, dispatched=True)
 
     def _finish(
-        self, operation: str, result: dict[str, Any], request_id: str, start: float
+        self,
+        operation: str,
+        result: dict[str, Any],
+        request_id: str,
+        start: float,
+        *,
+        dispatched: bool = False,
     ) -> dict[str, Any]:
         result = finish_response(result, request_id, self.session_id)
         duration_ms = (time.monotonic() - start) * 1000
@@ -126,7 +132,11 @@ class AeroBrowser:
             self.current_url = result.get("url", self.current_url)
             self.active_engine = result.get("engine", self.active_engine)
             self.tab_id = result.get("tab_id", self.tab_id)
-        elif operation == "navigate" and result["error"]["code"] != "INVALID_ARGUMENT":
+        elif (
+            dispatched
+            and operation == "navigate"
+            and result["error"]["code"] != "INVALID_ARGUMENT"
+        ):
             # Validation runs before navigation, so rejected options keep the page.
             self.current_url, self.active_engine = None, None
         return result

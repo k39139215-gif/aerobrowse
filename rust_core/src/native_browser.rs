@@ -129,6 +129,7 @@ pub struct FidelitySession {
     diagnostics: HashMap<String, diagnostics::PageDiagnostics>,
     context: Option<u64>,
     generation: String,
+    retained_markdown: Option<String>,
     serial: u64,
     nonce: String,
     network_error: Option<String>,
@@ -426,6 +427,7 @@ impl FidelitySession {
             diagnostics: HashMap::new(),
             context: None,
             generation: String::new(),
+            retained_markdown: None,
             serial: 0,
             network_error: None,
             redirect_count: 0,
@@ -875,7 +877,7 @@ impl FidelitySession {
             }
             Some("Runtime.executionContextsCleared") => {
                 self.context = None;
-                self.generation.clear();
+                self.invalidate_document();
             }
             Some("Target.targetCreated") => {
                 let target = &event["params"]["targetInfo"];
@@ -935,6 +937,7 @@ impl FidelitySession {
         if let Some(code) = &self.network_error {
             return Err(code.clone());
         }
+        self.retained_markdown = None;
         self.refresh_action_world().await?;
         let bootstrap = format!(
             "if(globalThis.__aeroState)globalThis.__aeroState.dispose();globalThis.__aeroState={ACTION_RUNTIME};true"
@@ -974,6 +977,7 @@ impl FidelitySession {
         result["generation"] = json!(self.generation);
         result["tab_id"] = json!(self.active_target);
         result["input_mode"] = json!("synthetic_dom");
+        self.retained_markdown = result["markdown"].as_str().map(str::to_owned);
         Ok(result)
     }
     async fn navigate_inner(&mut self, url: &str) -> Result<Value, String> {
@@ -982,7 +986,7 @@ impl FidelitySession {
         self.redirect_count = 0;
         self.loaded = false;
         self.context = None;
-        self.generation.clear();
+        self.invalidate_document();
         let result = self.call("Page.navigate", json!({"url":url}), true).await?;
         if result.get("errorText").is_some() {
             return Err(self
@@ -993,12 +997,31 @@ impl FidelitySession {
         self.wait_loaded().await?;
         self.capture_snapshot(400).await
     }
-    pub(crate) async fn bounded(&mut self, operation: &Value) -> Result<Value, String> {
+    fn check_session(&self) -> Result<(), String> {
         if self.poisoned {
             return Err("SESSION_CLOSED".into());
         }
         #[cfg(target_os = "linux")]
         self.resources.healthy()?;
+        Ok(())
+    }
+
+    // Page tools may retire action IDs without replacing the document. A
+    // navigation or tab change also retires its captured text.
+    fn invalidate_document(&mut self) {
+        self.generation.clear();
+        self.retained_markdown = None;
+    }
+
+    pub(crate) fn retained_markdown(&self) -> Result<&str, String> {
+        self.check_session()?;
+        self.retained_markdown
+            .as_deref()
+            .ok_or_else(|| "NO_ACTIVE_PAGE".into())
+    }
+
+    pub(crate) async fn bounded(&mut self, operation: &Value) -> Result<Value, String> {
+        self.check_session()?;
         let compact = match operation.get("compact") {
             None => false,
             Some(value) => value.as_bool().ok_or("INVALID_ARGUMENT")?,
@@ -1069,7 +1092,7 @@ impl FidelitySession {
             "forward" => self.history(1).await,
             "reload" => {
                 self.context = None;
-                self.generation.clear();
+                self.invalidate_document();
                 self.loaded = false;
                 self.network_error = None;
                 self.redirect_count = 0;
@@ -1173,7 +1196,7 @@ impl FidelitySession {
                 self.session = session;
                 self.active_target = target;
                 self.context = None;
-                self.generation.clear();
+                self.invalidate_document();
                 self.configure_page().await?;
                 self.navigate_inner(url).await
             }
@@ -1197,7 +1220,7 @@ impl FidelitySession {
                         self.active_target.clear();
                         self.session.clear();
                         self.context = None;
-                        self.generation.clear();
+                        self.invalidate_document();
                         return Ok(json!({"success":true,"tabs":[]}));
                     }
                 } else {
@@ -1205,7 +1228,7 @@ impl FidelitySession {
                     self.session = session;
                 }
                 self.context = None;
-                self.generation.clear();
+                self.invalidate_document();
                 self.loaded = false;
                 self.network_error = None;
                 let tree = self.call("Page.getFrameTree", json!({}), true).await?;
@@ -1234,7 +1257,7 @@ impl FidelitySession {
             .parse(entry["url"].as_str().ok_or("INVALID_URL")?)?;
         let entry_id = entry["id"].clone();
         self.context = None;
-        self.generation.clear();
+        self.invalidate_document();
         self.loaded = false;
         self.network_error = None;
         self.redirect_count = 0;

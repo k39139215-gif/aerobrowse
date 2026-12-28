@@ -160,6 +160,9 @@ class Capture:
 class SnapshotViews:
     def __init__(self) -> None:
         self.current: Capture | None = None
+        # The latest full text can differ from the retained diff base. Keep a
+        # reference only to text returned by an admitted worker operation.
+        self.markdown: str | None = None
 
     def run(
         self,
@@ -202,25 +205,31 @@ class SnapshotViews:
                 raise AeroError("STALE_SNAPSHOT", "Request a new budgeted snapshot")
             if cursor is not None:
                 return current.read(limit, envelope)
-        if current is not None:
-            if operation in {
-                "navigate",
-                "new_tab",
-                "switch_tab",
-                "close_tab",
-                "back",
-                "forward",
-                "reload",
-            }:
-                self.current = None
-            elif operation not in {
-                "tabs",
-                "capabilities",
-                "network_requests",
-                "console_messages",
-            }:
-                current.cursor = None
+        if operation == "find_text":
+            if self.markdown is None:
+                raise AeroError("NO_ACTIVE_PAGE", "Capture a page before searching")
+            return find_text(self.markdown, **options)
+        if operation in {
+            "navigate",
+            "new_tab",
+            "switch_tab",
+            "close_tab",
+            "back",
+            "forward",
+            "reload",
+        }:
+            self.current = None
+            self.markdown = None
+        elif current is not None and operation not in {
+            "tabs",
+            "capabilities",
+            "network_requests",
+            "console_messages",
+        }:
+            current.cursor = None
         page = execute()
+        if (page.get("success") or page.get("synchronized")) and "markdown" in page:
+            self.markdown = page["markdown"]
         if limit is None or envelope is None:
             return page
         if not page.get("success"):
@@ -234,3 +243,71 @@ class SnapshotViews:
         result = capture.read(limit, envelope)
         self.current = capture
         return result
+
+
+def find_text(
+    markdown: str, query: str, case_sensitive: bool = False, max_results: int = 5
+) -> Page:
+    """Search complete characters in a retained capture without paging it."""
+    if (
+        not isinstance(query, str)
+        or not 1 <= len(query) <= 512
+        or not isinstance(case_sensitive, bool)
+        or type(max_results) is not int
+        or not 1 <= max_results <= 20
+    ):
+        raise AeroError("INVALID_ARGUMENT", "Invalid text search options")
+    original_offsets: list[int] = []
+    if case_sensitive:
+        haystack, needle = markdown, query
+    else:
+        folded: list[str] = []
+        for original_index, character in enumerate(markdown):
+            value = character.casefold()
+            folded.append(value)
+            original_offsets.extend([original_index] * len(value))
+        haystack, needle = "".join(folded), query.casefold()
+    matches: list[dict[str, Any]] = []
+    offset = 0
+    truncated = False
+    while True:
+        index = haystack.find(needle, offset)
+        if index < 0:
+            break
+        end_index = index + len(needle)
+        if not case_sensitive:
+            starts_character = (
+                index == 0 or original_offsets[index] != original_offsets[index - 1]
+            )
+            ends_character = (
+                end_index == len(haystack)
+                or original_offsets[end_index - 1] != original_offsets[end_index]
+            )
+            if not starts_character or not ends_character:
+                # A match must cover complete original characters. Casefold can expand
+                # one character (for example ß -> ss), so a partial match is spurious.
+                offset = index + 1
+                continue
+        if len(matches) == max_results:
+            truncated = True
+            break
+        original_start = original_offsets[index] if not case_sensitive else index
+        original_end = (
+            original_offsets[end_index - 1] + 1 if not case_sensitive else end_index
+        )
+        matches.append(
+            {
+                "position": original_start,
+                "snippet": markdown[
+                    max(0, original_start - 80) : min(len(markdown), original_end + 80)
+                ],
+            }
+        )
+        offset = end_index
+    return {
+        "success": True,
+        "query": query,
+        "case_sensitive": case_sensitive,
+        "matches": matches,
+        "truncated": truncated,
+    }

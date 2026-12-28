@@ -1,15 +1,22 @@
 import asyncio
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 from fastmcp import Client
 
 from aerobrowse.mcp_server import browser_find_text, mcp, sessions
+from aerobrowse.views import find_text
 
 
 def test_protocol_tools_and_cross_client_isolation():
     async def run():
         async with Client(mcp) as a, Client(mcp) as b:
             tools = {t.name: t for t in await a.list_tools()}
+            capabilities = (await a.call_tool("browser_capabilities", {})).data
+            assert {"capabilities", "find_text"} <= set(capabilities["operations"])
+            assert "zero or one" in capabilities["websockets"]["python"]
+            assert "16 offered" in capabilities["websockets"]["native"]
             assert sessions._prepared_worker is None
             assert sessions.active_sessions == 0
             for name in ("browser_navigate", "browser_snapshot"):
@@ -93,8 +100,11 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
     async def fake_call(owner, session_id, operation, *args, **kwargs):
         assert owner == "owner"
         assert session_id == "s" * 32
-        assert operation == "snapshot"
-        return {"success": True, "markdown": "Start Straße; finish Straße."}
+        assert operation == "find_text"
+        return {
+            **find_text("Start Straße; finish Straße.", **kwargs),
+            "request_id": "correlation",
+        }
 
     monkeypatch.setattr(sessions, "call", fake_call)
 
@@ -106,6 +116,7 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
             max_results=1,
         )
         assert result["success"]
+        assert result["request_id"] == "correlation"
         assert len(result["matches"]) == 1
         assert result["matches"][0]["position"] == 6
         assert "Straße" in result["matches"][0]["snippet"]
@@ -114,56 +125,14 @@ def test_find_text_search_is_bounded_and_unicode_safe(monkeypatch):
     asyncio.run(run())
 
 
-def test_find_text_does_not_match_partial_casefold_expansions(monkeypatch):
-    snapshots = iter(["ß s", "ß", "ß", "sß", "s s"])
-
-    async def fake_call(owner, session_id, operation, *args, **kwargs):
-        return {"success": True, "markdown": next(snapshots)}
-
-    monkeypatch.setattr(sessions, "call", fake_call)
-
-    async def run():
-        partial = await browser_find_text(
-            session_id="s" * 32,
-            query="s",
-            ctx=SimpleNamespace(session_id="owner"),
-            max_results=1,
+def test_find_text_does_not_match_partial_casefold_expansions():
+    vectors = Path(__file__).parent / "vectors/find_text.json"
+    for case in json.loads(vectors.read_text(encoding="utf-8")):
+        result = find_text(
+            case["text"],
+            case["query"],
+            case.get("case_sensitive", False),
+            case.get("max_results", 5),
         )
-        assert [match["position"] for match in partial["matches"]] == [2]
-        assert partial["truncated"] is False
-
-        full = await browser_find_text(
-            session_id="s" * 32,
-            query="ss",
-            ctx=SimpleNamespace(session_id="owner"),
-        )
-        assert full["matches"][0]["position"] == 0
-        assert full["truncated"] is False
-
-        trailing_partial = await browser_find_text(
-            session_id="s" * 32,
-            query="s",
-            ctx=SimpleNamespace(session_id="owner"),
-        )
-        assert trailing_partial["matches"] == []
-        assert trailing_partial["truncated"] is False
-
-        false_truncation = await browser_find_text(
-            session_id="s" * 32,
-            query="s",
-            ctx=SimpleNamespace(session_id="owner"),
-            max_results=1,
-        )
-        assert [match["position"] for match in false_truncation["matches"]] == [0]
-        assert false_truncation["truncated"] is False
-
-        actual_truncation = await browser_find_text(
-            session_id="s" * 32,
-            query="s",
-            ctx=SimpleNamespace(session_id="owner"),
-            max_results=1,
-        )
-        assert [match["position"] for match in actual_truncation["matches"]] == [0]
-        assert actual_truncation["truncated"] is True
-
-    asyncio.run(run())
+        assert [m["position"] for m in result["matches"]] == case["positions"], case
+        assert result["truncated"] is case["truncated"], case

@@ -1,0 +1,11 @@
+[
+  {"text":"世界 Straße ﬃ σς", "query":"STRASSE", "positions":[3], "truncated":false},
+  {"text":"世界 Straße ﬃ σς", "query":"ffi", "positions":[10], "truncated":false},
+  {"text":"ß s", "query":"s", "max_results":1, "positions":[2], "truncated":false},
+  {"text":"ß", "query":"ss", "positions":[0], "truncated":false},
+  {"text":"ß", "query":"s", "positions":[], "truncated":false},
+  {"text":"sß", "query":"s", "max_results":1, "positions":[0], "truncated":false},
+  {"text":"sß", "query":"ss", "positions":[1], "truncated":false},
+  {"text":"sß", "query":"ss", "case_sensitive":true, "positions":[], "truncated":false},
+  {"text":"s s", "query":"s", "max_results":1, "positions":[0], "truncated":true}
+]
