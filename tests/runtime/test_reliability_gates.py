@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -274,6 +275,13 @@ def test_chromium_death_during_pending_action_reaps_namespace_and_recovers():
 def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
     async def run():
         parent = psutil.Process()
+        if sys.platform == "win32":
+            # Calls are serial. A new to_thread submission can otherwise race
+            # the prior executor thread returning to the idle pool.
+            asyncio.get_running_loop().set_default_executor(
+                ThreadPoolExecutor(max_workers=1)
+            )
+            idle_threads = threading.active_count() + 1
         manager = SessionManager(max_sessions=1)
         rows = []
         try:
@@ -291,8 +299,9 @@ def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
                     # Windows native helper threads come and go even when idle.
                     # Wait for their exit, then sample the actual OS counts.
                     async with asyncio.timeout(420 if index == 2 else 150):
-                        while parent.num_threads() != threading.active_count():
+                        while parent.num_threads() != idle_threads:
                             await asyncio.sleep(0.25)
+                        assert threading.active_count() == idle_threads
                 if index >= 3:
                     rows.append(
                         {
