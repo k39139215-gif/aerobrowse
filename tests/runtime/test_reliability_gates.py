@@ -1,6 +1,7 @@
 """Owned real processes: in-flight death, hard kill and repeat lifecycle counts."""
 
 import asyncio
+import gc
 import json
 import os
 import signal
@@ -283,6 +284,15 @@ def test_two_hundred_worker_cycles_keep_resource_counts_flat(tmp_path):
                 pid = manager._sessions[sid].worker.pid
                 assert (await manager.close("owner", sid))["success"]
                 assert not psutil.pid_exists(pid) and manager.active_sessions == 0
+                if sys.platform == "win32" and index >= 2:
+                    if index == 2:
+                        # Release cycles left by earlier tests before the baseline.
+                        gc.collect()
+                    # Windows native helper threads come and go even when idle.
+                    # Wait for their exit, then sample the actual OS counts.
+                    async with asyncio.timeout(420 if index == 2 else 150):
+                        while parent.num_threads() != threading.active_count():
+                            await asyncio.sleep(0.25)
                 if index >= 3:
                     rows.append(
                         {

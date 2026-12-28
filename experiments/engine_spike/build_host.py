@@ -6,9 +6,10 @@ from pathlib import Path
 RUN = Path("/var/tmp/aero-engine-spike-20261216")
 HERE = Path(__file__).resolve().parent
 
+(HERE / "build").mkdir(exist_ok=True)
 for flags, output in (
-    (["-shared", "-fPIC"], "libaeroquickjs.so"),
-    (["-DAERO_PROBE"], "quickjs-probe"),
+    (["-shared", "-fPIC"], HERE / "build" / "libaeroquickjs.so"),
+    (["-DAERO_PROBE"], RUN / "quickjs-probe"),
 ):
     subprocess.run(
         [
@@ -24,7 +25,7 @@ for flags, output in (
             "-ldl",
             "-lpthread",
             "-o",
-            str(RUN / output),
+            str(output),
         ],
         check=True,
     )

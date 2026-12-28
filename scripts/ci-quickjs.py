@@ -1,4 +1,4 @@
-"""Build the engine-spike test bridge in a fresh CI runner's temp directory."""
+"""Build the engine-spike bridge from a checksum-pinned QuickJS archive."""
 
 import hashlib
 import os
@@ -32,7 +32,9 @@ with tarfile.open(archive) as source:
     source.extractall(work, filter="data")
 
 windows = sys.platform == "win32"
-library = work / ("aeroquickjs.dll" if windows else "libaeroquickjs.so")
+build = bridge.parent / "build"
+build.mkdir(exist_ok=True)
+library = build / ("aeroquickjs.dll" if windows else "libaeroquickjs.so")
 subprocess.run(
     [
         "gcc",
@@ -56,5 +58,3 @@ subprocess.run(
     cwd=work / f"quickjs-{version}",
     check=True,
 )
-with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-    print(f"AEROBROWSE_SPIKE_LIBRARY={library}", file=env)
