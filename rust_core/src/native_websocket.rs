@@ -37,6 +37,7 @@ pub(super) struct Broker {
 }
 
 impl Broker {
+    #[cfg(target_os = "linux")]
     pub fn new() -> Self {
         let (events, incoming) = mpsc::channel(4);
         Self {

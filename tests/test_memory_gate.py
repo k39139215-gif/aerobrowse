@@ -77,7 +77,7 @@ def test_tree_memory_includes_live_child_and_marks_complete():
         [
             sys.executable,
             "-c",
-            "import time; print('ready', flush=True); time.sleep(30)",
+            "import os, time; os.write(1, b'ready\\n'); time.sleep(30)",
         ],
         stdout=subprocess.PIPE,
     )

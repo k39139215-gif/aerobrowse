@@ -3,6 +3,7 @@
 import ctypes
 import json
 import logging
+import os
 import time
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -13,7 +14,12 @@ from aerobrowse.tokens import measure_output
 from experiments.engine_spike.arena import Arena
 
 HERE = Path(__file__).resolve().parent
-LIBRARY = Path("/var/tmp/aero-engine-spike-20261216/libaeroquickjs.so")
+LIBRARY = Path(
+    os.environ.get(
+        "AEROBROWSE_SPIKE_LIBRARY",
+        "/var/tmp/aero-engine-spike-20261216/libaeroquickjs.so",
+    )
+)
 CALL = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_char_p)
 LOGGER = logging.getLogger(__name__)
 

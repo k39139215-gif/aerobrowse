@@ -7,7 +7,7 @@ import re
 import sys
 import time
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
@@ -22,6 +22,9 @@ from aerobrowse.portable import LIMIT, RUNTIME, state_cookies, upload_value
 from aerobrowse.pruner import SemanticPruner
 from aerobrowse.security import NetworkPolicy, SafeTransport
 from aerobrowse.tokens import measure_output
+
+if TYPE_CHECKING:
+    from aerobrowse.websocket_broker import WebSocketBroker
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +48,8 @@ def _redirect_count(request: Any, limit: int) -> int:
 
 
 class FidelityEngine:
+    _websockets: "WebSocketBroker"
+
     def __init__(
         self,
         headless: bool = True,
