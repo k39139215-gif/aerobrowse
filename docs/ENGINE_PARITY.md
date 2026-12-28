@@ -9,6 +9,10 @@ Chromium runtime. It serves one connection-owned browser session, always uses
 Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
 hardening differs from the Python server and has independent integration coverage.
 
+Both MCP servers require `AEROBROWSE_ENABLE_SENSITIVE_TOOLS=1` at startup to
+register `browser_evaluate`, `browser_cookies`, `browser_session_state` and
+`browser_authorization`. Direct embedding APIs retain their existing behavior.
+
 The Python CLI can select this same Rust server with
 `aerobrowse mcp --engine native --native-binary /absolute/path/to/aerobrowse`.
 `AEROBROWSE_NATIVE_BINARY` is an alternative to the explicit path. The launcher

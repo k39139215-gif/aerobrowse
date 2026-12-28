@@ -64,7 +64,9 @@ Source: [Fidelity implementation](../aerobrowse/fidelity.py),
 The Python runtime supports controlled form login with ephemeral browser-scoped
 cookies. Explicit tabs in one session share its browser context; different owned
 sessions have separate contexts. Tabs, back/forward navigation and reload are
-implemented. `browser_authorization` sets or clears one exact-origin Authorization
+implemented. The MCP server requires `AEROBROWSE_ENABLE_SENSITIVE_TOOLS=1` at
+startup for explicit authorization, cookie management, state transfer and
+JavaScript evaluation. `browser_authorization` sets or clears one exact-origin Authorization
 value per session. Navigate first, configure it, then reload or navigate to the
 protected page. Explicit `browser_session_state` exports/imports bounded current-origin storage
 and applicable host-only cookies. Save this sensitive state yourself and restore

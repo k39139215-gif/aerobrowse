@@ -140,15 +140,17 @@ def test_evaluation_network_policy_and_storage_origin_boundary(site):
 
 @pytest.mark.asyncio
 async def test_mcp_page_tools_and_ownership(site, monkeypatch):
-    import aerobrowse.mcp_server as server
-    from aerobrowse.sessions import SessionManager
+    import runpy
+    from pathlib import Path
 
-    manager = SessionManager(
-        allow_networks=("127.0.0.1/32",), resource_limits=ResourceLimits(processes=256)
-    )
-    monkeypatch.setattr(server, "sessions", manager)
+    monkeypatch.setenv("AEROBROWSE_ENABLE_SENSITIVE_TOOLS", "1")
+    monkeypatch.setenv("AEROBROWSE_ALLOW_NETWORKS", "127.0.0.1/32")
+    monkeypatch.setenv("AEROBROWSE_SESSION_TASKS", "256")
+    # Construct an isolated registry without changing the default server used by other tests.
+    server = runpy.run_path(str(Path(__file__).parents[2] / "aerobrowse/mcp_server.py"))
+    manager = server["sessions"]
     try:
-        async with Client(server.mcp) as client, Client(server.mcp) as other:
+        async with Client(server["mcp"]) as client, Client(server["mcp"]) as other:
             nav = await client.call_tool(
                 "browser_navigate",
                 {"url": site + "/form", "force_js": True, "compact": True},
@@ -181,9 +183,10 @@ async def test_mcp_page_tools_and_ownership(site, monkeypatch):
         await manager.close_all()
 
 
-def test_stdio_mcp_page_tools(site):
+def test_stdio_mcp_page_tools(site, monkeypatch):
     from benchmarks.agent.workflows import MCPBrowser
 
+    monkeypatch.setenv("AEROBROWSE_ENABLE_SENSITIVE_TOOLS", "1")
     browser = MCPBrowser()
     try:
         page = browser.fetch(site + "/form")

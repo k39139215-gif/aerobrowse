@@ -213,6 +213,12 @@ are bound to the MCP transport session, not just possession of a string. Browser
 state is never shared between owners. A dedicated worker serializes each
 session's operations and preserves Playwright thread affinity.
 
+**Sensitive MCP tools are off by default.** To enable the four tools marked
+below, set `AEROBROWSE_ENABLE_SENSITIVE_TOOLS=1` in the Python or native MCP
+server environment before startup. Restart the server after changing it.
+Only grant this to trusted clients. JavaScript evaluation can act as the signed-in
+user, and exported state may include credentials. The SDK is unchanged.
+
 | Tool | Required arguments beyond session_id |
 |---|---|
 | browser_navigate | url; optional force_js, compact, max_tokens |
@@ -227,10 +233,11 @@ session's operations and preserves Playwright thread affinity.
 | browser_wait | action_id/generation or exact name; optional role, timeout_ms |
 | browser_screenshot | none |
 | browser_pdf | optional landscape |
-| browser_evaluate | expression; optional timeout_ms |
+| browser_evaluate (opt-in) | expression; optional timeout_ms |
 | browser_storage | optional area, action, key, value |
-| browser_cookies | optional action, name, value |
-| browser_authorization | origin and optional value; omit value to clear |
+| browser_cookies (opt-in) | optional action, name, value |
+| browser_authorization (opt-in) | origin and optional value; omit value to clear |
+| browser_session_state (opt-in) | optional action (export or import) and state for import |
 | browser_network_requests / browser_console_messages | optional limit, 1–100 |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |

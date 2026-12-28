@@ -30,6 +30,7 @@ def test_mcp_runtime_comparison(site):
         chromium = playwright.chromium.executable_path
     environment = {
         **os.environ,
+        "AEROBROWSE_ENABLE_SENSITIVE_TOOLS": "1",
         "AEROBROWSE_CHROMIUM": chromium,
         "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",

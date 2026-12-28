@@ -22,6 +22,16 @@ or a production default. Rust currently offers no private-network allowlist.
 IPv4-mapped and transition IPv6 paths are conservatively rejected. DNS checks
 alone are not the security boundary: actual socket destinations are pinned.
 
+## MCP tool access
+
+Python and native MCP omit `browser_evaluate`, `browser_cookies`,
+`browser_session_state` and `browser_authorization` from discovery and dispatch
+unless the operator sets `AEROBROWSE_ENABLE_SENSITIVE_TOOLS=1` at startup. Grant
+access only to trusted clients. A tool request cannot change this setting.
+Other operations can still expose private page data, including origin storage,
+screenshots and downloads. The SDK and direct native session are embedding APIs
+and do not use this MCP flag.
+
 ## Browser boundary and platform capabilities
 
 Linux Fidelity uses Bubblewrap user, network, mount, PID, IPC and UTS namespaces.
