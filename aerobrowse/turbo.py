@@ -7,6 +7,7 @@ import os
 import subprocess
 import threading
 import time
+from contextlib import suppress
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -66,7 +67,14 @@ def find_rust_binary() -> str | None:
 class RustTurboWorker:
     """Persistent newline-delimited Rust Turbo session."""
 
-    def __init__(self, binary: str, allow_networks: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self,
+        binary: str,
+        allow_networks: tuple[str, ...] = (),
+        *,
+        timeout: float = 25.0,
+    ) -> None:
+        self.timeout = timeout
         env = {
             key: value
             for key, value in os.environ.items()
@@ -93,24 +101,49 @@ class RustTurboWorker:
             json.dumps({"url": url, "headers": headers}, ensure_ascii=False).encode()
             + b"\n"
         )
+        expired = threading.Event()
+
+        def abort() -> None:
+            expired.set()
+            # Closing a buffered stream can wait for a blocked read/write lock.
+            # Kill the child first so both ends of the exchange unblock.
+            with suppress(ProcessLookupError):
+                self.process.kill()
+
         with self._lock:
-            self.process.stdin.write(frame)
-            self.process.stdin.flush()
-            line = self.process.stdout.readline()
+            watchdog = threading.Timer(self.timeout, abort)
+            watchdog.daemon = True
+            watchdog.start()
+            try:
+                self.process.stdin.write(frame)
+                self.process.stdin.flush()
+                line = self.process.stdout.readline()
+            except OSError:
+                if not expired.is_set():
+                    raise
+                line = b""
+            finally:
+                watchdog.cancel()
+                watchdog.join()
+            if expired.is_set():
+                self.close()
+                raise TimeoutError("Rust Turbo worker deadline exceeded")
         if not line:
             raise OSError("Rust Turbo worker exited")
         return json.loads(line)
 
     def close(self) -> None:
         process = self.process
-        if process.poll() is None:
-            if process.stdin is not None:
+        if process.stdin is not None:
+            with suppress(BrokenPipeError):
                 process.stdin.close()
-            try:
-                process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+        if process.stdout is not None:
+            process.stdout.close()
 
 
 class NativeTurboWorker:
@@ -233,6 +266,7 @@ class TurboEngine:
                 self._rust = RustTurboWorker(
                     binary,
                     tuple(str(network) for network in self.policy.allow_networks),
+                    timeout=self.policy.limits.timeout,
                 )
                 self.backend = "rust"
             except (OSError, ValueError):
@@ -276,9 +310,10 @@ class TurboEngine:
                     "status_code": 0,
                     "elapsed_ms": round((time.monotonic() - start) * 1000, 2),
                 }
-        if self._rust is not None:
+        worker = self._rust
+        if worker is not None:
             try:
-                result = _rust_result(self._rust.fetch(url, headers))
+                result = _rust_result(worker.fetch(url, headers))
                 if not result.get("success"):
                     result.setdefault("engine", "turbo-rust")
                     result.setdefault("needs_fidelity", False)
@@ -297,9 +332,18 @@ class TurboEngine:
                         "needs_fidelity": False,
                     }
                 raise
-            except (OSError, ValueError, json.JSONDecodeError):
-                self._rust.close()
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                worker.close()
                 self._rust = None
+                self.backend = "python"
+                if isinstance(exc, TimeoutError):
+                    return {
+                        **AeroError("TIMEOUT", "Rust Turbo worker timed out").result(),
+                        "engine": "turbo-rust",
+                        "needs_fidelity": False,
+                        "status_code": 0,
+                        "elapsed_ms": round((time.monotonic() - start) * 1000, 2),
+                    }
                 return {
                     "success": False,
                     "error": {
