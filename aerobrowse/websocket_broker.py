@@ -12,6 +12,50 @@ from websockets.exceptions import WebSocketException
 from websockets.typing import Origin
 
 from aerobrowse.errors import AeroError
+from aerobrowse.security import Destination
+
+
+def _site(url: str) -> tuple[str, str, int] | None:
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        return None
+    port = (
+        parts.port
+        if parts.port is not None
+        else (443 if parts.scheme == "https" else 80)
+    )
+    return parts.scheme, parts.hostname, port
+
+
+async def _dial(target: Destination) -> socket.socket:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 5
+    for index, address in enumerate(target.addresses):
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            raise TimeoutError
+        sock = None
+        try:
+            sock = socket.socket(
+                socket.AF_INET6 if ":" in address else socket.AF_INET,
+                socket.SOCK_STREAM,
+            )
+            sock.setblocking(False)
+            await asyncio.wait_for(
+                loop.sock_connect(sock, (address, target.port)),
+                timeout=remaining / (len(target.addresses) - index),
+            )
+            return sock
+        except OSError:
+            if sock is not None:
+                sock.close()
+            if index + 1 == len(target.addresses):
+                raise
+        except BaseException:
+            if sock is not None:
+                sock.close()
+            raise
+    raise OSError("No validated addresses")
 
 
 class WebSocketBroker:
@@ -34,6 +78,7 @@ class WebSocketBroker:
 
         page.on("close", cancel)
         page.on("framenavigated", cancel)
+        page.on("frameattached", cancel)
         try:
             parts = urlsplit(route.url)
             origin = urlsplit(page.url)
@@ -60,22 +105,21 @@ class WebSocketBroker:
                 )
             ):
                 raise AeroError("INVALID_URL", "Invalid WebSocket URL")
+            # Playwright's socket route does not identify its initiating frame.
+            # Never lend page credentials to a foreign or opaque frame.
+            site = _site(page.url)
+            if (
+                site is None
+                or not page.frames
+                or any(_site(frame.url) != site for frame in page.frames)
+            ):
+                raise AeroError("BLOCKED_DESTINATION", "Unverified WebSocket frame")
             http_scheme = "https" if parts.scheme == "wss" else "http"
             target = await asyncio.to_thread(
                 self.transport.policy.validate,
                 urlunsplit((http_scheme, parts.netloc, parts.path, parts.query, "")),
             )
-            raw_socket = socket.socket(
-                socket.AF_INET6 if ":" in target.addresses[0] else socket.AF_INET,
-                socket.SOCK_STREAM,
-            )
-            raw_socket.setblocking(False)
-            await asyncio.wait_for(
-                asyncio.get_running_loop().sock_connect(
-                    raw_socket, (target.addresses[0], target.port)
-                ),
-                timeout=5,
-            )
+            raw_socket = await _dial(target)
             context = AsyncBrowserContext(page.context._impl_obj)
             cookies = await context.cookies(target.url)
             headers = {
@@ -173,6 +217,7 @@ class WebSocketBroker:
             self.tasks.discard(task)
             page.remove_listener("close", cancel)
             page.remove_listener("framenavigated", cancel)
+            page.remove_listener("frameattached", cancel)
             await ws.close(code=1001, reason="Connection closed")
 
     def close(self):

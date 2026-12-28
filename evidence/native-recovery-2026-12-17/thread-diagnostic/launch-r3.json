@@ -6,10 +6,10 @@
     "-u",
     "root",
     "--exec",
-    "/home/kartik/aerobrowse-linux/venv/bin/python",
-    "/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/native-recovery-2026-12-17/thread-diagnostic/trace.py",
+    "<HOME>/aerobrowse-linux/venv/bin/python",
+    "<REPO_ROOT>/evidence/native-recovery-2026-12-17/thread-diagnostic/trace.py",
     "/var/tmp/aero-startup-20261219b/rust-target/release/aerobrowse",
-    "/home/kartik/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "<HOME>/aerobrowse-linux/ms-playwright/chromium-1255/chrome-linux64/chrome",
     "/var/tmp/aero-native-soak-4854c3e/source",
     "/var/tmp/aero-native-thread-diagnostic-4854c3e-r3"
   ]

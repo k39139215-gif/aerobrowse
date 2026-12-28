@@ -261,6 +261,23 @@ impl FetchTimingReport {
     }
 }
 
+fn text_document_type(value: &str) -> bool {
+    let mime = value
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    mime.is_empty()
+        || mime.starts_with("text/")
+        || (mime.starts_with("application/")
+            && (matches!(
+                mime.as_str(),
+                "application/json" | "application/xml" | "application/javascript"
+            ) || mime.ends_with("+json")
+                || mime.ends_with("+xml")))
+}
+
 fn public_error_code(error: &str) -> &'static str {
     match error {
         "INVALID_URL" => "INVALID_URL",
@@ -274,6 +291,7 @@ fn public_error_code(error: &str) -> &'static str {
         "HTTP_ERROR" => "HTTP_ERROR",
         "INVALID_RESPONSE" => "INVALID_RESPONSE",
         "UNSUPPORTED_ENCODING" => "UNSUPPORTED_ENCODING",
+        "UNSUPPORTED_CONTENT_TYPE" => "UNSUPPORTED_CONTENT_TYPE",
         "RESPONSE_TOO_LARGE" => "RESPONSE_TOO_LARGE",
         "TOKENIZER_ERROR" => "TOKENIZER_ERROR",
         "HTML_TOO_LARGE" => "HTML_TOO_LARGE",
@@ -525,11 +543,24 @@ impl TurboEngine {
             let try_js = matches!(mode, FetchMode::Structured(_))
                 && self.native_js
                 && native_js::eligible_response(&response);
-            let encoding = response
+            let content_type = response
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<mime::Mime>().ok())
+                .map(|v| v.to_str().map_err(|_| "UNSUPPORTED_CONTENT_TYPE"))
+                .transpose()?
+                .unwrap_or_default();
+            if !text_document_type(content_type) {
+                return Err("UNSUPPORTED_CONTENT_TYPE".into());
+            }
+            let untyped = content_type
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .is_empty();
+            let encoding = content_type
+                .parse::<mime::Mime>()
+                .ok()
                 .and_then(|mime| {
                     mime.get_param(mime::CHARSET).and_then(|label| {
                         encoding_rs::Encoding::for_label(label.as_str().as_bytes())
@@ -538,6 +569,9 @@ impl TurboEngine {
                 .unwrap_or(encoding_rs::UTF_8);
             let bytes = read_bounded_body(response, stages, profile).await?;
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
+            if bytes.starts_with(b"%PDF-") || (untyped && bytes.iter().take(512).any(|&b| b == 0)) {
+                return Err("UNSUPPORTED_CONTENT_TYPE".into());
+            }
             let (html, _, _) = encoding.decode(&bytes);
             let extraction_started = profile.then(Instant::now);
             let pruned_result = match mode {

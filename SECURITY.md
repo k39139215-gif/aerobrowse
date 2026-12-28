@@ -10,17 +10,30 @@ backslashes, scoped IPv6, private/non-public addresses and internal hostname
 suffixes are rejected. IDNs are normalized with strict IDNA rules. All DNS answers
 must be public unless explicitly allowlisted by the application. Mixed public and
 private answers fail closed. Redirect targets are revalidated with a count limit.
-Python connects a numeric socket to a validated address; Rust pins reqwest's
-resolver to validated socket addresses. TLS retains hostname/certificate checks.
+Python shares one DNS deadline across slot admission and resolution. HTTP and
+WebSocket connections try validated IPv4 addresses first, then IPv6, preserving
+the resolver's order within each family. Only TCP connection setup is retried.
+Rust pins reqwest's resolver to validated socket addresses. TLS retains
+hostname and certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
 request headers and cookies and removes response cookies. The Chromium broker
 uses a separate browser-scoped cookie path for ephemeral form authentication;
 Explicit session Authorization is scoped to an exact origin. See the session details below.
 
 Python allow_networks is an explicit development capability, not an MCP argument
-or a production default. Rust currently offers no private-network allowlist.
+or a production default. Rust Turbo accepts an explicit operator CIDR allowlist.
 IPv4-mapped and transition IPv6 paths are conservatively rejected. DNS checks
 alone are not the security boundary: actual socket destinations are pinned.
+
+## MCP tool access
+
+Python and native MCP omit `browser_evaluate`, `browser_cookies`,
+`browser_session_state` and `browser_authorization` from discovery and dispatch
+unless the operator sets `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` at startup. Grant
+access only to trusted clients. A tool request cannot change this setting.
+Other operations can still expose private page data, including origin storage,
+screenshots and downloads. The SDK and direct native session are embedding APIs
+and do not use this MCP flag.
 
 ## Browser boundary and platform capabilities
 
@@ -39,7 +52,14 @@ network fallback. Turbo remains available with the same public-destination polic
 Service-worker scripts and network requests use the same broker policy as page
 HTTP requests. Native service workers pause before execution while interception is
 installed, with at most 64 attached page/worker targets. Python WebSocket traffic
-uses validated pinned sockets with TLS verification, same-origin requests and at most one negotiated subprotocol. Redirects are rejected. Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
+uses validated pinned sockets with TLS verification, same-origin requests and at most one negotiated subprotocol. Redirects are rejected.
+Playwright does not identify the frame that initiated a WebSocket. The Python
+broker rejects upgrades before DNS or credential lookup when any frame URL has
+a different scheme, host or effective port, or lacks a verifiable HTTP(S) URL.
+This conservative page-wide guard can also block a legitimate top-level socket.
+It checks frame URLs and cannot attest to the initiating document's origin.
+Frame attachment and navigation cancel active relays.
+Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
 a 16 MiB multipart body. The native input frame cap remains 8 MiB. There are at most eight sockets
 per
 session, 256 KiB per message, 8 MiB total per direction, four queued outgoing

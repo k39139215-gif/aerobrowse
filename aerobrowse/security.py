@@ -141,7 +141,10 @@ class NetworkPolicy:
             host, addresses = self._destination_addresses(
                 host, port, timeout or self.limits.timeout
             )
-            checked = tuple(sorted({self.check_address(a) for a in addresses}))
+            # Check the entire answer before dialing. Preserve resolver order
+            # within each family and avoid repeated attempts at the same IP.
+            validated = dict.fromkeys(self.check_address(a) for a in addresses)
+            checked = tuple(sorted(validated, key=lambda ip: ":" in ip))
             if not checked:
                 raise AeroError("DNS_ERROR", "DNS returned no usable addresses")
             authority = f"[{host}]" if ":" in host else host
@@ -205,12 +208,22 @@ class NetworkPolicy:
     @staticmethod
     def _resolve(host: str, port: int, timeout: float) -> tuple[str, ...]:
         workers = _resolver()
-        if not _dns_slots.acquire(blocking=False):
+        deadline = time.monotonic() + timeout
+        slots = _dns_slots
+        if not slots.acquire(timeout=timeout):
             raise AeroError("DNS_BUSY", "DNS capacity exhausted")
-        future = workers.submit(socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM)
-        future.add_done_callback(lambda _: _dns_slots.release())
         try:
-            return tuple(str(item[4][0]) for item in future.result(timeout=timeout))
+            future = workers.submit(
+                socket.getaddrinfo, host, port, 0, socket.SOCK_STREAM
+            )
+        except BaseException:
+            slots.release()
+            raise
+        # A timed out lookup still occupies a worker until getaddrinfo returns.
+        future.add_done_callback(lambda _: slots.release())
+        try:
+            answers = future.result(timeout=max(0, deadline - time.monotonic()))
+            return tuple(str(item[4][0]) for item in answers)
         except TimeoutError as exc:
             raise AeroError("TIMEOUT", "DNS resolution timed out") from exc
         except OSError as exc:
@@ -241,15 +254,39 @@ class _PinnedConnection(http.client.HTTPConnection):
                 return
 
     def connect(self) -> None:
-        address = self.target.addresses[0]
-        sock = socket.socket(
-            socket.AF_INET6 if ":" in address else socket.AF_INET, socket.SOCK_STREAM
-        )
-        self.active_socket = sock
+        if self.timeout is None:
+            raise TimeoutError("A bounded connection timeout is required")
+        deadline = time.monotonic() + self.timeout
+        addresses = self.target.addresses
+        # Only retry TCP setup, before any TLS handshake or HTTP bytes.
+        for index, address in enumerate(addresses):
+            remaining = deadline - time.monotonic()
+            if self.expired or remaining <= 0:
+                raise TimeoutError(DEADLINE_MESSAGE)
+            self.active_socket = None
+            try:
+                sock = socket.socket(
+                    socket.AF_INET6 if ":" in address else socket.AF_INET,
+                    socket.SOCK_STREAM,
+                )
+                self.active_socket = sock
+                sock.settimeout(remaining / (len(addresses) - index))
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                sock.connect((address, self.target.port))
+                break
+            except OSError:
+                if self.active_socket is not None:
+                    self.active_socket.close()
+                    self.active_socket = None
+                if index + 1 == len(addresses):
+                    raise
+        else:
+            raise OSError("No validated addresses")
         try:
-            sock.settimeout(self.timeout)
-            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-            sock.connect((address, self.target.port))
+            remaining = deadline - time.monotonic()
+            if self.expired or remaining <= 0:
+                raise TimeoutError(DEADLINE_MESSAGE)
+            sock.settimeout(remaining)
             if self.target.scheme == "https":
                 context = self.tls_context or _default_tls_context()
                 sock = context.wrap_socket(

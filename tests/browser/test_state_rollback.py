@@ -23,6 +23,7 @@ from aerobrowse.security import NetworkPolicy
 def test_cookie_rejection_restores_state(backend, site):
     environment = {
         **os.environ,
+        "AEROBROWSE_MCP_SENSITIVE_TOOLS": "1",
         "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",
     }

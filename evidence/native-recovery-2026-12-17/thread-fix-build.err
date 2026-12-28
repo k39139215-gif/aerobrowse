@@ -234,5 +234,5 @@
    Compiling reqwest v0.12.28
    Compiling clap v4.6.10
    Compiling unicode-casefold v0.2.0
-   Compiling aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+   Compiling aerobrowse v0.2.0 (<REPO_ROOT>/rust_core)
     Finished `release` profile [optimized] target(s) in 2m 00s

@@ -2,7 +2,10 @@
 set -euo pipefail
 root=/sys/fs/cgroup/aerobrowse-portable-check-$$
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-runtime=/home/kartik/aerobrowse-linux
+# The launcher runs as root, but the worker always runs as uid 1000.
+worker_home="$(getent passwd 1000 | cut -d: -f6)"
+: "${worker_home:?Missing home for workload uid 1000}"
+runtime="${AEROBROWSE_LINUX_RUNTIME:-$worker_home/aerobrowse-linux}"
 cleanup() {
   status=$?
   if [[ -d "$root" ]]; then
@@ -32,6 +35,7 @@ else
 fi
 bash -c 'echo $$ > "$1/driver/cgroup.procs"; shift; exec "$@"' _ "$root" \
 setpriv --reuid 1000 --regid 1000 --init-groups env \
+  HOME="$worker_home" \
   AEROBROWSE_CGROUP_ROOT="$root" \
   PLAYWRIGHT_BROWSERS_PATH="$runtime/ms-playwright" \
   AEROBROWSE_NATIVE_BINARY="${AEROBROWSE_NATIVE_BINARY:-$runtime/target/release/aerobrowse}" \

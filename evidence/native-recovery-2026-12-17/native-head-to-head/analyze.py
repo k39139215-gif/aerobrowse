@@ -48,7 +48,7 @@ def main() -> None:
 
     frozen_inputs = json.loads((RUN / "matrix" / "source.json").read_text())
     for path, expected_hash in frozen_inputs["inputs"].items():
-        actual_hash = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        actual_hash = hashlib.sha256(Path(path).expanduser().read_bytes()).hexdigest()
         if actual_hash != expected_hash:
             raise ValueError(f"input hash mismatch for {path}")
     if frozen_inputs["source"] != json.loads((RUN / "source.before.json").read_text()):

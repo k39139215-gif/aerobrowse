@@ -239,7 +239,10 @@ def run_cell(
         *args,
     ]
     env = {k: os.environ[k] for k in ("PATH", "LANG") if k in os.environ}
-    env.update(HOME="/home/kartik", PYTHONNOUSERSITE="1")
+    # Resolve the unprivileged workload account even for a root observer.
+    import pwd
+
+    env.update(HOME=pwd.getpwuid(1000).pw_dir, PYTHONNOUSERSITE="1")
     if engine == "R":
         env["AEROBROWSE_ALLOW_NETWORKS"] = "127.0.0.1/32"
     if engine == "P":

@@ -5,7 +5,7 @@
 The registered M4 matrix ran on the Linux filesystem from the Phase 5 source
 checkout. It completed all 51 cells across 17 fixtures and three rounds. The
 raw row stream, process samples, warm pages and summaries are retained at
-`/home/kartik/aerobrowse-linux/m4-matrix-current-20261221/`.
+`<HOME>/aerobrowse-linux/m4-matrix-current-20261221/`.
 
 The source gate stopped with `compliant_rows = 0`. The run is preserved as a
 failed registered gate. Criteria were not relaxed.
@@ -34,12 +34,12 @@ as recorded by the harness and was not converted into a pass.
 ## Security and lifecycle evidence
 
 The repaired SSRF receipt is retained at
-`/home/kartik/aerobrowse-linux/m4-ssrf-current-20261221/ssrf.json`. It passed
+`<HOME>/aerobrowse-linux/m4-ssrf-current-20261221/ssrf.json`. It passed
 the positive loopback navigation and blocked both script and navigation
 redirects to `127.0.0.2` with `BLOCKED_DESTINATION`.
 
 The lifecycle receipt is retained at
-`/home/kartik/aerobrowse-linux/m4-cycles-current-20261221-run2/cycles.json`.
+`<HOME>/aerobrowse-linux/m4-cycles-current-20261221-run2/cycles.json`.
 It passed 200 open/close cycles plus the baseline. Every reading stayed at
 three threads, one process and seven file descriptors.
 

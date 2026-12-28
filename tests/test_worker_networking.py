@@ -59,6 +59,7 @@ def test_service_worker_broker(backend):
     origin = f"http://127.0.0.1:{server.server_port}"
     environment = {
         **os.environ,
+        "AEROBROWSE_MCP_SENSITIVE_TOOLS": "1",
         "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",
     }
@@ -187,7 +188,11 @@ def test_websocket_broker(backend):
             chromium = playwright.chromium.executable_path
 
     async def run():
-        env = {**os.environ, "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32"}
+        env = {
+            **os.environ,
+            "AEROBROWSE_MCP_SENSITIVE_TOOLS": "1",
+            "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
+        }
         command, arguments = sys.executable, ["-m", "aerobrowse.mcp_server"]
         if backend == "native":
             command, arguments = os.environ["AEROBROWSE_NATIVE_BINARY"], ["native-mcp"]
@@ -320,3 +325,57 @@ def test_websocket_broker(backend):
     finally:
         websocket.shutdown()
         websocket_thread.join(timeout=2)
+
+
+@pytest.mark.browser
+def test_foreign_frame_websocket_is_denied_before_broker_dial(site, monkeypatch):
+    """A real child frame on another port cannot borrow the parent origin."""
+    from unittest.mock import AsyncMock
+
+    from aerobrowse import websocket_broker
+    from aerobrowse.engine import AeroBrowser
+    from aerobrowse.security import NetworkPolicy
+    from benchmarks.compatibility.fixtures import fixture_servers
+
+    dial = AsyncMock(side_effect=ConnectionRefusedError)
+    monkeypatch.setattr(websocket_broker, "_dial", dial)
+    with (
+        fixture_servers({"/child": "<p>Child fixture</p>"}) as child,
+        AeroBrowser(
+            "fidelity", policy=NetworkPolicy(allow_networks=("127.0.0.1/32",))
+        ) as browser,
+    ):
+        assert browser.fetch(site + "/form")["success"]
+        page = browser._fidelity.current_page
+        page.evaluate(
+            """url => new Promise(resolve => {
+                const frame = document.createElement('iframe');
+                frame.onload = () => resolve(true);
+                frame.src = url;
+                document.body.append(frame);
+            })""",
+            child + "/child",
+        )
+        frame = page.frame(url=child + "/child")
+        assert frame is not None and frame.url != page.url
+        target = site.replace("http:", "ws:") + "/socket"
+        frame.evaluate(
+            """url => {
+            const ws = new WebSocket(url);
+            ws.onclose = () => window.socketClosed = true;
+        }""",
+            target,
+        )
+        frame.wait_for_function("window.socketClosed === true", timeout=5000)
+        dial.assert_not_awaited()
+        # A top-level connection reaches the inert dialer once the frame is gone.
+        page.locator("iframe").evaluate("frame => frame.remove()")
+        page.evaluate(
+            """url => {
+            const ws = new WebSocket(url);
+            ws.onclose = () => window.socketClosed = true;
+        }""",
+            target,
+        )
+        page.wait_for_function("window.socketClosed === true", timeout=5000)
+        dial.assert_awaited_once()

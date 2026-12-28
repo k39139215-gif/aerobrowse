@@ -79,6 +79,8 @@ order with a Markdown horizontal rule between them. A page that requires
 JavaScript reports `FIDELITY_REQUIRED`. If any URL fails, the command keeps
 the successful documents and exits with status 1. Batch errors and optional
 `--tokens` counts go to stderr with one-based input indexes.
+Turbo rejects PDFs and declared non-text documents with `UNSUPPORTED_CONTENT_TYPE`.
+Use the browser download operation for binary files.
 
 ### Verified Rust CLI Benchmarks (Static Markdown Extraction)
 
@@ -229,6 +231,12 @@ are bound to the MCP transport session, not just possession of a string. Browser
 state is never shared between owners. A dedicated worker serializes each
 session's operations and preserves Playwright thread affinity.
 
+**Sensitive MCP tools are off by default.** To enable the four tools marked
+below, set `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` in the Python or native MCP
+server environment before startup. Restart the server after changing it.
+Only grant this to trusted clients. JavaScript evaluation can act as the signed-in
+user, and exported state may include credentials. The SDK is unchanged.
+
 | Tool | Required arguments beyond session_id |
 |---|---|
 | browser_navigate | url; optional force_js, compact, max_tokens |
@@ -243,10 +251,11 @@ session's operations and preserves Playwright thread affinity.
 | browser_wait | action_id/generation or exact name; optional role, timeout_ms |
 | browser_screenshot | none |
 | browser_pdf | optional landscape |
-| browser_evaluate | expression; optional timeout_ms |
+| browser_evaluate (opt-in) | expression; optional timeout_ms |
 | browser_storage | optional area, action, key, value |
-| browser_cookies | optional action, name, value |
-| browser_authorization | origin and optional value; omit value to clear |
+| browser_cookies (opt-in) | optional action, name, value |
+| browser_authorization (opt-in) | origin and optional value; omit value to clear |
+| browser_session_state (opt-in) | optional action (export or import) and state for import |
 | browser_network_requests / browser_console_messages | optional limit, 1–100 |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |
@@ -352,7 +361,8 @@ and Turbo behavior. See the [runtime contract](https://github.com/k39139215-gif/
   fixtures for Python and native Linux. Portable state and inline files are described
   below. Linux service workers use the pinned host broker on Python and native
   Rust. Python supports bounded same-origin WebSockets with zero or one
-  negotiated subprotocol. Native Rust supports bounded same-origin document
+  negotiated subprotocol. A foreign or unverified frame blocks new WebSocket
+  connections for the entire Python page. Native Rust supports bounded same-origin document
   ws/wss over a pinned host relay and CDP binding, with up to 16 offered protocols.
   Native iframe and Worker sockets remain denied.
   Host Chrome profiles, HTTP authentication challenges,
@@ -602,7 +612,9 @@ Source: [Fidelity implementation](https://github.com/k39139215-gif/aerobrowse/bl
 The Python runtime supports controlled form login with ephemeral browser-scoped
 cookies. Explicit tabs in one session share its browser context; different owned
 sessions have separate contexts. Tabs, back/forward navigation and reload are
-implemented. `browser_authorization` sets or clears one exact-origin Authorization
+implemented. The MCP server requires `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` at
+startup for explicit authorization, cookie management, state transfer and
+JavaScript evaluation. `browser_authorization` sets or clears one exact-origin Authorization
 value per session. Navigate first, configure it, then reload or navigate to the
 protected page. Explicit `browser_session_state` exports/imports bounded current-origin storage
 and applicable host-only cookies. Save this sensitive state yourself and restore
@@ -681,6 +693,10 @@ Chromium runtime. It serves one connection-owned browser session, always uses
 Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
 hardening differs from the Python server and has independent integration coverage.
 
+Both MCP servers require `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` at startup to
+register `browser_evaluate`, `browser_cookies`, `browser_session_state` and
+`browser_authorization`. Direct embedding APIs retain their existing behavior.
+
 The Python CLI can select this same Rust server with
 `aerobrowse mcp --engine native --native-binary /absolute/path/to/aerobrowse`.
 `AEROBROWSE_NATIVE_BINARY` is an alternative to the explicit path. The launcher
@@ -716,7 +732,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | A4 PDF through native-session and native-mcp | Python and native page-tool integration |
 | JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Synchronous JSON expressions with CDP timeout and result bounds | Python and native timeout/result-size regressions |
 | Service workers | Context routing mediates worker HTTP requests through pinned broker | Paused service-worker auto-attachment installs Fetch interception before execution | tests/test_worker_networking.py |
-| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol; bounded messages and lifetime | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
+| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol, bounded messages and lifetime, denied on pages with foreign or unverifiable frame URLs | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
 | Chunked file transfer | 16 MiB staged transfer; up to 1 GiB same-origin range downloads with strong ETags; 256 KiB chunks and document-bound handles | Same shared runtime and bounds | tests/test_chunked_transfers.py |
 | Portable state and inline files | Current-origin state up to 2 MiB; inline upload/download bytes up to 2 MiB; failed imports roll back or close the browser | Same bounded Linux contract | tests/test_portable_mcp.py; tests/browser/test_portable_sdk.py; tests/browser/test_state_rollback.py |
 | Storage and cookies | Current-origin storage and current-URL cookies, owned session | Current-origin storage and current-URL cookies | Python and native round-trip/session cleanup regressions |

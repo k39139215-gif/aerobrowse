@@ -122,6 +122,10 @@ snapshot without references. For `TOKEN_BUDGET_TOO_SMALL`, retry the same
 cursor with a larger budget or request full output. A tokenizer failure
 returns `TOKENIZER_ERROR`. Native Rust MCP does not implement these views.
 
+To enable MCP evaluation, cookie management, session state and authorization,
+set `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` in the server environment before startup.
+These four tools are unavailable by default. Enable them only for trusted clients.
+
 `browser_pdf(session_id, landscape=false)` returns base64 PDF data and MIME type.
 The SDK `pdf()` returns bytes. `browser_evaluate(session_id, expression, timeout_ms)`
 evaluates a synchronous JavaScript expression with a 1–5000 ms timeout and a JSON

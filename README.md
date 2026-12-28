@@ -63,6 +63,8 @@ order with a Markdown horizontal rule between them. A page that requires
 JavaScript reports `FIDELITY_REQUIRED`. If any URL fails, the command keeps
 the successful documents and exits with status 1. Batch errors and optional
 `--tokens` counts go to stderr with one-based input indexes.
+Turbo rejects PDFs and declared non-text documents with `UNSUPPORTED_CONTENT_TYPE`.
+Use the browser download operation for binary files.
 
 ### Verified Rust CLI Benchmarks (Static Markdown Extraction)
 
@@ -213,6 +215,12 @@ are bound to the MCP transport session, not just possession of a string. Browser
 state is never shared between owners. A dedicated worker serializes each
 session's operations and preserves Playwright thread affinity.
 
+**Sensitive MCP tools are off by default.** To enable the four tools marked
+below, set `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` in the Python or native MCP
+server environment before startup. Restart the server after changing it.
+Only grant this to trusted clients. JavaScript evaluation can act as the signed-in
+user, and exported state may include credentials. The SDK is unchanged.
+
 | Tool | Required arguments beyond session_id |
 |---|---|
 | browser_navigate | url; optional force_js, compact, max_tokens |
@@ -227,10 +235,11 @@ session's operations and preserves Playwright thread affinity.
 | browser_wait | action_id/generation or exact name; optional role, timeout_ms |
 | browser_screenshot | none |
 | browser_pdf | optional landscape |
-| browser_evaluate | expression; optional timeout_ms |
+| browser_evaluate (opt-in) | expression; optional timeout_ms |
 | browser_storage | optional area, action, key, value |
-| browser_cookies | optional action, name, value |
-| browser_authorization | origin and optional value; omit value to clear |
+| browser_cookies (opt-in) | optional action, name, value |
+| browser_authorization (opt-in) | origin and optional value; omit value to clear |
+| browser_session_state (opt-in) | optional action (export or import) and state for import |
 | browser_network_requests / browser_console_messages | optional limit, 1–100 |
 | browser_capabilities | none; no session required |
 | browser_tabs | none |
@@ -336,7 +345,8 @@ and Turbo behavior. See the [runtime contract](docs/ENGINE_PARITY.md).
   fixtures for Python and native Linux. Portable state and inline files are described
   below. Linux service workers use the pinned host broker on Python and native
   Rust. Python supports bounded same-origin WebSockets with zero or one
-  negotiated subprotocol. Native Rust supports bounded same-origin document
+  negotiated subprotocol. A foreign or unverified frame blocks new WebSocket
+  connections for the entire Python page. Native Rust supports bounded same-origin document
   ws/wss over a pinned host relay and CDP binding, with up to 16 offered protocols.
   Native iframe and Worker sockets remain denied.
   Host Chrome profiles, HTTP authentication challenges,

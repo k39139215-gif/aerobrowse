@@ -9,6 +9,10 @@ Chromium runtime. It serves one connection-owned browser session, always uses
 Chromium, and requires Linux namespaces and delegated cgroups. Its protocol
 hardening differs from the Python server and has independent integration coverage.
 
+Both MCP servers require `AEROBROWSE_MCP_SENSITIVE_TOOLS=1` at startup to
+register `browser_evaluate`, `browser_cookies`, `browser_session_state` and
+`browser_authorization`. Direct embedding APIs retain their existing behavior.
+
 The Python CLI can select this same Rust server with
 `aerobrowse mcp --engine native --native-binary /absolute/path/to/aerobrowse`.
 `AEROBROWSE_NATIVE_BINARY` is an alternative to the explicit path. The launcher
@@ -44,7 +48,7 @@ connections stay open. Main-document HTTP 4xx/5xx responses return HTTP_ERROR.
 | PDF export | A4 Chromium PDF, bounded bytes, SDK and MCP | A4 PDF through native-session and native-mcp | Python and native page-tool integration |
 | JavaScript evaluation | Synchronous expressions, bounded JSON and execution timeout | Synchronous JSON expressions with CDP timeout and result bounds | Python and native timeout/result-size regressions |
 | Service workers | Context routing mediates worker HTTP requests through pinned broker | Paused service-worker auto-attachment installs Fetch interception before execution | tests/test_worker_networking.py |
-| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol; bounded messages and lifetime | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
+| WebSockets | Pinned ws/wss relay with zero or one negotiated subprotocol, bounded messages and lifetime, denied on pages with foreign or unverifiable frame URLs | Same-origin document ws/wss relay over CDP bindings; up to 16 offered protocols; iframe/Worker sockets denied | tests/test_worker_networking.py; tests/test_native_websocket.py; tests/test_native_fidelity.py |
 | Chunked file transfer | 16 MiB staged transfer; up to 1 GiB same-origin range downloads with strong ETags; 256 KiB chunks and document-bound handles | Same shared runtime and bounds | tests/test_chunked_transfers.py |
 | Portable state and inline files | Current-origin state up to 2 MiB; inline upload/download bytes up to 2 MiB; failed imports roll back or close the browser | Same bounded Linux contract | tests/test_portable_mcp.py; tests/browser/test_portable_sdk.py; tests/browser/test_state_rollback.py |
 | Storage and cookies | Current-origin storage and current-URL cookies, owned session | Current-origin storage and current-URL cookies | Python and native round-trip/session cleanup regressions |

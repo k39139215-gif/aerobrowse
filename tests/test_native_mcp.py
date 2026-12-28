@@ -46,6 +46,7 @@ def test_native_mcp_page_tools_owned_sessions_and_content(site, entrypoint):
         cwd=str(Path(__file__).resolve().parents[1]),
         env={
             **os.environ,
+            "AEROBROWSE_MCP_SENSITIVE_TOOLS": "1",
             "AEROBROWSE_CHROMIUM": executable,
             "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",
         },

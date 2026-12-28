@@ -103,18 +103,24 @@ async fn mixed_batch_keeps_successes_and_reports_only_indexed_errors() {
     let server = tokio::spawn(async move {
         for _ in 0..4 {
             let mut socket = BufReader::new(listener.accept().await.unwrap().0);
-            match request(&mut socket).await.as_str() {
-                "/a" => reply(&mut socket, "<p>Start</p>").await,
-                "/b" => reply(&mut socket, "<p>End</p>").await,
-                "/js" => reply(&mut socket, "<main id=app></main>").await,
-                "/redirect" => {
-                    let redirect = b"HTTP/1.1 302 Found\r\n\
-                        Location: http://127.0.0.2/private?secret\r\n\
-                        Content-Length: 0\r\n\r\n";
-                    socket.get_mut().write_all(redirect).await.unwrap();
-                }
+            // This fixture serves exactly one request per socket. Don't let the
+            // client reuse a connection while the server is dropping it.
+            let (status, body) = match request(&mut socket).await.as_str() {
+                "/a" => ("200 OK", "<p>Start</p>"),
+                "/b" => ("200 OK", "<p>End</p>"),
+                "/js" => ("200 OK", "<main id=app></main>"),
+                "/redirect" => ("302 Found\r\nLocation: http://127.0.0.2/private?secret", ""),
                 _ => panic!("unexpected route"),
-            }
+            };
+            let response = format!(
+                "HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
+            socket
+                .get_mut()
+                .write_all(response.as_bytes())
+                .await
+                .unwrap();
         }
     });
     let mut command = cli();
@@ -207,4 +213,20 @@ async fn missing_url_and_invalid_network_config_fail_before_output() {
         String::from_utf8(invalid.stderr).unwrap().trim(),
         "INVALID_RUNTIME_CONFIG"
     );
+}
+
+#[tokio::test]
+async fn rejects_pdf_before_rendering_markdown() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/doc", listener.local_addr().unwrap());
+    let serve = async {
+        let mut socket = BufReader::new(listener.accept().await.unwrap().0);
+        assert_eq!(request(&mut socket).await, "/doc");
+        socket.get_mut().write_all(b"HTTP/1.1 200 OK\r\nContent-Type: Application/PDF; version=1.7\r\nContent-Length: 8\r\n\r\n%PDF-1.7").await.unwrap();
+    };
+    let mut command = cli();
+    let (output, ()) = tokio::join!(run(command.arg(url)), serve);
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("UNSUPPORTED_CONTENT_TYPE"));
 }

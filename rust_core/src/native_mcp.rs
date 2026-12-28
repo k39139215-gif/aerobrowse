@@ -31,8 +31,20 @@ impl NativeServer {
     fn new() -> Result<Self, String> {
         let tools: Vec<Tool> = serde_json::from_str(include_str!("native_tools.json"))
             .map_err(|_| "TOOL_SCHEMA_ERROR")?;
+        // Discovery, capabilities and dispatch share this registry.
+        let sensitive = std::env::var("AEROBROWSE_MCP_SENSITIVE_TOOLS").as_deref() == Ok("1");
         let definitions = tools
             .into_iter()
+            .filter(|tool| {
+                sensitive
+                    || !matches!(
+                        tool.name.as_ref(),
+                        "browser_evaluate"
+                            | "browser_cookies"
+                            | "browser_session_state"
+                            | "browser_authorization"
+                    )
+            })
             .map(|tool| {
                 let schema = Value::Object((*tool.input_schema).clone());
                 let validator =

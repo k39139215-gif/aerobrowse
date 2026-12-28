@@ -36,6 +36,21 @@ def _decode_html(body: bytes, content_type: str) -> str:
     return webencodings.decode(body, encoding)[0]
 
 
+def _text_document(content_type: str, body: bytes) -> bool:
+    mime = content_type.partition(";")[0].strip().lower()
+    if body.startswith(b"%PDF-"):
+        return False
+    if not mime:
+        return b"\x00" not in body[:512]
+    return mime.startswith("text/") or (
+        mime.startswith("application/")
+        and (
+            mime in {"application/json", "application/xml", "application/javascript"}
+            or mime.endswith(("+json", "+xml"))
+        )
+    )
+
+
 def find_rust_binary() -> str | None:
     configured = os.environ.get("AEROBROWSE_RUST_TURBO_BINARY")
     candidates = [Path(configured)] if configured else []
@@ -308,11 +323,14 @@ class TurboEngine:
                 }
         try:
             response = self.transport.request(url, headers=headers)
+            content_type = response.headers.get("content-type", "")
+            if not _text_document(content_type, response.body):
+                raise AeroError("UNSUPPORTED_CONTENT_TYPE", "Expected a text document")
             from bs4 import BeautifulSoup
 
             if len(response.body) > self.pruner.limits.response_bytes:
                 raise AeroError("HTML_TOO_LARGE", "HTML exceeds parser byte limit")
-            html = _decode_html(response.body, response.headers.get("content-type", ""))
+            html = _decode_html(response.body, content_type)
             if len(html.encode("utf-8")) > self.pruner.limits.response_bytes:
                 raise AeroError(
                     "HTML_TOO_LARGE", "Decoded HTML exceeds parser byte limit"

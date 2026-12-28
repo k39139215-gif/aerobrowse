@@ -125,7 +125,6 @@ async def browser_pdf(
     return await sessions.call(ctx.session_id, session_id, "pdf", landscape=landscape)
 
 
-@mcp.tool()
 async def browser_evaluate(
     session_id: SessionID,
     expression: Annotated[str, Field(min_length=1, max_length=65536)],
@@ -163,7 +162,6 @@ async def browser_storage(
     )
 
 
-@mcp.tool()
 async def browser_session_state(
     session_id: SessionID,
     ctx: Context,
@@ -240,7 +238,6 @@ async def browser_download(
     return await sessions.call(ctx.session_id, session_id, "download", url=url)
 
 
-@mcp.tool()
 async def browser_authorization(
     session_id: SessionID,
     origin: str,
@@ -253,7 +250,6 @@ async def browser_authorization(
     )
 
 
-@mcp.tool()
 async def browser_cookies(
     session_id: SessionID,
     ctx: Context,
@@ -469,13 +465,35 @@ async def browser_console_messages(
     )
 
 
+# Read trusted operator configuration once, before accepting clients. Disabled
+# tools are absent from the registry, including direct tools/call dispatch.
+_SENSITIVE_TOOLS = (
+    browser_evaluate,
+    browser_cookies,
+    browser_session_state,
+    browser_authorization,
+)
+_SENSITIVE_ENABLED = os.environ.get("AEROBROWSE_MCP_SENSITIVE_TOOLS") == "1"
+if _SENSITIVE_ENABLED:
+    for _tool in _SENSITIVE_TOOLS:
+        mcp.tool(_tool)
+
+
 @mcp.tool()
 async def browser_capabilities() -> dict[str, Any]:
     """Discover supported operations, bounds and recovery instructions before browsing."""
     from aerobrowse.engine import AeroBrowser
 
     # No engine creation is needed for this static capability contract.
-    return AeroBrowser.capabilities()
+    result = AeroBrowser.capabilities()
+    if not _SENSITIVE_ENABLED:
+        hidden = {tool.__name__.removeprefix("browser_") for tool in _SENSITIVE_TOOLS}
+        result["operations"] = [
+            name for name in result["operations"] if name not in hidden
+        ]
+        for name in hidden:
+            result.pop(name, None)
+    return result
 
 
 @mcp.tool()

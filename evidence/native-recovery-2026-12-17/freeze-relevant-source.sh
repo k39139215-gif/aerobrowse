@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export PYTHONPATH=/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/evidence/native-recovery-2026-12-17/thread-diagnostic
-/home/kartik/aerobrowse-linux/venv/bin/python - <<'PY'
+export REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+export PYTHONPATH="$REPO_ROOT"/evidence/native-recovery-2026-12-17/thread-diagnostic
+"$HOME"/aerobrowse-linux/venv/bin/python - <<'PY'
 import hashlib, json, shutil
 from pathlib import Path
 import trace
-source = Path('/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed')
+import os
+source = Path(os.environ['REPO_ROOT'])
 dest = Path('/var/tmp/aero-thread-fix-frozen')
 if dest.exists(): shutil.rmtree(dest)
 dest.mkdir()

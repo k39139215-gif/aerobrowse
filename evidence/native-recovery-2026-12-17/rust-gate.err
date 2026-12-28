@@ -1,4 +1,4 @@
-    Checking aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+    Checking aerobrowse v0.2.0 (<REPO_ROOT>/rust_core)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.27s
    Compiling serde_core v1.0.229
    Compiling parking_lot_core v0.9.12
@@ -71,6 +71,6 @@
    Compiling reqwest v0.12.28
    Compiling html5ever v0.27.0
    Compiling scraper v0.19.1
-   Compiling aerobrowse v0.2.0 (/mnt/c/Users/kartik/.codex/worktrees/aerobrowse-rust-continuation/aero-speed/rust_core)
+   Compiling aerobrowse v0.2.0 (<REPO_ROOT>/rust_core)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 4m 03s
      Running unittests src/main.rs (target/debug/build/aerobrowse/76a4e1461dcc4111/out/aerobrowse-76a4e1461dcc4111)

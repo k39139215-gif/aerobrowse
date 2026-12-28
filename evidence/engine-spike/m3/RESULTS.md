@@ -15,7 +15,7 @@ The focused failing-first and regression suite passed **15 tests**. The dedicate
 | Scorer failures | 0 |
 | Independent tokenizer audits | 6 / 6 |
 
-The unchanged M2 matrix was rerun from the same checkout with the existing fixture hashes and passed **11/11**. Its output is retained at `/home/kartik/aerobrowse-linux/m2-regression-run-20261214`. The first attempt without the existing cgroup environment failed before the worker started with a permission error while creating a cgroup. It produced no product result. The successful rerun reused the existing isolation cgroup, matching the recovery runner behavior.
+The unchanged M2 matrix was rerun from the same checkout with the existing fixture hashes and passed **11/11**. Its output is retained at `<HOME>/aerobrowse-linux/m2-regression-run-20261214`. The first attempt without the existing cgroup environment failed before the worker started with a permission error while creating a cgroup. It produced no product result. The successful rerun reused the existing isolation cgroup, matching the recovery runner behavior.
 
 Independent M2 replay of the retained recovery snapshot passed. It recorded 11 tokenizer audits, 57/57 strings, 36/36 actions, 24/24 table cells, 7/7 action states, 0/51 hidden leaks, and 2/2 routing transitions.
 
