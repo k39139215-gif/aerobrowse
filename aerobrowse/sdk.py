@@ -4,6 +4,7 @@ import base64
 import threading
 import time
 import uuid
+from dataclasses import replace
 from itertools import islice
 from pathlib import Path
 from typing import Any, Self
@@ -284,7 +285,12 @@ class AeroBrowser:
         pages: dict[int, dict[str, Any]] = {}
         with (
             cls(
-                default_mode="fidelity", policy=policy, request_timeout=request_timeout
+                default_mode="fidelity",
+                policy=policy,
+                request_timeout=request_timeout,
+                resource_limits=replace(
+                    ResourceLimits.from_environment(), cpu_percent=200
+                ),
             ) as browser,
             defer_output_measurement(),
         ):

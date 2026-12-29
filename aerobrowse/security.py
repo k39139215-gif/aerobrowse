@@ -87,6 +87,11 @@ class Destination:
     scheme: str
     addresses: tuple[str, ...]
 
+    @property
+    def pool_key(self) -> tuple[str, str, int, tuple[str, ...]]:
+        # DNS order guides new dials, but only the validated pins identify a pool.
+        return self.scheme, self.host, self.port, tuple(sorted(self.addresses))
+
 
 class NetworkPolicy:
     def __init__(
@@ -380,7 +385,7 @@ class SafeTransport:
             connection.close()
 
     def _connection(self, target: Destination, timeout: float) -> _PinnedConnection:
-        key = (target.scheme, target.host, target.port, target.addresses)
+        key = target.pool_key
         with self._connections_lock:
             group = self._connections.get(key)
             connection = group.pop() if group else None
@@ -401,7 +406,7 @@ class SafeTransport:
     def _release_connection(
         self, target: Destination, connection: _PinnedConnection
     ) -> None:
-        key = (target.scheme, target.host, target.port, target.addresses)
+        key = target.pool_key
         with self._connections_lock:
             count = sum(len(group) for group in self._connections.values())
             if not self._closed and not connection.expired and count < 16:

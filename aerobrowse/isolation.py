@@ -76,6 +76,7 @@ class IsolatedLauncher:
             "/usr/lib64",
             "/usr/share/fonts",
             "/usr/share/fontconfig",
+            "/var/cache/fontconfig",
             "/usr/share/glib-2.0",
             "/etc/fonts",
             "/etc/ssl/certs",
