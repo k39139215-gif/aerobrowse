@@ -244,6 +244,69 @@ class AeroBrowser:
             "wait", action_id, generation, timeout_ms, name=name, role=role
         )
 
+    @classmethod
+    def screenshot_batch(
+        cls,
+        urls: list[str],
+        directory: str | Path,
+        *,
+        viewport: tuple[int, int] | None = None,
+        full_page: bool = False,
+        policy: NetworkPolicy | None = None,
+        request_timeout: float = 45,
+    ) -> dict[str, Any]:
+        """Capture in order with fresh contexts. Stop at the first error."""
+        from aerobrowse.screenshots import save_png, validate_options
+        from aerobrowse.tokens import defer_output_measurement
+
+        validate_options(full_page, viewport)
+        if (
+            not isinstance(urls, list)
+            or not urls
+            or not all(isinstance(u, str) and u for u in urls)
+        ):
+            raise AeroError("INVALID_ARGUMENT", "Provide a nonempty list of URLs")
+        root = Path(directory)
+        try:
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        except OSError:
+            raise AeroError(
+                "SCREENSHOT_WRITE_FAILED", "Cannot create screenshot directory"
+            ) from None
+        started = time.monotonic()
+        pages = []
+        with (
+            cls(
+                default_mode="fidelity", policy=policy, request_timeout=request_timeout
+            ) as browser,
+            defer_output_measurement(),
+        ):
+            # These internal replies carry binary data, not text snapshots.
+            ready = browser._call("start_capture")
+            if not ready.get("success"):
+                raise AeroError(ready["error"]["code"], ready["error"]["message"])
+            boot_ms = (time.monotonic() - started) * 1000
+            for index, url in enumerate(urls, 1):
+                start = time.monotonic()
+                result = browser._call(
+                    "capture_url", url, viewport=viewport, full_page=full_page
+                )
+                if not result.get("success"):
+                    raise AeroError(
+                        result["error"]["code"], f"Screenshot {index} failed"
+                    )
+                path = root / f"{index:04d}.png"
+                save_png(path, base64.b64decode(result["data"], validate=True))
+                pages.append(
+                    {"file": path.name, "elapsed_ms": (time.monotonic() - start) * 1000}
+                )
+        return {
+            "success": True,
+            "engine": "fidelity",
+            "boot_ms": boot_ms,
+            "pages": pages,
+        }
+
     def screenshot(
         self,
         path: str | Path | None = None,

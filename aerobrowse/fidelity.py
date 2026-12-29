@@ -78,7 +78,7 @@ class FidelityEngine:
         self.max_tabs = 8
         self._broker_slots: asyncio.Semaphore | None = None
 
-    def _ensure_page(self) -> Any:
+    def start_browser(self) -> None:
         if self.browser and not self.browser.is_connected():
             self.close()
             raise AeroError(
@@ -113,6 +113,45 @@ class FidelityEngine:
                         "NETWORK_ISOLATION_UNAVAILABLE",
                         "Isolated browser could not be started",
                     ) from exc
+            except (AeroError, PlaywrightError):
+                self.close()
+                raise
+
+    def capture_isolated(
+        self, url: str, *, viewport: tuple[int, int] | None, full_page: bool
+    ) -> bytes:
+        """Borrow the process only. Each capture owns its broker and page state."""
+        if self.browser is None or self.current_context is not None:
+            raise AeroError(
+                "INVALID_ARGUMENT", "A dedicated screenshot batch is required"
+            )
+        child = FidelityEngine(policy=self.policy)
+        child.browser = self.browser
+        try:
+            child.policy.validate(url)
+            page = child._ensure_page()
+            if viewport is not None:
+                child._resize(page, viewport)
+            try:
+                page.goto(url, wait_until="load", timeout=20000)
+            except PlaywrightError:
+                raise child._network_errors.get(page) or AeroError(
+                    "NAVIGATION_FAILED", "Screenshot navigation failed"
+                ) from None
+            if error := child._network_errors.get(page):
+                raise error
+            png = child.screenshot(full_page=full_page)
+        finally:
+            child.browser = None
+            child.close()
+        if self.browser.contexts:
+            raise AeroError("CLEANUP_FAILED", "Screenshot context did not close")
+        return png
+
+    def _ensure_page(self) -> Any:
+        self.start_browser()
+        if self.current_context is None:
+            try:
                 self.current_context = self.browser.new_context(
                     accept_downloads=False,
                     service_workers="allow",
