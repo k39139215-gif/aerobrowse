@@ -120,7 +120,8 @@ Shell when installed, to reduce the number of threads per context. Otherwise
 they use the regular isolated Chromium executable. The same resource limits
 apply to the entire batch. Reduce concurrency if a worker reaches its quota.
 Viewport batches start checking readiness at `DOMContentLoaded`. They wait for
-active stylesheets, visible image decoding, fonts and two animation frames.
+pending async scripts, active stylesheets, visible image decoding, fonts and
+two animation frames.
 Offscreen images and scripts tied to the window's `load` event may still be
 pending at capture. Use `--full-page` or `full_page=True` for bounded full-page
 captures that wait for `load` first. If the two-second readiness check expires,

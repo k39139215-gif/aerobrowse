@@ -8,18 +8,33 @@ async function waitForScreenshot(viewport = false) {
     });
     const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve(true)));
     const settle = promises => Promise.race([Promise.all(promises).then(() => true), deadline]);
+    const loaded = element => new Promise(resolve => {
+        const options = {once: true, signal: listeners.signal};
+        element.addEventListener("load", resolve, options);
+        element.addEventListener("error", resolve, options);
+    });
     try {
         if (viewport) {
+            // Async scripts can build visible controls after DOMContentLoaded.
+            // Include scripts they enqueue, within the same readiness deadline.
+            const seen = new Set();
+            while (document.readyState === "interactive") {
+                const pending = [];
+                for (const script of document.scripts) {
+                    if (!script.async || !script.src || seen.has(script)) continue;
+                    seen.add(script);
+                    if (performance.getEntriesByName(script.src, "resource").length) continue;
+                    pending.push(loaded(script));
+                }
+                if (!pending.length) break;
+                if (!await settle(pending)) return false;
+            }
             const styles = [];
             for (const link of document.querySelectorAll('link[rel~="stylesheet" i][href]')) {
                 if (link.disabled || link.sheet || (link.media && !matchMedia(link.media).matches)) continue;
                 // A sheet that failed before this check has already fired its error event.
                 if (document.readyState === "complete") continue;
-                styles.push(new Promise(resolve => {
-                    const options = {once: true, signal: listeners.signal};
-                    link.addEventListener("load", resolve, options);
-                    link.addEventListener("error", resolve, options);
-                }));
+                styles.push(loaded(link));
             }
             if (!await settle(styles)) return false;
             const images = [];

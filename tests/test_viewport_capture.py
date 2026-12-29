@@ -34,7 +34,7 @@ def test_only_active_css_and_visible_images_delay_viewport():
         getClientRects:()=>[{}],
         getBoundingClientRect:()=>({left:1,right:50,top,bottom:top+20,width:49,height:20}),
         decode:()=>new Promise(resolve=>setTimeout(()=>{events.push("decode"+top);resolve()},5))});
-    const document={readyState:"interactive",images:[img(10),img(301),img(15,true)],
+    const document={readyState:"interactive",scripts:[],images:[img(10),img(301),img(15,true)],
       querySelectorAll:()=>[sheet,{...sheet,media:"print"},{...sheet,disabled:true}],
       fonts:{get ready(){events.push("fonts");return Promise.resolve()}}};
     const requestAnimationFrame=cb=>setImmediate(()=>{events.push("frame");cb()});
@@ -61,7 +61,8 @@ def test_only_active_css_and_visible_images_delay_viewport():
 
 @pytest.mark.browser
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux Fidelity integration")
-def test_viewport_decodes_visible_image_before_offscreen_load():
+@pytest.mark.parametrize("async_controls", [False, True])
+def test_viewport_decodes_visible_image_before_offscreen_load(async_controls):
     from aerobrowse.fidelity import _fast_png
 
     pending = threading.Event()
@@ -74,6 +75,13 @@ def test_viewport_decodes_visible_image_before_offscreen_load():
                 body = b"""<!doctype html><body style="margin:0">
                     <img style="display:block" src="/visible">
                     <img style="position:absolute;top:900px" src="/below">"""
+                if async_controls:
+                    body += b'<script async src="/controls"></script>'
+            elif self.path == "/controls":
+                pending.wait(2)
+                release.wait(0.35)
+                mime = "application/javascript"
+                body = b'document.body.appendChild(document.createElement("button"))'
             else:
                 mime = "image/svg+xml"
                 body = (
@@ -84,7 +92,8 @@ def test_viewport_decodes_visible_image_before_offscreen_load():
                     release.wait(6)
                 elif self.path == "/visible":
                     pending.wait(2)
-                    release.wait(0.25)
+                    if not async_controls:
+                        release.wait(0.25)
             self.send_response(200)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
@@ -95,12 +104,13 @@ def test_viewport_decodes_visible_image_before_offscreen_load():
         state = await client.send(
             "Runtime.evaluate",
             {
-                "expression": "[document.readyState, document.images[0].naturalWidth, document.images[1].complete]",
+                "expression": """[document.readyState, document.images[0].naturalWidth,
+                                 document.images[1].complete, !!document.querySelector('button')]""",
                 "returnByValue": True,
             },
         )
         assert pending.is_set()
-        assert state["result"]["value"] == ["interactive", 70, False]
+        assert state["result"]["value"] == ["interactive", 70, False, async_controls]
         return await _fast_png(client, clip, limit)
 
     engine = FidelityEngine(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
