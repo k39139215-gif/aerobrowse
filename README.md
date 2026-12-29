@@ -201,6 +201,33 @@ Calling `screenshot()` after a static fetch loads the tracked URL again in Fidel
 Use `fetch(..., screenshot=...)` for a single navigation. Wait for specific UI
 content before taking a later screenshot if rendering is asynchronous.
 
+### Batch screenshots with the Python CLI or SDK
+
+Run one isolated Chromium process for a sequence of URLs on Linux with delegated quotas.
+Each URL uses a fresh browser context, page and network broker. Cookies, local storage,
+and session storage start empty even for repeated visits to the same origin.
+
+```sh
+python -m aerobrowse.cli fetch --screenshot-dir shots --viewport 1280x720 https://example.org/ https://example.com/
+```
+
+```python
+from aerobrowse import AeroBrowser
+
+report = AeroBrowser.screenshot_batch(
+    ["https://example.org/", "https://example.com/"], "captures", viewport=(1280, 720)
+)
+```
+
+The batch saves only PNGs, numbered `0001.png`, `0002.png` in input order.
+Use `--full-page` or `full_page=True` for bounded full-page captures.
+The report separates worker and browser startup (`boot_ms`) from each page's
+`elapsed_ms`, including context creation, navigation, paint settling, context
+cleanup and the file write. The first failure stops the batch and closes the worker.
+Existing files and earlier successful captures are preserved. Use a new output
+directory for another run. The standalone Rust CLI retains its single-URL capture interface.
+
+
 A viewport is 1–4096 CSS pixels per axis and persists on the tab. Full-page capture
 is limited to 16,384 pixels per axis and 16,777,216 pixels total. Existing response
 limits still apply. Screenshots can contain private data. Existing files are never

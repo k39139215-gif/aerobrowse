@@ -13,9 +13,18 @@ def cmd_fetch(args: Any) -> None:
     from aerobrowse.sdk import AeroBrowser
 
     try:
+        if args.screenshot_dir is not None:
+            result = AeroBrowser.screenshot_batch(
+                args.url,
+                args.screenshot_dir,
+                viewport=args.viewport,
+                full_page=args.full_page,
+            )
+            print(json.dumps(result))
+            return
         with AeroBrowser(default_mode="fidelity" if args.js else "auto") as browser:
             result = browser.fetch(
-                args.url,
+                args.url[0],
                 force_fidelity=args.js,
                 screenshot=args.screenshot,
                 full_page=args.full_page,
@@ -82,7 +91,7 @@ def main() -> None:
     )
     sub = parser.add_subparsers(dest="command", required=True)
     fetch = sub.add_parser("fetch")
-    fetch.add_argument("url")
+    fetch.add_argument("url", nargs="+")
     fetch.add_argument("--js", action="store_true")
     fetch.add_argument(
         "--markdown",
@@ -96,7 +105,13 @@ def main() -> None:
         action="store_true",
         help="Accepted for compatibility; JSON includes actions",
     )
-    fetch.add_argument(
+    output = fetch.add_mutually_exclusive_group()
+    output.add_argument(
+        "--screenshot-dir",
+        type=Path,
+        help="Save numbered PNGs in fresh contexts using one browser",
+    )
+    output.add_argument(
         "--screenshot", metavar="OUTPUT.png", help="Capture in isolated Chromium"
     )
     fetch.add_argument(
@@ -128,10 +143,13 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "mcp" and args.native_binary and args.engine != "native":
         parser.error("--native-binary requires --engine native")
+    if args.command == "fetch" and len(args.url) > 1 and args.screenshot_dir is None:
+        parser.error("multiple URLs require --screenshot-dir")
     if (
         args.command == "fetch"
         and (args.full_page or args.viewport)
         and not args.screenshot
+        and args.screenshot_dir is None
     ):
         parser.error("--full-page or --viewport requires --screenshot")
     args.func(args)
