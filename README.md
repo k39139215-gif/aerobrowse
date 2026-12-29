@@ -74,9 +74,9 @@ static extraction. A Fidelity referral ends the attempt without rendering the pa
 
 Each engine received the same 9,896 URLs across 107 hosts. Host restrictions
 withheld 104 URLs per engine after HTTP 403 responses. CLI time sums each
-engine's 200 launches, excluding
-host pacing and the other engines. The full run took 7 h 53 min including those
-intervals and verification. PSS medians pool samples per engine across 475,880
+engine's 200 launches, excluding host pacing and the other engines. The full
+run took 7 h 53 min including those intervals and verification. PSS medians
+pool samples per engine across 475,880
 samples in total. Peaks are sampled maxima. A qualifying output passed the
 content filters but may still be incomplete.
 
@@ -230,6 +230,12 @@ separate. Default tokenizer: `tiktoken/cl100k_base`; alternative encodings:
 version. Tokenizer failure is an explicit `TOKENIZER_ERROR`, never an estimate.
 No fixed token saving, RAM footprint or latency is promised.
 
+Python and Rust Turbo preserve the request query when fetching a URL. They
+omit credentials, queries and fragments from extracted link targets in Markdown
+and static action metadata. For example, `/report?quarter=2#revenue` becomes
+`/report` on the same origin. A copied link may therefore open a different view.
+Use a live Fidelity action when the original link target matters.
+
 ## MCP setup and sessions
 
 ```json
@@ -321,8 +327,10 @@ See [the page-tool API examples](AGENT_QUICKSTART.md#agent-tool-contract).
 
 ## Configuration and network restrictions
 
-Configuration is explicit Python code; no environment flag silently permits
-private networks:
+Private networks are denied by default. The Python SDK accepts a policy in
+code. Operators can set `AEROBROWSE_ALLOW_NETWORKS` for Python MCP and Rust Turbo or
+`AEROBROWSE_NATIVE_ALLOW_NETWORKS` for native Chromium. Link-local addresses
+remain blocked even when a configured range includes them.
 
 ```python
 from aerobrowse.security import NetworkPolicy, Limits
@@ -334,18 +342,24 @@ policy = NetworkPolicy(allow_networks=("127.0.0.1/32",),
 browser = AeroBrowser(policy=policy)
 ```
 
-Default limits: URL 8192 characters; Turbo request/response and HTML 4 MiB;
-browser request bodies 17 MiB and responses 16 MiB;
-network deadline 20 seconds (standalone TurboEngine defaults to 12);
-5 redirects; parser 100,000 nodes/128 depth. All DNS answers must pass policy.
-Numeric sockets pin the actual connection destination; TLS SNI and certificate
-verification use the normalized hostname. Proxies from the environment,
-Explicit session Authorization is injected only for its configured origin.
-HTTP authentication challenges remain unsupported. Gzip and deflate responses have limits on both
-compressed and decoded sizes. Ordinary HTTP strips
-credentials; the Chromium-only pinned broker preserves browser-selected scoped
-cookies for ephemeral form authentication. Legitimate
-non-UTF-8 content may need additional support.
+The default Python policy caps URLs at 8,192 characters, Turbo bodies at
+4 MiB, browser request and response bodies at 17 and 16 MiB respectively,
+and redirects at five. It limits parsing to 100,000 nodes and 128 levels.
+The network deadline is 20 seconds (12 for a standalone `TurboEngine`).
+All DNS answers must pass policy. Connections use validated numeric addresses
+and verify TLS against the hostname. Environment proxies are ignored.
+Ordinary HTTP retrieval strips credentials. The Chromium broker preserves
+browser-selected cookies and applies explicitly configured Authorization only
+to its exact origin. HTTP authentication challenges remain unsupported.
+
+Python Turbo bounds both compressed and decoded sizes for gzip and deflate.
+Rust Turbo does the same for gzip and Brotli. Both honor recognized HTTP
+charsets, give a byte-order mark precedence and fall back to UTF-8 for unknown
+labels. Page extraction returns `UNSUPPORTED_CONTENT_TYPE` for declared
+non-text media outside the supported document types, PDF signatures at the
+start of the decoded body or embedded NULs. A missing type alone is allowed.
+Explicit file downloads are separate from page extraction.
+
 Resource blocking is opt-in: `FidelityEngine(block_heavy_resources=True)`.
 
 ## Native Rust scope
