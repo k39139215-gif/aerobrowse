@@ -1,12 +1,15 @@
 """Chromium lifecycle with mandatory OS network isolation and host HTTP broker."""
 
 import asyncio
+import base64
 import json
 import logging
 import re
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -29,10 +32,13 @@ if TYPE_CHECKING:
     from aerobrowse.websocket_broker import WebSocketBroker
 
 log = logging.getLogger(__name__)
-_PAINT = (
-    files("aerobrowse").joinpath("screenshot_ready.js").read_text("utf-8")
-    + "\nwaitForScreenshot()"
-)
+_PAINT = files("aerobrowse").joinpath("screenshot_ready.js").read_text("utf-8")
+
+
+def _paint_script(full_page: bool) -> str:
+    return _PAINT + (
+        "\nwaitForScreenshot()" if full_page else "\nwaitForScreenshot(true)"
+    )
 
 
 class _Clip(TypedDict):
@@ -40,6 +46,31 @@ class _Clip(TypedDict):
     y: float
     width: float
     height: float
+
+
+async def _fast_png(client: Any, clip: _Clip | None, limit: int) -> bytes | None:
+    params: dict[str, Any] = {
+        "format": "png",
+        "optimizeForSpeed": True,
+        "captureBeyondViewport": clip is not None,
+    }
+    if clip is not None:
+        params["clip"] = {**clip, "scale": 1}
+    try:
+        result = await asyncio.wait_for(
+            client.send("Page.captureScreenshot", params), 5
+        )
+    except PlaywrightError as exc:
+        if "optimizeForSpeed" in str(exc) or "Invalid parameters" in str(exc):
+            return None
+        raise
+    except TimeoutError:
+        raise AeroError("SCREENSHOT_FAILED", "Chromium capture timed out") from None
+    encoded = result["data"]
+    if len(encoded) > ((limit + 2) // 3) * 4:
+        return None
+    data = base64.b64decode(encoded, validate=True)
+    return data if len(data) <= limit else None
 
 
 def _capture_clip(size: dict[str, Any]) -> _Clip:
@@ -114,6 +145,9 @@ class FidelityEngine:
         self._pending_pages: list[Any] = []
         self.max_tabs = 8
         self._broker_slots: asyncio.Semaphore | None = None
+        self._broker_executor: ThreadPoolExecutor | None = None
+        self._owns_executor = False
+        self._broker_pending: set[asyncio.Future[Any]] = set()
         self._captures: dict[asyncio.Task[bytes], tuple[int, FidelityEngine]] = {}
 
     def start_browser(self, *, screenshot_batch: bool = False) -> None:
@@ -156,6 +190,18 @@ class FidelityEngine:
                 self.close()
                 raise
 
+    def _capture_child(self) -> "FidelityEngine":
+        if self._broker_executor is None:
+            self._broker_executor = ThreadPoolExecutor(
+                max_workers=24, thread_name_prefix="aero-broker"
+            )
+            self._owns_executor = True
+        child = FidelityEngine(policy=self.policy)
+        child.browser = self.browser
+        child._broker_executor = self._broker_executor
+        child._broker_slots = asyncio.Semaphore(6)
+        return child
+
     def capture_isolated(
         self, url: str, *, viewport: tuple[int, int] | None, full_page: bool
     ) -> bytes:
@@ -164,15 +210,18 @@ class FidelityEngine:
             raise AeroError(
                 "INVALID_ARGUMENT", "A dedicated screenshot batch is required"
             )
-        child = FidelityEngine(policy=self.policy)
-        child.browser = self.browser
+        child = self._capture_child()
         try:
             child.policy.validate(url)
             page = child._ensure_page()
             if viewport is not None:
                 child._resize(page, viewport)
             try:
-                page.goto(url, wait_until="load", timeout=20000)
+                page.goto(
+                    url,
+                    wait_until="load" if full_page else "domcontentloaded",
+                    timeout=20000,
+                )
             except PlaywrightError:
                 raise child._network_errors.get(page) or AeroError(
                     "NAVIGATION_FAILED", "Screenshot navigation failed"
@@ -191,10 +240,16 @@ class FidelityEngine:
         from playwright.async_api import CDPSession as AsyncCDPSession
         from playwright.async_api import Page as AsyncPage
 
-        await asyncio.to_thread(self.policy.validate, url)
+        await asyncio.get_running_loop().run_in_executor(
+            self._broker_executor, self.policy.validate, url
+        )
         try:
             target = AsyncPage(page._impl_obj)
-            await target.goto(url, wait_until="load", timeout=20000)
+            await target.goto(
+                url,
+                wait_until="load" if full_page else "domcontentloaded",
+                timeout=20000,
+            )
         except PlaywrightError:
             raise self._network_errors.get(page) or AeroError(
                 "NAVIGATION_FAILED", "Screenshot navigation failed"
@@ -213,24 +268,33 @@ class FidelityEngine:
                     "worldName": "AeroBrowse paint",
                 },
             )
-            ready = await client.send(
-                "Runtime.evaluate",
-                {
-                    "expression": _PAINT,
-                    "contextId": world["executionContextId"],
-                    "returnByValue": True,
-                    "awaitPromise": True,
-                },
-            )
-            if ready.get("exceptionDetails"):
-                raise AeroError("SCREENSHOT_FAILED", "Paint readiness failed")
+            for attempt in range(2):
+                if attempt:
+                    await target.wait_for_load_state("load", timeout=20000)
+                ready = await client.send(
+                    "Runtime.evaluate",
+                    {
+                        "expression": _paint_script(full_page),
+                        "contextId": world["executionContextId"],
+                        "returnByValue": True,
+                        "awaitPromise": True,
+                    },
+                )
+                if ready.get("exceptionDetails"):
+                    raise AeroError("SCREENSHOT_FAILED", "Paint readiness failed")
+                if ready.get("result", {}).get("value") is True:
+                    break
+            else:
+                raise AeroError("SCREENSHOT_FAILED", "Paint readiness timed out")
             clip = None
             if full_page:
                 metrics = await client.send("Page.getLayoutMetrics")
                 clip = _capture_clip(metrics["cssContentSize"])
-            image = await target.screenshot(
-                type="png", full_page=full_page, clip=clip, timeout=5000
-            )
+            image = await _fast_png(client, clip, self.policy.limits.response_bytes)
+            if image is None:
+                image = await target.screenshot(
+                    type="png", full_page=full_page, clip=clip, timeout=5000
+                )
         except PlaywrightError:
             raise AeroError("SCREENSHOT_FAILED", "Chromium capture failed") from None
         return self._check_png_size(image)
@@ -238,11 +302,7 @@ class FidelityEngine:
     def _start_capture(
         self, index: int, url: str, viewport: tuple[int, int] | None, full_page: bool
     ) -> None:
-        child = FidelityEngine(policy=self.policy)
-        child.browser = self.browser
-        if self._broker_slots is None:
-            self._broker_slots = asyncio.Semaphore(8)
-        child._broker_slots = self._broker_slots
+        child = self._capture_child()
         try:
             page = child._ensure_page()
             if viewport is not None:
@@ -338,6 +398,30 @@ class FidelityEngine:
             self.current_page = self._open_page()
         return self.current_page
 
+    async def _broker_request(self, request: Any, headers: dict[str, str]) -> Any:
+        executor = self._broker_executor
+        if self._broker_slots is None:
+            self._broker_slots = asyncio.Semaphore(8)
+        async with self._broker_slots:
+            # Viewport capture may close a child while offscreen requests queue.
+            if executor is not None and self.browser is None:
+                raise asyncio.CancelledError
+            send = partial(
+                self.transport._browser_request,
+                request.url,
+                method=request.method,
+                headers=headers,
+                body=request.post_data_buffer or b"",
+            )
+            if executor is None:
+                return await asyncio.to_thread(send)
+            future = asyncio.get_running_loop().run_in_executor(executor, send)
+            self._broker_pending.add(future)
+            try:
+                return await future
+            finally:
+                self._broker_pending.discard(future)
+
     async def _worker_route(self, route: Any) -> None:
         from playwright.async_api import Route as AsyncRoute
 
@@ -352,16 +436,7 @@ class FidelityEngine:
                 > self.policy.limits.redirects
             ):
                 raise AeroError("TOO_MANY_REDIRECTS", "Worker redirect limit exceeded")
-            if self._broker_slots is None:
-                self._broker_slots = asyncio.Semaphore(8)
-            async with self._broker_slots:
-                response = await asyncio.to_thread(
-                    self.transport._browser_request,
-                    request.url,
-                    method=request.method,
-                    headers=request.headers,
-                    body=request.post_data_buffer or b"",
-                )
+            response = await self._broker_request(request, request.headers)
             await async_route.fulfill(
                 status=response.status,
                 headers=self._response_headers(response),
@@ -647,17 +722,8 @@ class FidelityEngine:
             if self.block_heavy and request.resource_type in {"image", "media", "font"}:
                 await route.abort_async()
                 return
-            if self._broker_slots is None:
-                self._broker_slots = asyncio.Semaphore(8)
-            async with self._broker_slots:
-                response = await asyncio.to_thread(
-                    self.transport._browser_request,
-                    request.url,
-                    method=request.method,
-                    # Chromium chooses credentials for the intercepted destination.
-                    headers=request.all_headers(),
-                    body=request.post_data_buffer or b"",
-                )
+            # Chromium chooses credentials for the intercepted destination.
+            response = await self._broker_request(request, request.all_headers())
             headers = self._response_headers(response)
             await route.fulfill_async(
                 status=response.status, headers=headers, body=response.body
@@ -1025,7 +1091,13 @@ class FidelityEngine:
                 page, world_name="AeroBrowse paint", install_actions=False
             )
             try:
-                world._evaluate(_PAINT, await_promise=True)
+                script = _paint_script(full_page)
+                if world._evaluate(script, await_promise=True) is False:
+                    page.wait_for_load_state("load", timeout=20000)
+                    if world._evaluate(script, await_promise=True) is not True:
+                        raise AeroError(
+                            "SCREENSHOT_FAILED", "Paint readiness timed out"
+                        )
             finally:
                 world.close()
             clip = None
@@ -1036,9 +1108,18 @@ class FidelityEngine:
                 finally:
                     client.detach()
                 clip = _capture_clip(size)
-            image = page.screenshot(
-                type="png", full_page=full_page, clip=clip, timeout=5000
-            )
+            image = None
+            if self._broker_executor is not None:
+                from playwright.async_api import CDPSession as AsyncCDPSession
+
+                session = AsyncCDPSession(self._brokers[page]._impl_obj)
+                image = self.browser._sync(
+                    _fast_png(session, clip, self.policy.limits.response_bytes)
+                )
+            if image is None:
+                image = page.screenshot(
+                    type="png", full_page=full_page, clip=clip, timeout=5000
+                )
         except PlaywrightError:
             raise AeroError("SCREENSHOT_FAILED", "Chromium capture failed") from None
         return self._check_png_size(image)
@@ -1449,6 +1530,8 @@ class FidelityEngine:
 
     def close(self) -> None:
         self._cancel_captures()
+        for future in self._broker_pending:
+            future.cancel()
         if hasattr(self, "_websockets"):
             self._websockets.close()
         self._invalidate()
@@ -1469,5 +1552,9 @@ class FidelityEngine:
         self._network_errors.clear()
         self._pending_pages.clear()
         self._broker_slots = None
+        if self._owns_executor and self._broker_executor is not None:
+            self._broker_executor.shutdown(wait=False, cancel_futures=True)
+        self._broker_executor = None
+        self._owns_executor = False
         self.transport.close()
         self.launcher.close()

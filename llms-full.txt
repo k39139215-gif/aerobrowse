@@ -119,7 +119,15 @@ On Linux, screenshot batches prefer the matching Playwright Chromium Headless
 Shell when installed, to reduce the number of threads per context. Otherwise
 they use the regular isolated Chromium executable. The same resource limits
 apply to the entire batch. Reduce concurrency if a worker reaches its quota.
-Use `--full-page` or `full_page=True` for bounded full-page captures.
+Viewport batches start checking readiness at `DOMContentLoaded`. They wait for
+active stylesheets, visible image decoding, fonts and two animation frames.
+Offscreen images and scripts tied to the window's `load` event may still be
+pending at capture. Use `--full-page` or `full_page=True` for bounded full-page
+captures that wait for `load` first. If the two-second readiness check expires,
+the batch waits for `load` and retries once. A second timeout fails the capture.
+Chromium's fast lossless PNG encoder can produce larger files. The batch uses
+standard encoding if the fast option is unsupported or exceeds the size limit.
+
 The report separates worker and browser startup (`boot_ms`) from each page's
 `elapsed_ms`, including context creation, navigation, paint settling, context
 cleanup and the file write. Concurrent timings overlap, so use wall time for
