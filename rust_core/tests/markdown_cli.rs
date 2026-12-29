@@ -208,3 +208,49 @@ async fn missing_url_and_invalid_network_config_fail_before_output() {
         "INVALID_RUNTIME_CONFIG"
     );
 }
+
+#[tokio::test]
+async fn screenshot_requires_isolation_and_one_output() {
+    let url = "https://example.org";
+    let output =
+        run(cli()
+            .env_remove("AEROBROWSE_CHROMIUM")
+            .args([url, "--screenshot", "page.png"]))
+        .await;
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("NETWORK_ISOLATION_UNAVAILABLE"));
+    for args in [
+        vec![url, "--full-page"],
+        vec![url, url, "--screenshot", "page.png"],
+        vec![url, "--screenshot", "page.png", "--viewport", "0x700"],
+        vec![url, "--screenshot", "page.jpg"],
+    ] {
+        assert_eq!(run(cli().args(args)).await.status.code(), Some(2));
+    }
+}
+
+#[tokio::test]
+async fn markdown_resolves_images_without_chromium_or_asset_requests() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/docs", listener.local_addr().unwrap());
+    let mut command = cli();
+    command.env_remove("AEROBROWSE_CHROMIUM").arg(&url);
+    let serve = async {
+        let mut socket = BufReader::new(listener.accept().await.unwrap().0);
+        assert_eq!(request(&mut socket).await, "/docs");
+        reply(
+            &mut socket,
+            "<base href='/assets/'><p>Guide</p><img alt='Diagram' src='fig.png'>",
+        )
+        .await;
+    };
+    let ((), output) = tokio::join!(serve, run(&mut command));
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains(&format!(
+        "![Diagram](http://{}/assets/fig.png)",
+        listener.local_addr().unwrap()
+    )));
+    assert!(timeout(Duration::from_millis(100), listener.accept())
+        .await
+        .is_err());
+}

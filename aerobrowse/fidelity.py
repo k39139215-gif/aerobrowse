@@ -7,6 +7,7 @@ import re
 import sys
 import time
 import uuid
+from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -464,7 +465,12 @@ class FidelityEngine:
             )
 
     def navigate(
-        self, url: str, wait_until: str = "domcontentloaded", timeout_ms: int = 20000
+        self,
+        url: str,
+        wait_until: str = "domcontentloaded",
+        timeout_ms: int = 20000,
+        *,
+        viewport: tuple[int, int] | None = None,
     ) -> dict[str, Any]:
         start = time.monotonic()
         page = self.current_page
@@ -479,6 +485,8 @@ class FidelityEngine:
             self.policy.validate(url)
             self._invalidate()
             page = self._ensure_page()
+            if viewport is not None:
+                self._resize(page, viewport)
             self._network_errors.pop(page, None)
             deadline = time.monotonic() + timeout_ms / 1000
             page.goto(url, wait_until=wait_until, timeout=timeout_ms)
@@ -788,12 +796,59 @@ class FidelityEngine:
                 "PAGE_NAVIGATED", "Document changed or browser terminated during wait"
             ).result()
 
-    def screenshot(self) -> bytes:
+    @staticmethod
+    def _resize(page: Any, viewport: tuple[int, int]) -> None:
+        from aerobrowse.screenshots import validate_options
+
+        validate_options(False, viewport)
+        page.set_viewport_size({"width": viewport[0], "height": viewport[1]})
+
+    def screenshot(
+        self, *, full_page: bool = False, viewport: tuple[int, int] | None = None
+    ) -> bytes:
+        from aerobrowse.screenshots import validate_options
+
+        validate_options(full_page, viewport)
         if not self.current_page:
             raise AeroError("NO_ACTIVE_PAGE", "Navigate before taking a screenshot")
-        image = self._ensure_page().screenshot(
-            type="png", full_page=False, timeout=5000
-        )
+        page = self._ensure_page()
+        try:
+            if viewport is not None:
+                self._resize(page, viewport)
+            world = ActionContext(
+                page, world_name="AeroBrowse paint", install_actions=False
+            )
+            try:
+                script = files("aerobrowse").joinpath("screenshot_ready.js")
+                world._evaluate(
+                    script.read_text("utf-8") + "\nwaitForScreenshot()",
+                    await_promise=True,
+                )
+            finally:
+                world.close()
+            clip = None
+            if full_page:
+                # Freeze the clip before painting so a growing page cannot enlarge it.
+                client = page.context.new_cdp_session(page)
+                try:
+                    size = client.send("Page.getLayoutMetrics")["cssContentSize"]
+                finally:
+                    client.detach()
+                width, height = size["width"], size["height"]
+                if not (
+                    0 < width <= 16384
+                    and 0 < height <= 16384
+                    and width * height <= 16777216
+                ):
+                    raise AeroError(
+                        "RESPONSE_TOO_LARGE", "Screenshot exceeds pixel limit"
+                    )
+                clip = {"x": 0, "y": 0, "width": width, "height": height}
+            image = page.screenshot(
+                type="png", full_page=full_page, clip=clip, timeout=5000
+            )
+        except PlaywrightError:
+            raise AeroError("SCREENSHOT_FAILED", "Chromium capture failed") from None
         if len(image) > self.policy.limits.response_bytes:
             raise AeroError("RESPONSE_TOO_LARGE", "Screenshot exceeds limit")
         return image

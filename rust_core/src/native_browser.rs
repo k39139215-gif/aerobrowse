@@ -1061,6 +1061,72 @@ impl FidelitySession {
             }
         }
     }
+    pub(crate) async fn capture_page(
+        &mut self,
+        url: &str,
+        viewport: Option<(u32, u32)>,
+        full_page: bool,
+    ) -> Result<(Value, Vec<u8>), String> {
+        self.check_session()?;
+        tokio::time::timeout(OPERATION_TIMEOUT, async {
+            if let Some((width, height)) = viewport {
+                self.call(
+                    "Emulation.setDeviceMetricsOverride",
+                    json!({
+                        "width":width,"height":height,"deviceScaleFactor":1,"mobile":false
+                    }),
+                    true,
+                )
+                .await?;
+            }
+            let page = self.navigate(url).await?;
+            let (_, png) = self.capture_png(full_page).await?;
+            self.check_session()?;
+            Ok((page, png))
+        })
+        .await
+        .map_err(|_| "TIMEOUT")?
+    }
+
+    async fn capture_png(&mut self, full_page: bool) -> Result<(Value, Vec<u8>), String> {
+        if self.context.is_none() {
+            self.refresh_action_world().await?;
+        }
+        self.evaluate(
+            concat!(
+                include_str!("../../aerobrowse/screenshot_ready.js"),
+                "\nwaitForScreenshot()"
+            )
+            .to_owned(),
+        )
+        .await?;
+        let mut params = json!({"format":"png"});
+        if full_page {
+            let layout = self.call("Page.getLayoutMetrics", json!({}), true).await?;
+            let size = &layout["cssContentSize"];
+            let width = size["width"].as_f64().ok_or("SCREENSHOT_FAILED")?.ceil();
+            let height = size["height"].as_f64().ok_or("SCREENSHOT_FAILED")?.ceil();
+            if !(1.0..=16384.0).contains(&width)
+                || !(1.0..=16384.0).contains(&height)
+                || width * height > 16_777_216.0
+            {
+                return Err("RESPONSE_TOO_LARGE".into());
+            }
+            params["captureBeyondViewport"] = json!(true);
+            params["clip"] = json!({"x":0,"y":0,"width":width,"height":height,"scale":1});
+        }
+        let result = self.call("Page.captureScreenshot", params, true).await?;
+        let encoded = result["data"].as_str().ok_or("SCREENSHOT_FAILED")?;
+        if encoded.len() > MAX_BYTES * 2 {
+            return Err("RESPONSE_TOO_LARGE".into());
+        }
+        let png = STANDARD.decode(encoded).map_err(|_| "SCREENSHOT_FAILED")?;
+        if !png.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err("SCREENSHOT_FAILED".into());
+        }
+        Ok((result, png))
+    }
+
     pub async fn navigate(&mut self, url: &str) -> Result<Value, String> {
         self.bounded(&json!({"operation":"navigate","url":url}))
             .await
@@ -1146,15 +1212,8 @@ impl FidelitySession {
                 self.live_snapshot().await
             }
             "screenshot" => {
-                let result = self
-                    .call("Page.captureScreenshot", json!({"format":"png"}), true)
-                    .await?;
-                let encoded = result["data"].as_str().ok_or("SCREENSHOT_FAILED")?;
-                if encoded.len() > MAX_BYTES * 2 {
-                    return Err("RESPONSE_TOO_LARGE".into());
-                }
-                STANDARD.decode(encoded).map_err(|_| "SCREENSHOT_FAILED")?;
-                Ok(json!({"success":true,"mime_type":"image/png","data":encoded}))
+                let (result, _) = self.capture_png(false).await?;
+                Ok(json!({"success":true,"mime_type":"image/png","data":result["data"]}))
             }
             _ => Err("UNSUPPORTED_OPERATION".into()),
         }

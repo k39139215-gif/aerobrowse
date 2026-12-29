@@ -221,6 +221,7 @@ class SnapshotViews:
             self.current = None
             self.markdown = None
         elif current is not None and operation not in {
+            "screenshot",
             "tabs",
             "capabilities",
             "network_requests",
