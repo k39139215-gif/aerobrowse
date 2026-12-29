@@ -99,7 +99,13 @@ def extraction_site():
             encoding = (
                 "cp1252" if charset in ("windows-1252", "iso-8859-1") else "utf-8"
             )
+            if charset == "windows-1251":
+                text, encoding = "<p>Привет, мир! €10</p>", "cp1251"
             body = text.encode(encoding)
+            if self.path == "/malformed":
+                charset, body = "utf-8", b"<p>before \xff after</p>"
+            if self.path == "/bom":
+                charset, body = "windows-1251", b"\xef\xbb\xbf" + body
             self.send_response(200)
             self.send_header("Content-Type", f'text/html; Charset="{charset}"')
             self.send_header("Content-Length", str(len(body)))
@@ -127,6 +133,9 @@ def extraction_site():
         ("list", "- [Read...]({href}) Go"),
         ("nested", "4. Outer\n  - [Read...]({href}) Go\n9. Nine\n8. Eight"),
         ("div", "[Read...]({href}) Go"),
+        ("windows-1251", "Привет, мир! €10"),
+        ("malformed", "before � after"),
+        ("bom", "Café €10"),
         ("windows-1252", "Café €10"),
         ("iso-8859-1", "Café €10"),
         ("utf-8", "Café €10"),

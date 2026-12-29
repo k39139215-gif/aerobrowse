@@ -59,6 +59,7 @@ def test_service_worker_broker(backend):
     origin = f"http://127.0.0.1:{server.server_port}"
     environment = {
         **os.environ,
+        "AEROBROWSE_ENABLE_SENSITIVE_TOOLS": "1",
         "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",
     }
@@ -187,7 +188,11 @@ def test_websocket_broker(backend):
             chromium = playwright.chromium.executable_path
 
     async def run():
-        env = {**os.environ, "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32"}
+        env = {
+            **os.environ,
+            "AEROBROWSE_ENABLE_SENSITIVE_TOOLS": "1",
+            "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
+        }
         command, arguments = sys.executable, ["-m", "aerobrowse.mcp_server"]
         if backend == "native":
             command, arguments = os.environ["AEROBROWSE_NATIVE_BINARY"], ["native-mcp"]

@@ -9,6 +9,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock, Thread
+from unittest.mock import Mock
 
 import psutil
 import pytest
@@ -646,6 +647,29 @@ def test_native_valid_redirect_and_loop_limit(native, native_site):
     assert result["error"]["code"] == "TOO_MANY_REDIRECTS", result
 
 
+def _live_children(children):
+    alive = []
+    for child in children:
+        try:
+            if child.is_running() and child.status() != psutil.STATUS_ZOMBIE:
+                alive.append(child)
+        except psutil.NoSuchProcess:
+            # A child can exit between the identity check and the status read.
+            continue
+    return alive
+
+
+def test_child_exit_during_status_read_keeps_other_live_children():
+    exiting = Mock(spec=psutil.Process)
+    exiting.is_running.return_value = True
+    exiting.status.side_effect = psutil.NoSuchProcess(123)
+    live = psutil.Process()
+    assert _live_children([exiting, live]) == [live]
+    exiting.status.side_effect = psutil.AccessDenied(123)
+    with pytest.raises(psutil.AccessDenied):
+        _live_children([exiting])
+
+
 def test_native_controller_death_reaps_browser(native, site):
     page = native.call("navigate", url=site + "/form")
     assert page["success"], page
@@ -662,9 +686,7 @@ def test_native_controller_death_reaps_browser(native, site):
     native.process.wait(timeout=5)
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
-        alive = [
-            p for p in children if p.is_running() and p.status() != psutil.STATUS_ZOMBIE
-        ]
+        alive = _live_children(children)
         if not alive:
             break
         time.sleep(0.05)

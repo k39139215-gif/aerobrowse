@@ -274,6 +274,7 @@ fn public_error_code(error: &str) -> &'static str {
         "HTTP_ERROR" => "HTTP_ERROR",
         "INVALID_RESPONSE" => "INVALID_RESPONSE",
         "UNSUPPORTED_ENCODING" => "UNSUPPORTED_ENCODING",
+        "UNSUPPORTED_CONTENT_TYPE" => "UNSUPPORTED_CONTENT_TYPE",
         "RESPONSE_TOO_LARGE" => "RESPONSE_TOO_LARGE",
         "TOKENIZER_ERROR" => "TOKENIZER_ERROR",
         "HTML_TOO_LARGE" => "HTML_TOO_LARGE",
@@ -525,11 +526,32 @@ impl TurboEngine {
             let try_js = matches!(mode, FetchMode::Structured(_))
                 && self.native_js
                 && native_js::eligible_response(&response);
-            let encoding = response
+            let content_type = response
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
-                .and_then(|value| value.to_str().ok())
-                .and_then(|value| value.parse::<mime::Mime>().ok())
+                .map(|value| value.to_str().map_err(|_| "UNSUPPORTED_CONTENT_TYPE"))
+                .transpose()?
+                .unwrap_or_default();
+            let media_type = content_type
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .to_ascii_lowercase();
+            if !(media_type.is_empty()
+                || media_type.starts_with("text/")
+                || matches!(
+                    media_type.as_str(),
+                    "application/json" | "application/xml" | "application/javascript"
+                )
+                || (media_type.starts_with("application/")
+                    && (media_type.ends_with("+json") || media_type.ends_with("+xml"))))
+            {
+                return Err("UNSUPPORTED_CONTENT_TYPE".into());
+            }
+            let encoding = content_type
+                .parse::<mime::Mime>()
+                .ok()
                 .and_then(|mime| {
                     mime.get_param(mime::CHARSET).and_then(|label| {
                         encoding_rs::Encoding::for_label(label.as_str().as_bytes())
@@ -539,6 +561,10 @@ impl TurboEngine {
             let bytes = read_bounded_body(response, stages, profile).await?;
             *response_bytes = (*response_bytes).saturating_add(bytes.len());
             let (html, _, _) = encoding.decode(&bytes);
+            // Check decoded text so legitimate UTF-16 documents remain usable.
+            if html.starts_with("%PDF-") || html.contains('\0') {
+                return Err("UNSUPPORTED_CONTENT_TYPE".into());
+            }
             let extraction_started = profile.then(Instant::now);
             let pruned_result = match mode {
                 FetchMode::Structured(_) => {

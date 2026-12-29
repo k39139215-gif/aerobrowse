@@ -18,7 +18,7 @@ class FakeRustWorker:
     starts = 0
     calls: ClassVar[list[tuple[str, dict[str, str] | None]]] = []
 
-    def __init__(self, binary, allow_networks=()):
+    def __init__(self, binary, allow_networks=(), *, timeout):
         type(self).starts += 1
         self.binary = binary
         self.allow_networks = allow_networks
@@ -277,3 +277,45 @@ def test_public_sdk_static_fetch_uses_rust_child_process(monkeypatch, site):
             if "turbo-session" in " ".join(process.cmdline())
         ]
         assert len(children) == 1
+
+
+@pytest.mark.parametrize("stage", ["partial-response", "blocked-write"])
+def test_stalled_rust_worker_is_reaped_without_replaying_the_request(
+    monkeypatch, stage
+):
+    import time
+
+    from aerobrowse.security import Limits
+
+    launch = subprocess.Popen
+    # The subprocess exits independently so removal of the watchdog cannot hang CI.
+    script = "import sys, time; "
+    if stage == "partial-response":
+        script += (
+            "sys.stdin.buffer.readline(); sys.stdout.write('{'); sys.stdout.flush(); "
+        )
+    script += "time.sleep(3)"
+    children = []
+
+    def stalled(args, **kwargs):
+        child = launch([sys.executable, "-u", "-c", script], **kwargs)
+        children.append(child)
+        return child
+
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("a timed-out request must not be retried")
+
+    monkeypatch.delenv("AEROBROWSE_EXPERIMENTAL_NATIVE_TURBO", raising=False)
+    monkeypatch.setattr("aerobrowse.turbo.find_rust_binary", lambda: "owned-fixture")
+    monkeypatch.setattr(subprocess, "Popen", stalled)
+    with closing(
+        TurboEngine(policy=NetworkPolicy(limits=Limits(timeout=0.3)))
+    ) as engine:
+        monkeypatch.setattr(engine.transport, "request", unexpected_request)
+        headers = {"Accept": "x" * (1024 * 1024)} if stage == "blocked-write" else {}
+        start = time.monotonic()
+        reply = engine.fetch("https://fixture.example/", headers=headers)
+        assert time.monotonic() - start < 2
+        assert not reply["success"] and reply["error"]["code"] == "TIMEOUT"
+        assert len(children) == 1 and children[0].poll() is not None
+        assert children[0].stdin.closed and children[0].stdout.closed

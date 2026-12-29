@@ -73,6 +73,7 @@ def test_authorization_origin_redirect_isolation_clear_and_redaction(backend):
         thread.start()
     environment = {
         **os.environ,
+        "AEROBROWSE_ENABLE_SENSITIVE_TOOLS": "1",
         "AEROBROWSE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_NATIVE_ALLOW_NETWORKS": "127.0.0.1/32",
         "AEROBROWSE_SESSION_TASKS": "256",

@@ -10,17 +10,32 @@ backslashes, scoped IPv6, private/non-public addresses and internal hostname
 suffixes are rejected. IDNs are normalized with strict IDNA rules. All DNS answers
 must be public unless explicitly allowlisted by the application. Mixed public and
 private answers fail closed. Redirect targets are revalidated with a count limit.
-Python connects a numeric socket to a validated address; Rust pins reqwest's
+Python shares one deadline between DNS slot admission and resolution.
+Python tries validated numeric addresses in DNS order within each family,
+IPv4 first. Only TCP setup can fall back, within one connect deadline. TLS
+handshakes and requests are never replayed. Rust pins reqwest's
 resolver to validated socket addresses. TLS retains hostname/certificate checks.
 Neither uses environment proxies. Ordinary HTTP retrieval strips sensitive
 request headers and cookies and removes response cookies. The Chromium broker
 uses a separate browser-scoped cookie path for ephemeral form authentication;
 Explicit session Authorization is scoped to an exact origin. See the session details below.
 
-Python allow_networks is an explicit development capability, not an MCP argument
-or a production default. Rust currently offers no private-network allowlist.
+Python and Rust support explicit development allowlists configured by the
+operator. The defaults allow no private networks. An MCP caller cannot set the
+allowlist. IPv4 and IPv6 link-local addresses, including the metadata endpoint
+at 169.254.169.254, remain blocked even when a configured CIDR includes them.
 IPv4-mapped and transition IPv6 paths are conservatively rejected. DNS checks
 alone are not the security boundary: actual socket destinations are pinned.
+
+## MCP tool access
+
+Python and native MCP omit `browser_evaluate`, `browser_cookies`,
+`browser_session_state` and `browser_authorization` from discovery and dispatch
+unless the operator sets `AEROBROWSE_ENABLE_SENSITIVE_TOOLS=1` at startup. Grant
+access only to trusted clients. A tool request cannot change this setting.
+Other operations can still expose private page data, including origin storage,
+screenshots and downloads. The SDK and direct native session are embedding APIs
+and do not use this MCP flag.
 
 ## Browser boundary and platform capabilities
 
@@ -38,11 +53,20 @@ network fallback. Turbo remains available with the same public-destination polic
 
 Service-worker scripts and network requests use the same broker policy as page
 HTTP requests. Native service workers pause before execution while interception is
-installed, with at most 64 attached page/worker targets. Python WebSocket traffic
-uses validated pinned sockets with TLS verification, same-origin requests and at most one negotiated subprotocol. Redirects are rejected. Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
-a 16 MiB multipart body. The native input frame cap remains 8 MiB. There are at most eight sockets
-per
-session, 256 KiB per message, 8 MiB total per direction, four queued outgoing
+installed, with at most 64 attached page/worker targets.
+
+Python brokers WebSockets only for the live default execution context of the
+main frame in the owning Chromium CDP session. Chromium's frame ID, security
+origin and context identity must agree. The broker denies child frames, workers,
+opaque origins and missing identity. It retires channels on document replacement
+and directs replies to the original unique execution context. An unrelated
+iframe navigation leaves the main document's channels intact. Connections use
+validated pinned sockets, TLS verification, same-origin requests and at most one
+negotiated subprotocol. Redirects are rejected.
+
+Native CDP events allow up to 96 MiB to carry the escaped and base64 copies of
+a 16 MiB multipart body. The native input frame cap remains 8 MiB. There are at
+most eight sockets per session, 256 KiB per message, 8 MiB total per direction, four queued outgoing
 messages and a five-minute lifetime. Navigation and page/session close cancel
 sockets. Native same-origin document WebSockets use a Rust host relay over CDP
 bindings with pinned destinations, system certificate roots, exact origin checks
@@ -90,8 +114,8 @@ Windows process workers use nested kill-on-close Job Objects for memory, CPU and
 process caps; that does not enable Windows Fidelity. Defaults: 1 GiB/session,
 4 GiB/pool, 64 processes/session, 256/pool, 100% one core/session and 200%/pool,
 15-second worker startup, 1800-second session lifetime, 300-second idle lifetime,
-45-second request deadline, configured maximum8 sessions (subject to aggregate
-budget reservation) and16 outstanding calls/session. Python
+45-second request deadline, a maximum of 8 sessions (subject to aggregate
+budget reservation) and 16 outstanding calls per session. Python
 ResourceLimits and SessionManager configure these limits. Separate browser versus
 renderer process counts are not enforced; aggregate PID limits include threads
 on Linux. Pools are per server instance; operators must cap multiple instances
@@ -144,8 +168,11 @@ See docs/ENGINE_PARITY.md for the full contract and in-process API limitations.
 Stdio is local-process trust, not remote authentication. Transport-owner checks
 and random session IDs isolate clients; one process-wide SDK session is not an
 HTTP multi-tenant service. Logs omit URLs, submitted values, headers, cookies and
-raw tracebacks. Public errors never echo request content or filesystem paths.
-Screenshots and extracted content may naturally contain sensitive website data.
+raw tracebacks. The Python worker returns a correlated `BROWSER_OPERATION_FAILED`
+reply for an otherwise unhandled Playwright error. Worker stderr is discarded.
+Network diagnostics omit URL credentials, queries and fragments. Request paths,
+page console messages, screenshots and extracted content can contain sensitive
+website data. Treat these outputs as untrusted and keep them out of public logs.
 
 ## Reporting
 
@@ -178,7 +205,7 @@ remove the configuration. Arbitrary intercepted Authorization and
 Proxy-Authorization headers remain stripped. HTTP authentication challenges remain
 unsupported.
 Tabs share the owned context; other sessions have independent ephemeral storage.
-Explicit tabs are bounded at8 and popups remain denied. IDs never execute across
+Explicit tabs are bounded at 8 and popups remain denied. IDs never execute across
 snapshot/tab/document generations. Operator development allowlists are explicit.
 
 Redirect note: Playwright route() resumes redirect hops without callbacks in the
@@ -190,20 +217,28 @@ Browser error documents cannot be reported as successful snapshots.
 
 Page CDP Fetch interception does not claim support for every auxiliary Chromium
 target. Requests from separate worker/OOPIF targets that are not brokered remain
-blocked by OS networking. Treat these sites as unsupported,not permission to
-remove isolation. Context-created tabs are the supported page targets.
+blocked by OS networking. Keep isolation enabled even if a site requires an
+unsupported target. Context-created tabs are the supported page targets.
 
 ## Developer continuation controls
 
-Static Rust extraction now excludes hidden/template ancestors and hidden descendant
-label text; unnamed credential-bearing URLs never become action names. Native tests
-cover these disclosure regressions. Native live-browser support remains disabled.
+Static Rust extraction filters hidden and template ancestors and hidden descendant
+label text. It omits credentials, query strings and fragments from extracted link
+targets. These filters cannot determine all CSS or script-driven visibility.
+Native live browsing requires the isolated Linux runtime described above.
 Synthetic keyboard editing checks exact target identity again after cancellable
 beforeinput; page-induced replacement never receives the value. Discovery waits
 return fresh generations and do not execute discovered controls.
 
 Session admission reserves configured task/memory budgets against the aggregate
-pool. `SESSION_RESOURCE_LIMIT` is explicit backpressure,not a browser startup
-attempt. Worker response checks include both session and aggregate pids/OOM counters;
-exhaustion retires the worker. Operator metrics have bounded labels and omit request
-inputs; they are local embedding APIs,not MCP tools or a public metrics endpoint.
+pool. `SESSION_RESOURCE_LIMIT` rejects a request before browser startup.
+Workers check session and aggregate PID and OOM counters before replying.
+Resource exhaustion retires the worker. Operator metrics use bounded labels,
+omit request inputs and are available only through local embedding APIs.
+
+## Streamlit playground
+
+The demo admits six fetch attempts per session and 30 per server process in a
+rolling 60-second window. Failed attempts count. The limiter retains timestamps
+only and runs before browser creation. Restarting a process clears its window.
+For public multi-process deployments, enforce a shared quota at the gateway.

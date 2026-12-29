@@ -91,3 +91,30 @@ def test_failed_index_read_falls_back_to_full_encoder(full_encoder, monkeypatch)
             )
     finally:
         tokens.encoding.cache_clear()
+
+
+@pytest.mark.parametrize("fault", ["crlf", "unreadable"])
+def test_unavailable_index_warns_once_without_exposing_details(
+    tmp_path, monkeypatch, caplog, full_encoder, fault
+):
+    if fault == "crlf":
+        source = Path(tokens.__file__).with_name("vocabulary.json").read_bytes()
+        assert b"\r" not in source
+        (tmp_path / "vocabulary.json").write_bytes(source.replace(b"\n", b"\r\n"))
+        monkeypatch.setattr(indexed_tokens, "files", lambda _: tmp_path)
+    else:
+
+        def inaccessible(_):
+            raise OSError("private resource path")
+
+        monkeypatch.setattr(indexed_tokens, "files", inaccessible)
+    encodings = tokens._Encodings()
+    with tokens.indexed_worker():
+        for _ in range(2):
+            encoder = encodings("cl100k_base")
+            assert encoder.encode("café 世界") == full_encoder.encode("café 世界")
+    warnings = [r for r in caplog.records if r.name == "aerobrowse.tokens"]
+    assert len(warnings) == 1 and warnings[0].levelname == "WARNING"
+    assert "full encoder" in warnings[0].getMessage()
+    assert "private resource path" not in caplog.text
+    assert str(tmp_path) not in caplog.text
