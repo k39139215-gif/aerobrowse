@@ -4,6 +4,7 @@ import base64
 import threading
 import time
 import uuid
+from pathlib import Path
 from typing import Any, Self
 
 from aerobrowse.errors import AeroError
@@ -148,8 +149,37 @@ class AeroBrowser:
         *,
         compact: bool = False,
         max_tokens: int | None = None,
+        screenshot: str | Path | None = None,
+        full_page: bool = False,
+        viewport: tuple[int, int] | None = None,
     ) -> dict[str, Any]:
-        """Navigate, optionally returning a token-bounded first page of text and actions."""
+        """Navigate once. A PNG destination explicitly selects isolated Fidelity."""
+        if screenshot is not None or full_page is not False or viewport is not None:
+            from aerobrowse.screenshots import output_path, validate_options
+
+            with self._lock:
+                try:
+                    validate_options(full_page, viewport)
+                    if screenshot is None:
+                        raise AeroError(
+                            "INVALID_ARGUMENT", "Capture options require screenshot"
+                        )
+                    path = output_path(screenshot)
+                    result = self._call(
+                        "navigate",
+                        url,
+                        force_fidelity=True,
+                        compact=compact,
+                        max_tokens=max_tokens,
+                        capture_viewport=viewport,
+                    )
+                    if result.get("success"):
+                        self.screenshot(path, full_page=full_page)
+                    return result
+                except AeroError as exc:
+                    return self._finish(
+                        "screenshot", exc.result(), uuid.uuid4().hex, time.monotonic()
+                    )
         prewarm()
         return self._call(
             "navigate",
@@ -214,12 +244,38 @@ class AeroBrowser:
             "wait", action_id, generation, timeout_ms, name=name, role=role
         )
 
-    def screenshot(self) -> bytes:
-        result = self._call("screenshot")
+    def screenshot(
+        self,
+        path: str | Path | None = None,
+        *,
+        full_page: bool = False,
+        viewport: tuple[int, int] | None = None,
+    ) -> bytes:
+        """Return PNG bytes and optionally create a new local file."""
+        from aerobrowse.screenshots import output_path, save_png, validate_options
+
+        validate_options(full_page, viewport)
+        target = output_path(path) if path is not None else None
+        with self._lock:
+            if self.active_engine == "turbo" and self.current_url:
+                page = self._call(
+                    "navigate",
+                    self.current_url,
+                    force_fidelity=True,
+                    capture_viewport=viewport,
+                )
+                if not page.get("success"):
+                    error = page["error"]
+                    raise AeroError(error["code"], error["message"])
+                viewport = None
+            result = self._call("screenshot", full_page=full_page, viewport=viewport)
         if not result.get("success"):
             error = result["error"]
             raise AeroError(error["code"], error["message"])
-        return base64.b64decode(result["data"], validate=True)
+        data = base64.b64decode(result["data"], validate=True)
+        if target is not None:
+            save_png(target, data)
+        return data
 
     def tabs(self) -> dict[str, Any]:
         return self._call("tabs")

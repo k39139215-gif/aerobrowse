@@ -6,7 +6,7 @@ mod native_mcp;
 mod native_network;
 
 use aerobrowse::cli::{run_stdio_session, security, TurboEngine};
-use clap::{Parser, Subcommand};
+use clap::{Args, CommandFactory, Parser, Subcommand};
 use futures_util::{stream, StreamExt};
 use serde_json::json;
 use std::io::{self, Write};
@@ -23,12 +23,50 @@ struct Cli {
     #[command(subcommand)]
     command: Commands,
 }
+#[derive(Args)]
+struct Capture {
+    /// Save a new PNG using isolated Chromium (single URL only).
+    #[arg(long, value_name="OUTPUT.png", value_parser=png_path)]
+    screenshot: Option<std::path::PathBuf>,
+    /// Include the entire document within the screenshot pixel budget.
+    #[arg(long, requires = "screenshot")]
+    full_page: bool,
+    /// Chromium viewport in CSS pixels (1..=4096 on each axis).
+    #[arg(long, requires="screenshot", value_name="WxH", value_parser=viewport)]
+    viewport: Option<(u32, u32)>,
+}
+
+fn viewport(value: &str) -> Result<(u32, u32), String> {
+    let dimension = |n: &str| {
+        n.parse::<u32>()
+            .ok()
+            .filter(|v| (1..=4096).contains(v) && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    value
+        .split_once(['x', 'X'])
+        .and_then(|(w, h)| Some((dimension(w)?, dimension(h)?)))
+        .ok_or_else(|| "expected WxH with dimensions 1 to 4096".into())
+}
+
+fn png_path(value: &str) -> Result<std::path::PathBuf, String> {
+    let path = std::path::PathBuf::from(value);
+    if !path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("png"))
+    {
+        return Err("expected a .png output path".into());
+    }
+    Ok(path)
+}
+
 #[derive(Subcommand)]
 enum Commands {
     Fetch {
         url: String,
         #[arg(short, long)]
         fidelity: bool,
+        #[command(flatten)]
+        capture: Capture,
     },
     /// Fetch pages concurrently (default 4, range 1..=32). Write successful pages
     /// in input order, separated by a horizontal rule. Any failed URL exits 1.
@@ -41,6 +79,8 @@ enum Commands {
         /// Report original and extracted cl100k_base token counts on stderr.
         #[arg(long)]
         tokens: bool,
+        #[command(flatten)]
+        capture: Capture,
     },
     /// Persistent bounded HTTP retrieval over newline-delimited JSON.
     TurboSession,
@@ -69,10 +109,28 @@ enum Commands {
 
 fn main() -> ExitCode {
     let command = Cli::parse().command;
+    if let Commands::Markdown {
+        ref urls,
+        ref capture,
+        tokens,
+        ..
+    } = command
+    {
+        if capture.screenshot.is_some() && (urls.len() != 1 || tokens) {
+            Cli::command()
+                .error(
+                    clap::error::ErrorKind::ArgumentConflict,
+                    "--screenshot requires one URL and cannot be combined with --tokens",
+                )
+                .exit();
+        }
+    }
     // A short-lived Markdown command can multiplex its HTTP requests on the
     // calling thread. Keep the existing multi-thread runtime for every session.
     let mut builder = match command {
-        Commands::Markdown { .. } => Builder::new_current_thread(),
+        Commands::Markdown { ref capture, .. } if capture.screenshot.is_none() => {
+            Builder::new_current_thread()
+        }
         _ => Builder::new_multi_thread(),
     };
     match builder.enable_all().build() {
@@ -88,8 +146,14 @@ async fn run(command: Commands) -> ExitCode {
     let result = match command {
         #[cfg(all(feature = "native-js", target_os = "linux"))]
         Commands::JsWorker => return aerobrowse::cli::run_worker(),
-        Commands::Fetch { url, fidelity } => {
-            if fidelity {
+        Commands::Fetch {
+            url,
+            fidelity,
+            capture,
+        } => {
+            if let Some(path) = capture.screenshot {
+                capture_page(&url, &path, capture.viewport, capture.full_page).await
+            } else if fidelity {
                 match fidelity::FidelitySession::launch().await {
                     Err(code) => Err(code),
                     Ok(mut session) => session.navigate(&url).await.and_then(|v| {
@@ -109,7 +173,28 @@ async fn run(command: Commands) -> ExitCode {
             urls,
             concurrency,
             tokens,
+            capture,
         } => {
+            if let Some(path) = capture.screenshot {
+                return match capture_page(&urls[0], &path, capture.viewport, capture.full_page)
+                    .await
+                {
+                    Ok(page) => {
+                        let mut stdout = io::stdout().lock();
+                        if writeln!(stdout, "{}", page["markdown"].as_str().unwrap_or_default())
+                            .is_ok()
+                        {
+                            ExitCode::SUCCESS
+                        } else {
+                            ExitCode::FAILURE
+                        }
+                    }
+                    Err(code) => {
+                        eprintln!("{code}");
+                        ExitCode::FAILURE
+                    }
+                };
+            }
             return match markdown(&urls, usize::from(concurrency), tokens).await {
                 Ok(status) => status,
                 Err(code) => {
@@ -190,6 +275,30 @@ async fn run(command: Commands) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+async fn capture_page(
+    url: &str,
+    path: &std::path::Path,
+    viewport: Option<(u32, u32)>,
+    full_page: bool,
+) -> Result<serde_json::Value, String> {
+    let mut session = fidelity::FidelitySession::launch().await?;
+    let result = session.capture_page(url, viewport, full_page).await;
+    session.close().await?;
+    let (page, png) = result?;
+    let mut output = std::fs::OpenOptions::new();
+    output.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        output.mode(0o600);
+    }
+    output
+        .open(path)
+        .and_then(|mut file| file.write_all(&png))
+        .map_err(|_| "SCREENSHOT_WRITE_FAILED")?;
+    Ok(page)
 }
 
 const MARKDOWN_CONCURRENCY: u8 = 4;

@@ -99,7 +99,13 @@ class AeroBrowser:
             self._snapshot = result
         return result
 
-    def fetch(self, url: str, force_fidelity: bool = False) -> dict[str, Any]:
+    def fetch(
+        self,
+        url: str,
+        force_fidelity: bool = False,
+        *,
+        capture_viewport: tuple[int, int] | None = None,
+    ) -> dict[str, Any]:
         with self._lock:
             # Start exact tokenizer initialization before importing the static
             # transport and parser. The daemon work overlaps network startup.
@@ -115,7 +121,12 @@ class AeroBrowser:
             with defer_output_measurement():
                 if live:
                     # Keep cookies and history in the active tab after escalation.
-                    result = self._get_fidelity().navigate(url)
+                    fidelity = self._get_fidelity()
+                    result = (
+                        fidelity.navigate(url, viewport=capture_viewport)
+                        if capture_viewport is not None
+                        else fidelity.navigate(url)
+                    )
                 else:
                     result = self.turbo.fetch(url)
                     if (
@@ -216,7 +227,9 @@ class AeroBrowser:
                 )
             )
 
-    def screenshot(self) -> bytes:
+    def screenshot(
+        self, *, full_page: bool = False, viewport: tuple[int, int] | None = None
+    ) -> bytes:
         with self._lock:
             sync = self._interactive()
             if sync is not None:
@@ -225,7 +238,9 @@ class AeroBrowser:
                     error.get("code", "STALE_ACTION_ID"),
                     error.get("message", "Refresh snapshot"),
                 )
-            return self._get_fidelity().screenshot()
+            return self._get_fidelity().screenshot(
+                full_page=full_page, viewport=viewport
+            )
 
     def tabs(self) -> dict[str, Any]:
         with self._lock:

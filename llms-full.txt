@@ -150,6 +150,41 @@ Low-level engine classes remain trusted internal embedding APIs. See [SECURITY.m
 The CI browser job provisions namespace permissions on its disposable Ubuntu
 runner; production hosts must provision their own restricted execution environment.
 
+## Screenshot checks
+
+Use a new PNG filename for each capture. Both CLIs support `fetch`. The standalone
+Rust CLI also supports a single `markdown` URL with a screenshot (without `--tokens`).
+
+```sh
+aerobrowse fetch https://example.org --screenshot desktop.png --viewport 1280x800
+aerobrowse markdown https://example.org --screenshot mobile.png --viewport 390x844 --full-page
+```
+
+```python
+from aerobrowse import AeroBrowser
+
+with AeroBrowser() as browser:
+    result = browser.fetch("https://example.org", screenshot="initial.png", viewport=(800, 600))
+    if result["success"]:
+        png = browser.screenshot("full.png", full_page=True)
+    else:
+        print(result["error"]["code"])
+```
+
+Capture selects isolated Chromium directly. Ordinary Rust Markdown stays on Turbo.
+Use the Linux isolation setup above and point `AEROBROWSE_CHROMIUM` at the Chromium
+executable for native capture. Missing isolation fails closed with
+`NETWORK_ISOLATION_UNAVAILABLE` or `RESOURCE_ISOLATION_UNAVAILABLE`. The CLI
+closes the browser. The SDK keeps it open for visual checks until context exit.
+Calling `screenshot()` after a static fetch loads the tracked URL again in Fidelity.
+Use `fetch(..., screenshot=...)` for a single navigation. Wait for specific UI
+content before taking a later screenshot if rendering is asynchronous.
+
+A viewport is 1–4096 CSS pixels per axis and persists on the tab. Full-page capture
+is limited to 16,384 pixels per axis and 16,777,216 pixels total. Existing response
+limits still apply. Screenshots can contain private data. Existing files are never
+overwritten. A write failure returns `SCREENSHOT_WRITE_FAILED`.
+
 ## Python API
 
 ```python

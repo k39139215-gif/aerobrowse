@@ -9,10 +9,20 @@ from typing import Any
 
 
 def cmd_fetch(args: Any) -> None:
+    from aerobrowse.errors import AeroError
     from aerobrowse.sdk import AeroBrowser
 
-    with AeroBrowser(default_mode="fidelity" if args.js else "auto") as browser:
-        result = browser.fetch(args.url, force_fidelity=args.js)
+    try:
+        with AeroBrowser(default_mode="fidelity" if args.js else "auto") as browser:
+            result = browser.fetch(
+                args.url,
+                force_fidelity=args.js,
+                screenshot=args.screenshot,
+                full_page=args.full_page,
+                viewport=args.viewport,
+            )
+    except AeroError as exc:
+        result = exc.result()
     print(json.dumps(result, ensure_ascii=False))
     if not result.get("success"):
         raise SystemExit(1)
@@ -52,6 +62,20 @@ def cmd_bench(args: Any) -> None:
     print(json.dumps(run(args.url), ensure_ascii=False, indent=2))
 
 
+def _viewport(value: str) -> tuple[int, int]:
+    width, _, height = value.lower().partition("x")
+    if not (
+        width.isascii()
+        and height.isascii()
+        and width.isdecimal()
+        and height.isdecimal()
+        and 1 <= int(width) <= 4096
+        and 1 <= int(height) <= 4096
+    ):
+        raise argparse.ArgumentTypeError("expected WxH with dimensions 1 to 4096")
+    return int(width), int(height)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Hybrid HTTP and isolated Chromium browsing"
@@ -71,6 +95,18 @@ def main() -> None:
         "-a",
         action="store_true",
         help="Accepted for compatibility; JSON includes actions",
+    )
+    fetch.add_argument(
+        "--screenshot", metavar="OUTPUT.png", help="Capture in isolated Chromium"
+    )
+    fetch.add_argument(
+        "--full-page", action="store_true", help="Include content below the fold"
+    )
+    fetch.add_argument(
+        "--viewport",
+        type=_viewport,
+        metavar="WxH",
+        help="Set Chromium viewport in CSS pixels",
     )
     fetch.set_defaults(func=cmd_fetch)
     mcp = sub.add_parser("mcp")
@@ -92,6 +128,12 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "mcp" and args.native_binary and args.engine != "native":
         parser.error("--native-binary requires --engine native")
+    if (
+        args.command == "fetch"
+        and (args.full_page or args.viewport)
+        and not args.screenshot
+    ):
+        parser.error("--full-page or --viewport requires --screenshot")
     args.func(args)
 
 
