@@ -252,6 +252,7 @@ class AeroBrowser:
         directory: str | Path,
         *,
         concurrency: int = 1,
+        block_resources: str | None = None,
         viewport: tuple[int, int] | None = None,
         full_page: bool = False,
         policy: NetworkPolicy | None = None,
@@ -259,6 +260,7 @@ class AeroBrowser:
     ) -> dict[str, Any]:
         """Capture with fresh contexts and return file metadata in input order."""
         from aerobrowse.screenshots import (
+            parse_resources,
             save_png,
             validate_concurrency,
             validate_options,
@@ -267,6 +269,8 @@ class AeroBrowser:
 
         validate_options(full_page, viewport)
         validate_concurrency(concurrency)
+        if block_resources is not None:
+            parse_resources(block_resources)
         if (
             not isinstance(urls, list)
             or not urls
@@ -289,7 +293,10 @@ class AeroBrowser:
             defer_output_measurement(),
         ):
             # These internal replies carry binary data, not text snapshots.
-            ready = browser._call("start_capture")
+            options = (
+                {} if block_resources is None else {"block_resources": block_resources}
+            )
+            ready = browser._call("start_capture", **options)
             if not ready.get("success"):
                 raise AeroError(ready["error"]["code"], ready["error"]["message"])
             boot_ms = (time.monotonic() - started) * 1000
@@ -334,6 +341,7 @@ class AeroBrowser:
             "engine": "fidelity",
             "boot_ms": boot_ms,
             "pages": [pages[i] for i in range(1, len(urls) + 1)],
+            **({"blocked": result["blocked"]} if block_resources is not None else {}),
         }
 
     def screenshot(

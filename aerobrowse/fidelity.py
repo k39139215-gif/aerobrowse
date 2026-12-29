@@ -22,6 +22,7 @@ from aerobrowse.errors import AeroError
 from aerobrowse.isolation import IsolatedLauncher
 from aerobrowse.portable import LIMIT, RUNTIME, state_cookies, upload_value
 from aerobrowse.pruner import SemanticPruner
+from aerobrowse.screenshots import ResourceFilter
 from aerobrowse.security import NetworkPolicy, SafeTransport
 from aerobrowse.tokens import measure_output
 
@@ -98,6 +99,7 @@ class FidelityEngine:
         self.policy = policy or NetworkPolicy()
         self.transport = SafeTransport(self.policy)
         self.headless, self.block_heavy = headless, block_heavy_resources
+        self._batch_filter: ResourceFilter | None = None
         self.playwright: Any = None
         self.browser: Any = None
         self.current_context: Any = None
@@ -116,7 +118,13 @@ class FidelityEngine:
         self._broker_slots: asyncio.Semaphore | None = None
         self._captures: dict[asyncio.Task[bytes], tuple[int, FidelityEngine]] = {}
 
-    def start_browser(self, *, screenshot_batch: bool = False) -> None:
+    def start_browser(
+        self, *, screenshot_batch: bool = False, block_resources: str | None = None
+    ) -> None:
+        if screenshot_batch:
+            self._batch_filter = (
+                ResourceFilter(block_resources) if block_resources is not None else None
+            )
         if self.browser and not self.browser.is_connected():
             self.close()
             raise AeroError(
@@ -165,6 +173,7 @@ class FidelityEngine:
                 "INVALID_ARGUMENT", "A dedicated screenshot batch is required"
             )
         child = FidelityEngine(policy=self.policy)
+        child._batch_filter = self._batch_filter
         child.browser = self.browser
         try:
             child.policy.validate(url)
@@ -239,6 +248,7 @@ class FidelityEngine:
         self, index: int, url: str, viewport: tuple[int, int] | None, full_page: bool
     ) -> None:
         child = FidelityEngine(policy=self.policy)
+        child._batch_filter = self._batch_filter
         child.browser = self.browser
         if self._broker_slots is None:
             self._broker_slots = asyncio.Semaphore(8)
@@ -352,6 +362,11 @@ class FidelityEngine:
                 > self.policy.limits.redirects
             ):
                 raise AeroError("TOO_MANY_REDIRECTS", "Worker redirect limit exceeded")
+            if self._batch_filter and self._batch_filter.blocks(
+                request.resource_type, request.url
+            ):
+                await async_route.abort("blockedbyclient")
+                return
             if self._broker_slots is None:
                 self._broker_slots = asyncio.Semaphore(8)
             async with self._broker_slots:
@@ -586,6 +601,13 @@ class FidelityEngine:
         if main_frame:
             self._network_errors[page] = error
 
+    def _skip_resource(self, request: Any) -> bool:
+        if self.block_heavy and request.resource_type in {"image", "media", "font"}:
+            return True
+        return self._batch_filter is not None and self._batch_filter.blocks(
+            request.resource_type, request.url
+        )
+
     def _broker(self, route: Any) -> Any:
         if not hasattr(route, "fulfill_async"):
             return self._broker_sync(route)
@@ -599,7 +621,7 @@ class FidelityEngine:
                 > self.policy.limits.redirects
             ):
                 raise AeroError("TOO_MANY_REDIRECTS", "Browser redirect limit exceeded")
-            if self.block_heavy and request.resource_type in {"image", "media", "font"}:
+            if self._skip_resource(request):
                 route.abort("blockedbyclient")
                 return
             response = self.transport._browser_request(
@@ -644,7 +666,7 @@ class FidelityEngine:
                 > self.policy.limits.redirects
             ):
                 raise AeroError("TOO_MANY_REDIRECTS", "Browser redirect limit exceeded")
-            if self.block_heavy and request.resource_type in {"image", "media", "font"}:
+            if self._skip_resource(request):
                 await route.abort_async()
                 return
             if self._broker_slots is None:

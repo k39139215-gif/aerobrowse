@@ -99,6 +99,22 @@ The default is 1. A free slot starts the next URL. File names (`0001.png`,
 out of order. The first observed error stops the batch and closes the worker.
 Files already written are kept and existing files are never overwritten.
 
+Resource blocking is off by default. For screenshot batches, add
+`--block-resources media,font,tracker` or pass `block_resources="media,font,tracker"`
+to `screenshot_batch`. Choose any combination of these comma-separated names.
+
+- `media` skips requests Chromium classifies as audio or video.
+- `font` skips downloaded fonts. Fallback fonts can change text spacing and icons.
+- `image` skips images, including maps and diagrams. Select it explicitly.
+- `tracker` skips subresources on `google-analytics.com`, `googletagmanager.com`,
+  `doubleclick.net`, `googlesyndication.com` and their subdomains. This small
+  list can also affect scripts that a page needs.
+
+Documents still go through normal network checks. Filtered runs add a
+`blocked` object with batch-wide request counts by category. A request matching
+both a resource type and a tracker host counts once under its resource type.
+Keep blocking off for visual comparisons that need the page's original assets.
+
 On Linux, screenshot batches prefer the matching Playwright Chromium Headless
 Shell when installed, to reduce the number of threads per context. Otherwise
 they use the regular isolated Chromium executable. The same resource limits

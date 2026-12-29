@@ -18,6 +18,7 @@ def cmd_fetch(args: Any) -> None:
                 args.url,
                 args.screenshot_dir,
                 concurrency=args.concurrency or 1,
+                block_resources=args.block_resources,
                 viewport=args.viewport,
                 full_page=args.full_page,
             )
@@ -87,7 +88,8 @@ def _viewport(value: str) -> tuple[int, int]:
 
 
 def main() -> None:
-    from aerobrowse.screenshots import MAX_CONCURRENCY
+    from aerobrowse.errors import AeroError
+    from aerobrowse.screenshots import MAX_CONCURRENCY, parse_resources
 
     parser = argparse.ArgumentParser(
         description="Hybrid HTTP and isolated Chromium browsing"
@@ -125,6 +127,11 @@ def main() -> None:
         help="Maximum simultaneous screenshot contexts (default 1, requires --screenshot-dir)",
     )
     fetch.add_argument(
+        "--block-resources",
+        metavar="TYPES",
+        help="Skip comma-separated media, font, image or tracker requests in screenshot batches (default off)",
+    )
+    fetch.add_argument(
         "--full-page", action="store_true", help="Include content below the fold"
     )
     fetch.add_argument(
@@ -151,6 +158,13 @@ def main() -> None:
     bench.add_argument("url")
     bench.set_defaults(func=cmd_bench)
     args = parser.parse_args()
+    if args.command == "fetch" and args.block_resources is not None:
+        if args.screenshot_dir is None:
+            parser.error("--block-resources requires --screenshot-dir")
+        try:
+            parse_resources(args.block_resources)
+        except AeroError as exc:
+            parser.error(f"--block-resources: {exc.message}")
     if args.command == "mcp" and args.native_binary and args.engine != "native":
         parser.error("--native-binary requires --engine native")
     if args.command == "fetch" and len(args.url) > 1 and args.screenshot_dir is None:

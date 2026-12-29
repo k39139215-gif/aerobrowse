@@ -2,10 +2,56 @@
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from aerobrowse.errors import AeroError
 
 MAX_CONCURRENCY = 5
+_RESOURCE_TYPES = frozenset({"media", "font", "image", "tracker"})
+_TRACKER_HOSTS = (
+    "google-analytics.com",
+    "googletagmanager.com",
+    "doubleclick.net",
+    "googlesyndication.com",
+)
+
+
+def parse_resources(value: str) -> frozenset[str]:
+    if isinstance(value, str) and len(value) <= 128:
+        names = frozenset(part.strip().lower() for part in value.split(","))
+        if names <= _RESOURCE_TYPES:
+            return names
+    raise AeroError(
+        "INVALID_ARGUMENT",
+        "Use a comma-separated list of media, font, image or tracker",
+    )
+
+
+class ResourceFilter:
+    """One batch's explicit subresource exclusions and aggregate counts."""
+
+    def __init__(self, value: str):
+        self.selected = parse_resources(value)
+        self.counts: dict[str, int] = {}
+
+    def blocks(self, kind: str, url: str) -> bool:
+        if kind == "document":
+            return False
+        if kind not in self.selected:
+            if "tracker" not in self.selected:
+                return False
+            try:
+                host = (urlsplit(url).hostname or "").rstrip(".")
+            except ValueError:
+                return False
+            if not any(
+                host == domain or host.endswith("." + domain)
+                for domain in _TRACKER_HOSTS
+            ):
+                return False
+            kind = "tracker"
+        self.counts[kind] = self.counts.get(kind, 0) + 1
+        return True
 
 
 def validate_concurrency(concurrency: int) -> None:

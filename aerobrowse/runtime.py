@@ -823,14 +823,19 @@ def _execute_browser(
             "Fidelity requires enforced aggregate quotas",
         )
     if operation == "start_capture":
-        browser._get_fidelity().start_browser(screenshot_batch=True)
+        browser._get_fidelity().start_browser(screenshot_batch=True, **kwargs)
         return {"success": True}
-    if operation == "capture_next":
-        index, png = browser._get_fidelity().capture_next(*args, **kwargs)
-        return {"success": True, "index": index, "data": base64.b64encode(png).decode()}
-    if operation == "capture_url":
-        png = browser._get_fidelity().capture_isolated(*args, **kwargs)
-        return {"success": True, "data": base64.b64encode(png).decode()}
+    if operation in {"capture_next", "capture_url"}:
+        engine = browser._get_fidelity()
+        reply: dict[str, Any] = {"success": True}
+        if operation == "capture_next":
+            reply["index"], png = engine.capture_next(*args, **kwargs)
+        else:
+            png = engine.capture_isolated(*args, **kwargs)
+        reply["data"] = base64.b64encode(png).decode()
+        if engine._batch_filter is not None:
+            reply["blocked"] = dict(engine._batch_filter.counts)
+        return reply
     value = getattr(browser, methods[operation])(*args, **kwargs)
     if not quotas and isinstance(value, dict) and value.get("needs_fidelity"):
         raise AeroError(
