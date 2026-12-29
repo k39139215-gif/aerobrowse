@@ -1,7 +1,7 @@
 // Evaluated in an isolated world. A stalled webfont or throttled frame must
 // not consume the entire capture deadline.
 async function waitForScreenshot(viewport = false) {
-    let timer;
+    let timer, scriptTimer;
     const listeners = new AbortController();
     const deadline = new Promise(resolve => {
         timer = setTimeout(() => resolve(false), 2000);
@@ -14,7 +14,8 @@ async function waitForScreenshot(viewport = false) {
         element.addEventListener("error", resolve, options);
     });
     // Controls may be populated by a second script inserted during load.
-    // Recheck after painting without resetting the original two-second timer.
+    // Give async work a short grace period. Analytics or redirects should
+    // never force a load fallback on their own.
     const seen = new Set();
     const pendingScripts = () => {
         const pending = [];
@@ -33,9 +34,16 @@ async function waitForScreenshot(viewport = false) {
     };
     try {
         if (!viewport) return await paint();
-        let scripts = pendingScripts();
+        let grace;
+        let scripts = [];
         do {
-            if (!await settle(scripts)) return false;
+            let expired = false;
+            if (scripts.length) {
+                grace ??= new Promise(resolve => {
+                    scriptTimer = setTimeout(() => resolve(false), 600);
+                });
+                expired = !await Promise.race([settle(scripts), grace]);
+            }
             const styles = [];
             for (const link of document.querySelectorAll('link[rel~="stylesheet" i][href]')) {
                 if (link.disabled || link.sheet || (link.media && !matchMedia(link.media).matches)) continue;
@@ -58,11 +66,13 @@ async function waitForScreenshot(viewport = false) {
             }
             if (!await settle(images)) return false;
             if (!await paint()) return false;
+            if (expired) break;
             scripts = pendingScripts();
         } while (scripts.length);
         return true;
     } finally {
         listeners.abort();
+        clearTimeout(scriptTimer);
         clearTimeout(timer);
     }
 }
