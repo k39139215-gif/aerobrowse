@@ -1089,6 +1089,11 @@ impl FidelitySession {
     }
 
     async fn capture_png(&mut self, full_page: bool) -> Result<(Value, Vec<u8>), String> {
+        if self.context.is_none() {
+            self.refresh_action_world().await?;
+        }
+        self.evaluate(include_str!("../../aerobrowse/screenshot_ready.js").to_owned())
+            .await?;
         let mut params = json!({"format":"png"});
         if full_page {
             let layout = self.call("Page.getLayoutMetrics", json!({}), true).await?;

@@ -93,7 +93,8 @@ def test_sdk_capture(site, tmp_path):
     policy = NetworkPolicy(allow_networks=("127.0.0.1/32",))
     with AeroBrowser(default_mode="turbo", policy=policy) as browser:
         result = browser.fetch(site + "/form", screenshot=path, viewport=(400, 64))
-        assert result["success"] and result["engine"] == "fidelity", result
+        assert result["success"], result
+        assert result["engine"] == "fidelity", result
         assert dimensions(path.read_bytes()) == (400, 64)
         assert path.stat().st_mode & 0o077 == 0
         assert dimensions(browser.screenshot()) == (400, 64)
@@ -183,7 +184,8 @@ def test_explicit_screenshot_after_static_fetch(site, tmp_path):
     policy = NetworkPolicy(allow_networks=("127.0.0.1/32",))
     with AeroBrowser(default_mode="turbo", policy=policy) as browser:
         result = browser.fetch(site + "/form")
-        assert result["success"] and browser.active_engine == "turbo"
+        assert result["success"], result
+        assert browser.active_engine == "turbo"
         assert dimensions(
             browser.screenshot(tmp_path / "after.png", viewport=(320, 240))
         ) == (320, 240)
@@ -213,7 +215,14 @@ def test_full_page_pixel_limit():
     engine = FidelityEngine()
     page = MagicMock()
     engine.current_page = page
-    client = page.context.new_cdp_session.return_value
+    paint = MagicMock()
+    paint.send.side_effect = [
+        {"frameTree": {"frame": {"id": "main"}}},
+        {"executionContextId": 1},
+        {"result": {"value": True}},
+    ]
+    client = MagicMock()
+    page.context.new_cdp_session.side_effect = [paint, client]
     client.send.return_value = {"cssContentSize": {"width": 4096, "height": 4097}}
     with (
         patch.object(engine, "_ensure_page", return_value=page),
@@ -221,6 +230,7 @@ def test_full_page_pixel_limit():
     ):
         engine.screenshot(full_page=True)
     assert error.value.code == "RESPONSE_TOO_LARGE"
+    paint.detach.assert_called_once()
     client.detach.assert_called_once()
     page.screenshot.assert_not_called()
 
@@ -250,3 +260,57 @@ def test_viewport_applies_before_scripts_and_capture_keeps_cursor(tmp_path):
         assert page["success"], page
         assert "Width is 777" in page["markdown"]
         assert browser.snapshot(cursor=page["next_cursor"], max_tokens=1024)["success"]
+
+
+def test_capture_waits_in_isolated_world_before_png():
+    from aerobrowse.fidelity import FidelityEngine
+
+    engine = FidelityEngine()
+    page = MagicMock()
+    engine.current_page = page
+    events = []
+    page.screenshot.side_effect = lambda **kw: events.append("png") or b"png"
+    with (
+        patch.object(engine, "_ensure_page", return_value=page),
+        patch("aerobrowse.fidelity.ActionContext") as context,
+    ):
+        world = context.return_value
+        world._evaluate.side_effect = lambda *a, **kw: events.append("ready")
+        engine.screenshot()
+        assert events == ["ready", "png"]
+        assert context.call_args.kwargs["install_actions"] is False
+        assert world._evaluate.call_args.kwargs["await_promise"] is True
+        world.close.assert_called_once()
+
+
+@pytest.mark.parametrize("stalled", [False, True])
+def test_paint_wait_orders_fonts_and_frames_and_bounds_stalls(stalled):
+    from importlib.resources import files
+
+    script = files("aerobrowse").joinpath("screenshot_ready.js").read_text("utf-8")
+    node = files("playwright").joinpath(
+        "driver", "node.exe" if os.name == "nt" else "node"
+    )
+    harness = """
+    const events = [];
+    const document = {fonts: {ready: new Promise(resolve => {
+        if (!STALLED) setTimeout(() => {events.push('fonts'); resolve(document.fonts)}, 20)
+    })}};
+    const requestAnimationFrame = callback => setImmediate(() => {
+        events.push('frame'); callback();
+    });
+    """
+    proc = subprocess.run(
+        [
+            str(node),
+            "-e",
+            harness.replace("STALLED", json.dumps(stalled))
+            + "Promise.resolve("
+            + script
+            + ").then(() => console.log(JSON.stringify(events)))",
+        ],
+        capture_output=True,
+        check=True,
+        timeout=6,
+    )
+    assert json.loads(proc.stdout) == ([] if stalled else ["fonts", "frame", "frame"])

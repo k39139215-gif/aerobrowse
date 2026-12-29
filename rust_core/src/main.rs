@@ -287,17 +287,19 @@ async fn capture_page(
     let result = session.capture_page(url, viewport, full_page).await;
     session.close().await?;
     let (page, png) = result?;
-    let mut output = std::fs::OpenOptions::new();
+    use tokio::io::AsyncWriteExt;
+    let mut output = tokio::fs::OpenOptions::new();
     output.write(true).create_new(true);
     #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        output.mode(0o600);
-    }
-    output
+    output.mode(0o600);
+    let mut file = output
         .open(path)
-        .and_then(|mut file| file.write_all(&png))
+        .await
         .map_err(|_| "SCREENSHOT_WRITE_FAILED")?;
+    file.write_all(&png)
+        .await
+        .map_err(|_| "SCREENSHOT_WRITE_FAILED")?;
+    file.flush().await.map_err(|_| "SCREENSHOT_WRITE_FAILED")?;
     Ok(page)
 }
 

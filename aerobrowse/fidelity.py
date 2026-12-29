@@ -7,6 +7,7 @@ import re
 import sys
 import time
 import uuid
+from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -814,6 +815,14 @@ class FidelityEngine:
         try:
             if viewport is not None:
                 self._resize(page, viewport)
+            world = ActionContext(
+                page, world_name="AeroBrowse paint", install_actions=False
+            )
+            try:
+                script = files("aerobrowse").joinpath("screenshot_ready.js")
+                world._evaluate(script.read_text("utf-8"), await_promise=True)
+            finally:
+                world.close()
             clip = None
             if full_page:
                 # Freeze the clip before painting so a growing page cannot enlarge it.
