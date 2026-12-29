@@ -180,16 +180,13 @@ class FidelityEngine:
         try:
             page = self.current_context.new_page()
 
-            async def websocket_route(route: Any) -> None:
-                await self._websockets.route(route, page)
-
-            page.route_web_socket("**/*", websocket_route)
             self._brokers[page] = install_broker(
                 page,
                 self._broker,
                 self._broker_failed,
                 max_body_bytes=self.policy.limits.browser_body_bytes,
             )
+            self._websockets.install(page, self._brokers[page])
         except PlaywrightError:
             pending, self._pending_pages = self._pending_pages, []
             for candidate in pending:

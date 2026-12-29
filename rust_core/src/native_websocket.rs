@@ -8,7 +8,7 @@ use tokio_tungstenite::tungstenite::{
 };
 
 pub(super) const BINDING: &str = "__aeroSocketBinding";
-pub(super) const RUNTIME: &str = include_str!("websocket_runtime.js");
+pub(super) const RUNTIME: &str = include_str!("../../aerobrowse/websocket_runtime.js");
 const MESSAGE_LIMIT: usize = 256 * 1024;
 const TOTAL_LIMIT: usize = 8 * 1024 * 1024;
 

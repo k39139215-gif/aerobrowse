@@ -4,6 +4,7 @@ import base64
 import gzip
 import hashlib
 import json
+import logging
 import threading
 from collections.abc import Mapping
 from contextlib import contextmanager, suppress
@@ -95,6 +96,9 @@ class _Encodings:
                         self._indexed = IndexedEncoding(lambda: self._load(name))
                     except Exception:  # noqa: BLE001 - tokenizer data is an optional worker optimization
                         self._indexed_failed = True
+                        logging.getLogger(__name__).warning(
+                            "Tokenizer index unavailable or invalid, using full encoder"
+                        )
                 if self._indexed is not None:
                     return self._indexed
         with self._lock:
