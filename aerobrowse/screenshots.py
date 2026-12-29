@@ -5,6 +5,16 @@ from pathlib import Path
 
 from aerobrowse.errors import AeroError
 
+MAX_CONCURRENCY = 5
+
+
+def validate_concurrency(concurrency: int) -> None:
+    if type(concurrency) is not int or not 1 <= concurrency <= MAX_CONCURRENCY:
+        raise AeroError(
+            "INVALID_ARGUMENT",
+            f"Concurrency must be an integer from 1 to {MAX_CONCURRENCY}",
+        )
+
 
 def validate_options(full_page: bool, viewport: tuple[int, int] | None) -> None:
     if not isinstance(full_page, bool):
