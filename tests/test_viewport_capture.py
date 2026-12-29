@@ -61,7 +61,7 @@ def test_only_active_css_and_visible_images_delay_viewport():
 
 @pytest.mark.browser
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux Fidelity integration")
-@pytest.mark.parametrize("async_controls", [False, True])
+@pytest.mark.parametrize("async_controls", [False, True, "after-load"])
 def test_viewport_decodes_visible_image_before_offscreen_load(async_controls):
     from aerobrowse.fidelity import _fast_png
 
@@ -75,7 +75,16 @@ def test_viewport_decodes_visible_image_before_offscreen_load(async_controls):
                 body = b"""<!doctype html><body style="margin:0">
                     <img style="display:block" src="/visible">
                     <img style="position:absolute;top:900px" src="/below">"""
-                if async_controls:
+                if async_controls == "after-load":
+                    body = b"""<!doctype html><img src="/visible"><script>
+                        window.onload = () => {
+                            let script = document.createElement("script");
+                            script.src = "/controls";
+                            document.head.appendChild(script);
+                        };
+                    </script>"""
+                    pending.set()
+                elif async_controls:
                     body += b'<script async src="/controls"></script>'
             elif self.path == "/controls":
                 pending.wait(2)
@@ -105,12 +114,13 @@ def test_viewport_decodes_visible_image_before_offscreen_load(async_controls):
             "Runtime.evaluate",
             {
                 "expression": """[document.readyState, document.images[0].naturalWidth,
-                                 document.images[1].complete, !!document.querySelector('button')]""",
+                                 !!document.images[1]?.complete, !!document.querySelector('button')]""",
                 "returnByValue": True,
             },
         )
         assert pending.is_set()
-        assert state["result"]["value"] == ["interactive", 70, False, async_controls]
+        expected = "complete" if async_controls == "after-load" else "interactive"
+        assert state["result"]["value"] == [expected, 70, False, bool(async_controls)]
         return await _fast_png(client, clip, limit)
 
     engine = FidelityEngine(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))

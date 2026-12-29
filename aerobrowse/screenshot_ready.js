@@ -13,22 +13,29 @@ async function waitForScreenshot(viewport = false) {
         element.addEventListener("load", resolve, options);
         element.addEventListener("error", resolve, options);
     });
+    // Controls may be populated by a second script inserted during load.
+    // Recheck after painting without resetting the original two-second timer.
+    const seen = new Set();
+    const pendingScripts = () => {
+        const pending = [];
+        for (const script of document.scripts) {
+            if (!script.async || !script.src || seen.has(script)) continue;
+            seen.add(script);
+            if (performance.getEntriesByName(script.src, "resource").length) continue;
+            pending.push(loaded(script));
+        }
+        return pending;
+    };
+    const paint = async () => {
+        if (!await settle([document.fonts.ready])) return false;
+        if (!await Promise.race([frame(), deadline])) return false;
+        return Promise.race([frame(), deadline]);
+    };
     try {
-        if (viewport) {
-            // Async scripts can build visible controls after DOMContentLoaded.
-            // Include scripts they enqueue, within the same readiness deadline.
-            const seen = new Set();
-            while (document.readyState === "interactive") {
-                const pending = [];
-                for (const script of document.scripts) {
-                    if (!script.async || !script.src || seen.has(script)) continue;
-                    seen.add(script);
-                    if (performance.getEntriesByName(script.src, "resource").length) continue;
-                    pending.push(loaded(script));
-                }
-                if (!pending.length) break;
-                if (!await settle(pending)) return false;
-            }
+        if (!viewport) return await paint();
+        let scripts = pendingScripts();
+        do {
+            if (!await settle(scripts)) return false;
             const styles = [];
             for (const link of document.querySelectorAll('link[rel~="stylesheet" i][href]')) {
                 if (link.disabled || link.sheet || (link.media && !matchMedia(link.media).matches)) continue;
@@ -50,10 +57,10 @@ async function waitForScreenshot(viewport = false) {
                 images.push(image.decode().catch(() => {}));
             }
             if (!await settle(images)) return false;
-        }
-        if (!await settle([document.fonts.ready])) return false;
-        if (!await Promise.race([frame(), deadline])) return false;
-        return await Promise.race([frame(), deadline]);
+            if (!await paint()) return false;
+            scripts = pendingScripts();
+        } while (scripts.length);
+        return true;
     } finally {
         listeners.abort();
         clearTimeout(timer);
