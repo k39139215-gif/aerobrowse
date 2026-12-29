@@ -17,6 +17,7 @@ def cmd_fetch(args: Any) -> None:
             result = AeroBrowser.screenshot_batch(
                 args.url,
                 args.screenshot_dir,
+                concurrency=args.concurrency or 1,
                 viewport=args.viewport,
                 full_page=args.full_page,
             )
@@ -86,6 +87,8 @@ def _viewport(value: str) -> tuple[int, int]:
 
 
 def main() -> None:
+    from aerobrowse.screenshots import MAX_CONCURRENCY
+
     parser = argparse.ArgumentParser(
         description="Hybrid HTTP and isolated Chromium browsing"
     )
@@ -113,6 +116,13 @@ def main() -> None:
     )
     output.add_argument(
         "--screenshot", metavar="OUTPUT.png", help="Capture in isolated Chromium"
+    )
+    fetch.add_argument(
+        "-j",
+        "--concurrency",
+        type=int,
+        choices=range(1, MAX_CONCURRENCY + 1),
+        help="Maximum simultaneous screenshot contexts (default 1, requires --screenshot-dir)",
     )
     fetch.add_argument(
         "--full-page", action="store_true", help="Include content below the fold"
@@ -145,6 +155,12 @@ def main() -> None:
         parser.error("--native-binary requires --engine native")
     if args.command == "fetch" and len(args.url) > 1 and args.screenshot_dir is None:
         parser.error("multiple URLs require --screenshot-dir")
+    if (
+        args.command == "fetch"
+        and args.concurrency is not None
+        and args.screenshot_dir is None
+    ):
+        parser.error("--concurrency requires --screenshot-dir")
     if (
         args.command == "fetch"
         and (args.full_page or args.viewport)

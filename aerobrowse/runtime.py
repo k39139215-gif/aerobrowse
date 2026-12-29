@@ -803,7 +803,11 @@ def _execute_browser(
             )
         },
     }
-    if operation not in methods and operation not in {"start_capture", "capture_url"}:
+    if operation not in methods and operation not in {
+        "start_capture",
+        "capture_url",
+        "capture_next",
+    }:
         raise AeroError("UNSUPPORTED_OPERATION", "Unknown browser operation")
     if not quotas and operation not in {"navigate", "snapshot", "capabilities"}:
         raise AeroError(
@@ -819,8 +823,11 @@ def _execute_browser(
             "Fidelity requires enforced aggregate quotas",
         )
     if operation == "start_capture":
-        browser._get_fidelity().start_browser()
+        browser._get_fidelity().start_browser(screenshot_batch=True)
         return {"success": True}
+    if operation == "capture_next":
+        index, png = browser._get_fidelity().capture_next(*args, **kwargs)
+        return {"success": True, "index": index, "data": base64.b64encode(png).decode()}
     if operation == "capture_url":
         png = browser._get_fidelity().capture_isolated(*args, **kwargs)
         return {"success": True, "data": base64.b64encode(png).decode()}

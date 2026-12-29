@@ -81,24 +81,33 @@ Each URL uses a fresh browser context, page and network broker. Cookies, local s
 and session storage start empty even for repeated visits to the same origin.
 
 ```sh
-python -m aerobrowse.cli fetch --screenshot-dir shots --viewport 1280x720 https://example.org/ https://example.com/
+python -m aerobrowse.cli fetch --screenshot-dir shots -j 2 --viewport 1280x720 https://example.org/ https://example.com/
 ```
 
 ```python
 from aerobrowse import AeroBrowser
 
 report = AeroBrowser.screenshot_batch(
-    ["https://example.org/", "https://example.com/"], "captures", viewport=(1280, 720)
+    ["https://example.org/", "https://example.com/"], "captures",
+    viewport=(1280, 720), concurrency=2,
 )
 ```
 
-The batch saves only PNGs, numbered `0001.png`, `0002.png` in input order.
+Use `-j` or `--concurrency` with `--screenshot-dir` to run 1 to 5 contexts at once.
+The default is 1. A free slot starts the next URL. File names (`0001.png`,
+`0002.png`, ...) and report entries follow input order even when pages finish
+out of order. The first observed error stops the batch and closes the worker.
+Files already written are kept and existing files are never overwritten.
+
+On Linux, screenshot batches prefer the matching Playwright Chromium Headless
+Shell when installed, to reduce the number of threads per context. Otherwise
+they use the regular isolated Chromium executable. The same resource limits
+apply to the entire batch. Reduce concurrency if a worker reaches its quota.
 Use `--full-page` or `full_page=True` for bounded full-page captures.
 The report separates worker and browser startup (`boot_ms`) from each page's
 `elapsed_ms`, including context creation, navigation, paint settling, context
-cleanup and the file write. The first failure stops the batch and closes the worker.
-Existing files and earlier successful captures are preserved. Use a new output
-directory for another run. The standalone Rust CLI retains its single-URL capture interface.
+cleanup and the file write. Concurrent timings overlap, so use wall time for
+the batch total. The standalone Rust CLI retains its single-URL capture interface.
 
 ### 3. MCP Server
 

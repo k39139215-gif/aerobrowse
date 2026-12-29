@@ -8,7 +8,8 @@ import sys
 import time
 import uuid
 from importlib.resources import files
-from typing import TYPE_CHECKING, Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, TypedDict
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error as PlaywrightError
@@ -28,6 +29,42 @@ if TYPE_CHECKING:
     from aerobrowse.websocket_broker import WebSocketBroker
 
 log = logging.getLogger(__name__)
+_PAINT = (
+    files("aerobrowse").joinpath("screenshot_ready.js").read_text("utf-8")
+    + "\nwaitForScreenshot()"
+)
+
+
+class _Clip(TypedDict):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+def _capture_clip(size: dict[str, Any]) -> _Clip:
+    # Freeze the clip before painting so a growing page cannot enlarge it.
+    width, height = size["width"], size["height"]
+    if not (0 < width <= 16384 and 0 < height <= 16384 and width * height <= 16777216):
+        raise AeroError("RESPONSE_TOO_LARGE", "Screenshot exceeds pixel limit")
+    return {"x": 0, "y": 0, "width": width, "height": height}
+
+
+def _batch_executable(chromium: str) -> str:
+    """Prefer Playwright's matching Linux headless shell within the task budget."""
+    path = Path(chromium)
+    if path.parent.name != "chrome-linux64" or path.name != "chrome":
+        return chromium
+    build = path.parent.parent
+    if not re.fullmatch(r"chromium-[0-9]+", build.name):
+        return chromium
+    shell = build.with_name(build.name.replace("chromium-", "chromium_headless_shell-"))
+    binary = shell / "chrome-headless-shell-linux64" / "chrome-headless-shell"
+    if binary.is_file() and binary.resolve().is_relative_to(
+        build.parent.resolve() / shell.name
+    ):
+        return str(binary)
+    return chromium
 
 
 def _redirect_count(request: Any, limit: int) -> int:
@@ -77,8 +114,9 @@ class FidelityEngine:
         self._pending_pages: list[Any] = []
         self.max_tabs = 8
         self._broker_slots: asyncio.Semaphore | None = None
+        self._captures: dict[asyncio.Task[bytes], tuple[int, FidelityEngine]] = {}
 
-    def start_browser(self) -> None:
+    def start_browser(self, *, screenshot_batch: bool = False) -> None:
         if self.browser and not self.browser.is_connected():
             self.close()
             raise AeroError(
@@ -93,9 +131,10 @@ class FidelityEngine:
                         "Fidelity requires Linux network namespaces",
                     )
                 self.playwright = sync_playwright().start()
-                launcher = self.launcher.create(
-                    self.playwright.chromium.executable_path
-                )
+                executable = self.playwright.chromium.executable_path
+                if screenshot_batch and self.headless:
+                    executable = _batch_executable(executable)
+                launcher = self.launcher.create(executable)
                 try:
                     self.browser = self.playwright.chromium.launch(
                         executable_path=launcher,
@@ -147,6 +186,134 @@ class FidelityEngine:
         if self.browser.contexts:
             raise AeroError("CLEANUP_FAILED", "Screenshot context did not close")
         return png
+
+    async def _capture_page(self, page: Any, url: str, full_page: bool) -> bytes:
+        from playwright.async_api import CDPSession as AsyncCDPSession
+        from playwright.async_api import Page as AsyncPage
+
+        await asyncio.to_thread(self.policy.validate, url)
+        try:
+            target = AsyncPage(page._impl_obj)
+            await target.goto(url, wait_until="load", timeout=20000)
+        except PlaywrightError:
+            raise self._network_errors.get(page) or AeroError(
+                "NAVIGATION_FAILED", "Screenshot navigation failed"
+            ) from None
+        if error := self._network_errors.get(page):
+            raise error
+        try:
+            # Use the page's existing CDP session on Playwright's event loop.
+            # Its lifetime belongs to the broker, including during cancellation.
+            client = AsyncCDPSession(self._brokers[page]._impl_obj)
+            frame = (await client.send("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+            world = await client.send(
+                "Page.createIsolatedWorld",
+                {
+                    "frameId": frame,
+                    "worldName": "AeroBrowse paint",
+                },
+            )
+            ready = await client.send(
+                "Runtime.evaluate",
+                {
+                    "expression": _PAINT,
+                    "contextId": world["executionContextId"],
+                    "returnByValue": True,
+                    "awaitPromise": True,
+                },
+            )
+            if ready.get("exceptionDetails"):
+                raise AeroError("SCREENSHOT_FAILED", "Paint readiness failed")
+            clip = None
+            if full_page:
+                metrics = await client.send("Page.getLayoutMetrics")
+                clip = _capture_clip(metrics["cssContentSize"])
+            image = await target.screenshot(
+                type="png", full_page=full_page, clip=clip, timeout=5000
+            )
+        except PlaywrightError:
+            raise AeroError("SCREENSHOT_FAILED", "Chromium capture failed") from None
+        return self._check_png_size(image)
+
+    def _start_capture(
+        self, index: int, url: str, viewport: tuple[int, int] | None, full_page: bool
+    ) -> None:
+        child = FidelityEngine(policy=self.policy)
+        child.browser = self.browser
+        if self._broker_slots is None:
+            self._broker_slots = asyncio.Semaphore(8)
+        child._broker_slots = self._broker_slots
+        try:
+            page = child._ensure_page()
+            if viewport is not None:
+                child._resize(page, viewport)
+            # Run navigation on Playwright's owning loop, alongside its CDP callbacks.
+            task = self.browser._loop.create_task(
+                child._capture_page(page, url, full_page)
+            )
+            self._captures[task] = index, child
+        except BaseException:
+            child.browser = None
+            child.close()
+            raise
+
+    def _cancel_captures(self) -> None:
+        if not self._captures:
+            return
+        captures, self._captures = self._captures, {}
+        for task in captures:
+            task.cancel()
+
+        async def drain() -> None:
+            await asyncio.gather(*captures, return_exceptions=True)
+
+        try:
+            self.browser._sync(drain())
+        finally:
+            for _, child in captures.values():
+                child.browser = None
+                child.close()
+
+    def capture_next(
+        self,
+        additions: list[tuple[int, str]],
+        *,
+        concurrency: int,
+        viewport: tuple[int, int] | None,
+        full_page: bool,
+    ) -> tuple[int, bytes]:
+        """Fill available slots and return one PNG, keeping each IPC reply bounded."""
+        from aerobrowse.screenshots import validate_concurrency, validate_options
+
+        validate_concurrency(concurrency)
+        validate_options(full_page, viewport)
+        if (
+            self.browser is None
+            or self.current_context is not None
+            or not (1 <= len(self._captures) + len(additions) <= concurrency)
+        ):
+            raise AeroError("INVALID_ARGUMENT", "Invalid screenshot window")
+        try:
+            for index, url in additions:
+                self._start_capture(index, url, viewport, full_page)
+            done, _ = self.browser._sync(
+                asyncio.wait(self._captures, return_when=asyncio.FIRST_COMPLETED)
+            )
+            # Surface a sibling's failure before delivering any more output.
+            for task in done:
+                task.result()
+            task = next(t for t in self._captures if t in done)
+            index, child = self._captures.pop(task)
+            context = child.current_context
+            png = task.result()
+            child.browser = None
+            child.close()
+            if context in self.browser.contexts:
+                raise AeroError("CLEANUP_FAILED", "Screenshot context did not close")
+            return index, png
+        except BaseException:
+            self._cancel_captures()
+            raise
 
     def _ensure_page(self) -> Any:
         self.start_browser()
@@ -858,36 +1025,25 @@ class FidelityEngine:
                 page, world_name="AeroBrowse paint", install_actions=False
             )
             try:
-                script = files("aerobrowse").joinpath("screenshot_ready.js")
-                world._evaluate(
-                    script.read_text("utf-8") + "\nwaitForScreenshot()",
-                    await_promise=True,
-                )
+                world._evaluate(_PAINT, await_promise=True)
             finally:
                 world.close()
             clip = None
             if full_page:
-                # Freeze the clip before painting so a growing page cannot enlarge it.
                 client = page.context.new_cdp_session(page)
                 try:
                     size = client.send("Page.getLayoutMetrics")["cssContentSize"]
                 finally:
                     client.detach()
-                width, height = size["width"], size["height"]
-                if not (
-                    0 < width <= 16384
-                    and 0 < height <= 16384
-                    and width * height <= 16777216
-                ):
-                    raise AeroError(
-                        "RESPONSE_TOO_LARGE", "Screenshot exceeds pixel limit"
-                    )
-                clip = {"x": 0, "y": 0, "width": width, "height": height}
+                clip = _capture_clip(size)
             image = page.screenshot(
                 type="png", full_page=full_page, clip=clip, timeout=5000
             )
         except PlaywrightError:
             raise AeroError("SCREENSHOT_FAILED", "Chromium capture failed") from None
+        return self._check_png_size(image)
+
+    def _check_png_size(self, image: bytes) -> bytes:
         if len(image) > self.policy.limits.response_bytes:
             raise AeroError("RESPONSE_TOO_LARGE", "Screenshot exceeds limit")
         return image
@@ -1292,6 +1448,7 @@ class FidelityEngine:
         return {"success": True, "cookies": cookies}
 
     def close(self) -> None:
+        self._cancel_captures()
         if hasattr(self, "_websockets"):
             self._websockets.close()
         self._invalidate()

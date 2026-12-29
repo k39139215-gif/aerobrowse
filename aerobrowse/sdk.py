@@ -4,6 +4,7 @@ import base64
 import threading
 import time
 import uuid
+from itertools import islice
 from pathlib import Path
 from typing import Any, Self
 
@@ -250,16 +251,22 @@ class AeroBrowser:
         urls: list[str],
         directory: str | Path,
         *,
+        concurrency: int = 1,
         viewport: tuple[int, int] | None = None,
         full_page: bool = False,
         policy: NetworkPolicy | None = None,
         request_timeout: float = 45,
     ) -> dict[str, Any]:
-        """Capture in order with fresh contexts. Stop at the first error."""
-        from aerobrowse.screenshots import save_png, validate_options
+        """Capture with fresh contexts and return file metadata in input order."""
+        from aerobrowse.screenshots import (
+            save_png,
+            validate_concurrency,
+            validate_options,
+        )
         from aerobrowse.tokens import defer_output_measurement
 
         validate_options(full_page, viewport)
+        validate_concurrency(concurrency)
         if (
             not isinstance(urls, list)
             or not urls
@@ -274,7 +281,7 @@ class AeroBrowser:
                 "SCREENSHOT_WRITE_FAILED", "Cannot create screenshot directory"
             ) from None
         started = time.monotonic()
-        pages = []
+        pages: dict[int, dict[str, Any]] = {}
         with (
             cls(
                 default_mode="fidelity", policy=policy, request_timeout=request_timeout
@@ -286,25 +293,47 @@ class AeroBrowser:
             if not ready.get("success"):
                 raise AeroError(ready["error"]["code"], ready["error"]["message"])
             boot_ms = (time.monotonic() - started) * 1000
-            for index, url in enumerate(urls, 1):
-                start = time.monotonic()
-                result = browser._call(
-                    "capture_url", url, viewport=viewport, full_page=full_page
-                )
+            pending: dict[int, float] = {}
+            inputs = enumerate(urls, 1)
+            while len(pages) < len(urls):
+                additions = list(islice(inputs, concurrency - len(pending)))
+                pending.update((i, time.monotonic()) for i, _ in additions)
+                if concurrency == 1:
+                    index, url = additions[0]
+                    result = browser._call(
+                        "capture_url", url, viewport=viewport, full_page=full_page
+                    )
+                else:
+                    result = browser._call(
+                        "capture_next",
+                        additions,
+                        concurrency=concurrency,
+                        viewport=viewport,
+                        full_page=full_page,
+                    )
+                    index = result.get("index", 0)
                 if not result.get("success"):
+                    message = (
+                        f"Screenshot {index} failed"
+                        if index
+                        else "Concurrent screenshot batch failed"
+                    )
+                    raise AeroError(result["error"]["code"], message)
+                if type(index) is not int or index not in pending:
                     raise AeroError(
-                        result["error"]["code"], f"Screenshot {index} failed"
+                        "WORKER_PROTOCOL_ERROR", "Unexpected screenshot index"
                     )
                 path = root / f"{index:04d}.png"
                 save_png(path, base64.b64decode(result["data"], validate=True))
-                pages.append(
-                    {"file": path.name, "elapsed_ms": (time.monotonic() - start) * 1000}
-                )
+                pages[index] = {
+                    "file": path.name,
+                    "elapsed_ms": (time.monotonic() - pending.pop(index)) * 1000,
+                }
         return {
             "success": True,
             "engine": "fidelity",
             "boot_ms": boot_ms,
-            "pages": pages,
+            "pages": [pages[i] for i in range(1, len(urls) + 1)],
         }
 
     def screenshot(
