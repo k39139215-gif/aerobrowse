@@ -66,11 +66,19 @@ the successful documents and exits with status 1. Batch errors and optional
 
 ### Verified Rust CLI Benchmarks (Static Markdown Extraction)
 
-All results below were measured in WSL Ubuntu with zero surviving processes or leftover cgroups. In the public crawl, AeroBrowse and Blood Browser had zero OOM kills. Obscura had four. Blood Browser and Obscura execute JavaScript; AeroBrowse's `markdown` command performs bounded static extraction and refers JS-dependent pages to Fidelity.
+These WSL Ubuntu runs left no surviving processes or cgroups. Blood Browser and
+Obscura can execute JavaScript. AeroBrowse's `markdown` command performs bounded
+static extraction. A Fidelity referral ends the attempt without rendering the page.
 
 #### 10,000 Real Public HTTPS URLs (107 Hosts, 3-Way Host-Paced)
 
-Each engine received the same 9,896 URLs across 107 public HTTPS hosts (104 withheld following HTTP 403 restrictions), verified across 600 launches and 475,880 PSS samples with zero surviving processes, cgroups, or added TCP listeners.
+Each engine received the same 9,896 URLs across 107 hosts. Host restrictions
+withheld 104 URLs per engine after HTTP 403 responses. CLI time sums each
+engine's 200 launches, excluding
+host pacing and the other engines. The full run took 7 h 53 min including those
+intervals and verification. PSS medians pool samples per engine across 475,880
+samples in total. Peaks are sampled maxima. A qualifying output passed the
+content filters but may still be incomplete.
 
 | Metric | AeroBrowse (`aa5a4d5`) | Blood Browser `0.1.1` | Obscura `main` (`508d54e`) |
 |---|---:|---:|---:|
@@ -81,15 +89,33 @@ Each engine received the same 9,896 URLs across 107 public HTTPS hosts (104 with
 | Peak PSS | **73.49 MiB** | 2,792.18 MiB | 4,130.34 MiB |
 | Qualifying outputs | 9,449 (`95.48%`) | **9,581** (`96.82%`) | 9,174 (`92.70%`) |
 | Nav shortcut leakage (8,614 matched) | **0.65%** | 24.36% | 36.50% |
+| Hidden-text matches (1,144 eligible) | 513 (44.84%) | 503 (43.97%) | 1,144 (100.00%) |
 | OOM kills | **0** | 0 | 4 |
 
-*Note: This crawl ran the frozen `aa5a4d5` binary before PR #25 merged. The two issues fixed in PR #25 (`192.0.0.0/16` SSRF over-blocking and bounded gzip/Brotli decompression) accounted for 415 of AeroBrowse's 444 measured errors (`93.47%`). In a targeted follow-up re-test of only those 444 failed URLs with merged PR #25 (`d200bdd`, `aerobrowse 0.3.0`), 375 recovered on the first attempt (`126/126` `UNSUPPORTED_ENCODING`, `225/289` `BLOCKED_DESTINATION` with `64` clean `FIDELITY_REQUIRED` referrals, `15/15` `NETWORK_ERROR`, `8/8` `TIMEOUT`, `1/2` `HTTP_ERROR`), leaving 5 hard errors (`139.11 s` CLI wall time, `10.47 MiB` median PSS, `68.54 MiB` peak PSS, `0` OOM kills). This is a targeted follow-up re-test, not a full re-run of the 10,000-URL crawl.*
+The navigation check counts standalone skip or jump lines on the 8,614 pages
+where all three engines qualified. The hidden-text check looks for six-word
+matches from explicitly hidden HTML on 1,144 of those pages across 23 hosts.
+Both are indicators. Live responses and visibility can differ between visits.
+
+**PR #25 follow-up.** Only the 444 AeroBrowse errors were retried with
+`d200bdd` (0.3.0). Bounded gzip/Brotli decoding and a narrower IP classification
+addressed two categories covering 415 errors (93.47%). All 126 unsupported
+encodings and 225 of 289 blocked destinations qualified. The other 64 blocked
+destinations returned `FIDELITY_REQUIRED`. Recoveries also included 15/15
+network errors, 8/8 timeouts and 1/2 HTTP errors. In total, 375 qualified
+on the first attempt and five hard errors remained. The follow-up took 139.11 s
+of CLI time, with 10.47 MiB median PSS, 68.54 MiB peak PSS and zero OOM kills.
+The original three-way results above exclude this follow-up.
 
 #### 1,000 Real Public HTTPS URLs (44 Hosts, Host-Paced)
 
+After a Blood timeout the scheduler withheld one corresponding AeroBrowse URL.
+Time sums each engine's launches. Median PSS is the median of launch medians.
+
 | Metric | AeroBrowse (`44fe609`) | Blood Browser `0.1.1` |
 |---|---:|---:|
-| Total wall time | **351.76 s** | 860.11 s |
+| Nonempty outputs / submitted | 975 / 999 | 986 / 1,000 |
+| CLI wall time | **351.76 s** | 860.11 s |
 | Output pages/sec | **2.772** | 1.146 |
 | Median PSS | **11.49 MiB** | 218.81 MiB |
 | Peak PSS | **25.79 MiB** | 754.88 MiB |
@@ -100,18 +126,29 @@ Each engine received the same 9,896 URLs across 107 public HTTPS hosts (104 with
 
 #### 933-Page Local Mixed Corpus & 1-CPU / 512 MiB Check
 
+At `76a8c66` the stock CLI ran four requests in flight. The serial measurement
+used a separate driver linked to the same library. Each row summarizes three
+cold launches. Wall time is the median. PSS shows the median and maximum of
+the three sampled process-tree peaks. The constrained rows use the same
+100-page subset at default concurrency.
+
 | Mode | Wall Time | Pages/s | PSS (median / peak) |
 |---|---:|---:|---:|
 | AeroBrowse default (`4` in flight) | **0.190 s** | **4,917.85** | **11.40 / 11.79 MiB** |
-| AeroBrowse serial (`1` in flight) | **0.289 s** | **3,228.35** | **9.58 / 10.46 MiB** |
+| AeroBrowse serial driver (`1` in flight) | **0.289 s** | **3,228.35** | **9.58 / 10.46 MiB** |
 | Blood Browser `0.1.1` default (`4`) | 0.404 s | 2,308.21 | 32.72 / 33.60 MiB |
 | Blood Browser `0.1.1` `-j 1` | 1.132 s | 823.94 | 19.57 / 20.01 MiB |
 | 100 pages, `1 CPU / 512 MiB` AeroBrowse | **0.029 s** | **3,502.06** | **10.38 / 10.46 MiB** |
 | 100 pages, `1 CPU / 512 MiB` Blood `0.1.1` | 0.099 s | 1,011.18 | 26.98 / 27.07 MiB |
 
-#### 3-Way Local Comparison vs Obscura `main` (`508d54e`)
+#### 3-Way Local Timing and Local + Public Smoke Checks
 
-| Engine | Binary Size | Pooled Static Cold (21 runs) | Hidden-Marker Leaks |
+Cold medians pool seven launches each on the invoice, Unicode and table
+fixtures. Hidden-marker hits count individual checks on nonempty outputs
+across all four local fixtures and five public sites. Each engine ran 43 times.
+AeroBrowse referred all ten JS-dependent attempts to Fidelity.
+
+| Engine | Binary Size | Pooled Static Cold (21 runs) | Hidden-marker hits / checks |
 |---|---:|---:|---:|
 | **AeroBrowse (`76a8c66`)** | **26.46 MB** | **7.01 ms** | **0 / 23** |
 | Blood Browser `0.1.1` | 26.86 MB | 11.27 ms | 0 / 43 |
