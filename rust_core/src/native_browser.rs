@@ -1092,8 +1092,14 @@ impl FidelitySession {
         if self.context.is_none() {
             self.refresh_action_world().await?;
         }
-        self.evaluate(include_str!("../../aerobrowse/screenshot_ready.js").to_owned())
-            .await?;
+        self.evaluate(
+            concat!(
+                include_str!("../../aerobrowse/screenshot_ready.js"),
+                "\nwaitForScreenshot()"
+            )
+            .to_owned(),
+        )
+        .await?;
         let mut params = json!({"format":"png"});
         if full_page {
             let layout = self.call("Page.getLayoutMetrics", json!({}), true).await?;

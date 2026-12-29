@@ -1,6 +1,6 @@
 // Evaluated in an isolated world. A stalled webfont or throttled frame must
 // not consume the entire capture deadline.
-(async () => {
+async function waitForScreenshot() {
     let timer;
     const deadline = new Promise(resolve => {
         timer = setTimeout(() => resolve(false), 2000);
@@ -13,4 +13,4 @@
     } finally {
         clearTimeout(timer);
     }
-})()
+}

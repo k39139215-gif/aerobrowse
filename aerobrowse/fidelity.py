@@ -820,7 +820,10 @@ class FidelityEngine:
             )
             try:
                 script = files("aerobrowse").joinpath("screenshot_ready.js")
-                world._evaluate(script.read_text("utf-8"), await_promise=True)
+                world._evaluate(
+                    script.read_text("utf-8") + "\nwaitForScreenshot()",
+                    await_promise=True,
+                )
             finally:
                 world.close()
             clip = None

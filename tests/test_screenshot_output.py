@@ -305,9 +305,8 @@ def test_paint_wait_orders_fonts_and_frames_and_bounds_stalls(stalled):
             str(node),
             "-e",
             harness.replace("STALLED", json.dumps(stalled))
-            + "Promise.resolve("
             + script
-            + ").then(() => console.log(JSON.stringify(events)))",
+            + "\nwaitForScreenshot().then(() => console.log(JSON.stringify(events)))",
         ],
         capture_output=True,
         check=True,
