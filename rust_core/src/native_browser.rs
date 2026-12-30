@@ -22,7 +22,7 @@ const INPUT_FRAME_LIMIT: usize = 8 * 1024 * 1024;
 const MAX_PENDING_BACKGROUND: usize = 512;
 const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
-const ACTION_RUNTIME: &str = include_str!("action_runtime.js");
+const ACTION_RUNTIME: &str = include_str!("../../aerobrowse/action_runtime.js");
 type BrokerResult = (String, String, bool, Result<Value, String>);
 const OUTPUT_THREAD_NAME: &str = "aero-native-output";
 

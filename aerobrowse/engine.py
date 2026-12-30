@@ -32,6 +32,16 @@ def prewarm() -> None:
     implementation()
 
 
+def _fallback_reason(result: dict[str, Any]) -> str | None:
+    if not result.get("success"):
+        return None
+    if result.get("needs_fidelity"):
+        return "dynamic_content"
+    if "iframe" in result.get("static_incomplete_reasons", ()):
+        return "iframe"
+    return None
+
+
 class AeroBrowser:
     def __init__(
         self,
@@ -139,15 +149,11 @@ class AeroBrowser:
                     )
                 else:
                     result = self.turbo.fetch(url)
-                    if self.default_mode == "auto" and result.get("success"):
-                        reason = None
-                        if result.get("needs_fidelity"):
-                            reason = "dynamic_content"
-                        elif "iframe" in result.get("static_incomplete_reasons", ()):
-                            reason = "iframe"
-                        if reason:
-                            result = self._get_fidelity().navigate(result["url"])
-                            result["fallback_reason"] = reason
+                    if self.default_mode == "auto" and (
+                        reason := _fallback_reason(result)
+                    ):
+                        result = self._get_fidelity().navigate(result["url"])
+                        result["fallback_reason"] = reason
             return self._remember(result)
 
     def _interactive(self) -> dict[str, Any] | None:

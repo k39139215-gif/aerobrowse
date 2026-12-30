@@ -22,11 +22,13 @@ def test_static_only_mode_and_hidden_frames_do_not_launch_chromium(monkeypatch):
     with fixture_servers(pages) as base:
         with AeroBrowser(default_mode="turbo", policy=policy) as turbo:
             first = turbo.fetch(base + "/visible")
-            assert first["success"] and first["engine"] == "turbo"
+            assert first["success"]
+            assert first["engine"] == "turbo"
             assert first["static_incomplete_reasons"] == ["iframe"]
         with AeroBrowser(policy=policy) as auto:
             first = auto.fetch(base + "/hidden")
-            assert first["success"] and first["engine"] == "turbo"
+            assert first["success"]
+            assert first["engine"] == "turbo"
             denied = {
                 "success": False,
                 "static_incomplete_reasons": ["iframe"],
@@ -34,7 +36,8 @@ def test_static_only_mode_and_hidden_frames_do_not_launch_chromium(monkeypatch):
             }
             monkeypatch.setattr(auto.turbo, "fetch", lambda url: denied)
             failed = auto.fetch(base + "/visible")
-            assert not failed["success"] and failed["error"] == denied["error"]
+            assert not failed["success"]
+            assert failed["error"] == denied["error"]
             assert not auto.snapshot()["success"]
 
 
