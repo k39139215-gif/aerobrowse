@@ -962,8 +962,12 @@ impl FidelitySession {
                 json!(self.generation)
             ))
             .await?;
-        if live.get("error").is_some() {
-            return Err("HTML_TOO_LARGE".into());
+        if let Some(error) = live.get("error") {
+            return Err(match error.as_str() {
+                Some("FRAME_TIMEOUT") => "FRAME_TIMEOUT",
+                _ => "HTML_TOO_LARGE",
+            }
+            .into());
         }
         let url = live["url"].as_str().ok_or("SNAPSHOT_FAILED")?;
         self.policy.parse(url)?;

@@ -29,12 +29,22 @@ const metadata = el => {
  return {tag,element_type:tag,label,accessible_name:label,role,input_type:type,disabled:disabled(el),visible:visible(el),value:null,checked:typeof el.checked==='boolean'?el.checked:null,href:el.hasAttribute('href')?safeURL(el.getAttribute('href'),el.baseURI):'',name:el.getAttribute('name')||'',attributes:{required:el.hasAttribute('required'),readonly:el.hasAttribute('readonly'),multiple:el.hasAttribute('multiple')}};
 };
 const selector='a[href],button,input:not([type="hidden"]),textarea,select,summary,[role="button"],[role="link"],[role="textbox"],[role="checkbox"],[role="combobox"],[role="radio"],[role="switch"],[role="menuitem"],[contenteditable="true"]';
+// Chromium withholds contentDocument for inaccessible and sandboxed origins.
+// A readable srcdoc inherits the embedding origin despite its about: URL.
+const childDocument = frame => {
+ try{
+  const doc=frame.contentDocument;
+  if(doc && (new URL(doc.URL).origin===location.origin ||
+      (doc.URL==='about:srcdoc' && frame.hasAttribute('srcdoc'))))return doc;
+ }catch{}
+ return null;
+};
 const check = (entry,generation) => {
  if(state.document!==document || state.url!==location.href)return 'PAGE_NAVIGATED';
  if(generation!==state.generation)return 'STALE_ACTION_ID';
  if(!entry || !entry.node.isConnected || entry.node.ownerDocument!==entry.document)return 'STALE_ACTION_ID';
  for(const [doc,frame] of state.documents){
-  try{if(frame&&(!frame.isConnected||frame.contentDocument!==doc||new URL(doc.URL).origin!==location.origin))return 'STALE_ACTION_ID'}catch{return 'STALE_ACTION_ID'}
+  if(frame&&(!frame.isConnected||childDocument(frame)!==doc))return 'STALE_ACTION_ID';
  }
  if(epoch()!==state.captured)return 'STALE_ACTION_ID';
  if(!visible(entry.node))return 'ELEMENT_NOT_VISIBLE';
@@ -53,9 +63,8 @@ const setValue=(el,value)=>{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElem
 // first pass never leaves the renderer if a pending target needs more time.
 const pendingFrame = frame => {
  try {
-  if(!frame.getAttribute('src') || frame.hasAttribute('srcdoc'))return false;
-  const target=new URL(frame.src,frame.baseURI);
-  if(target.origin!==location.origin || !['http:','https:'].includes(target.protocol))return false;
+  if(!frame.hasAttribute('srcdoc') && (!frame.getAttribute('src') ||
+     !['http:','https:'].includes(new URL(frame.src,frame.baseURI).protocol)))return false;
   const child=frame.contentDocument;
   return child!==null && (child.URL==='about:blank' || child.readyState==='loading');
  } catch {return false}
@@ -68,17 +77,18 @@ const pendingRegion = node => {
     node.firstChild.nodeType===Node.TEXT_NODE && !node.firstChild.data.trim());
 };
 const pendingContent = node => node.localName==='iframe' ? pendingFrame(node) : pendingRegion(node);
-const finishNavigation = async (pending,deadline,generation,limit) => {
+const finishNavigation = async (pending,deadline,generation,limit,waitMs) => {
  while(pending.some(node=>node.isConnected && pendingContent(node))){
   const left=deadline-performance.now();
   if(left<=0)break;
   await new Promise(resolve=>setTimeout(resolve,Math.min(20,left)));
  }
- return state.snapshot(generation,limit);
+ // A new document can introduce another child. All passes share one deadline.
+ return state.snapshot(generation,limit,waitMs,deadline);
 };
-state.snapshot = (generation,limit,waitMs=0) => {
- const deadline=performance.now()+Math.min(waitMs,400);
+state.snapshot = (generation,limit,waitMs=0,deadline=performance.now()+Math.min(waitMs,400)) => {
  const pending=[];
+ let framePending=false;
  state.generation=generation;state.nodes.clear();state.documents.clear();state.url=location.href;
  observer.disconnect();
  const actions=[];
@@ -95,14 +105,17 @@ state.snapshot = (generation,limit,waitMs=0) => {
   // Head metadata has no layout box, but hidden/non-content descendants remain excluded.
   if(!['html','head','title'].includes(tag)&&excluded(node))return null;
   if(node.matches('[hidden],[inert],[aria-hidden="true"]'))return null;
-  if(waitMs>0 && pending.length<32 && pendingContent(node))pending.push(node);
+  if(waitMs>0 && (tag==='iframe'||pending.length<32) && pendingContent(node)){
+   if(tag==='iframe')framePending=true;
+   if(pending.length<32)pending.push(node);
+  }
   if(node.matches(selector)&&visible(node)){
    const data=metadata(node),id=generation+':'+(actions.length+1);
    state.nodes.set(id,{node,document:node.ownerDocument,fingerprint:JSON.stringify(data)});
    actions.push({...data,id,generation,executable:!data.disabled});
   }
   if(tag==='iframe'){
-   let child=null;try{child=node.contentDocument;if(child&&new URL(child.URL).origin!==location.origin)child=null}catch{child=null}
+   const child=childDocument(node);
    if(child?.documentElement){
     state.documents.set(child,node);observe(child);
     const wrapper=output.createElement('section'),content=copy(child.body||child.documentElement,depth+1);
@@ -127,9 +140,10 @@ state.snapshot = (generation,limit,waitMs=0) => {
  try{
   const html=copy(document.documentElement).outerHTML;
   if(new TextEncoder().encode(html).length>limit)throw new RangeError('snapshot limit');
-  if(pending.length){
+  if(pending.length && (framePending || performance.now()<deadline)){
    state.nodes.clear();state.documents.clear();observer.disconnect();
-   return finishNavigation(pending,deadline,generation,limit);
+   if(performance.now()>=deadline && framePending)return {error:'FRAME_TIMEOUT'};
+   return finishNavigation(pending,deadline,generation,limit,waitMs);
   }
   state.captured=epoch();return {actions,url:state.url,html};
  }catch(error){state.nodes.clear();if(error instanceof RangeError)return {error:'HTML_TOO_LARGE'};throw error}
