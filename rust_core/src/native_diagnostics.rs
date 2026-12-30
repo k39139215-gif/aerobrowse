@@ -7,6 +7,10 @@ const TEXT_LIMIT: usize = 2048;
 #[derive(Default)]
 pub(super) struct PageDiagnostics {
     pub(super) frame_id: String,
+    // Network.requestWillBeSent can precede both navigation acknowledgement
+    // and commit. Keep the rendering document separate from the request log.
+    pub(super) frame_loader: String,
+    pub(super) navigating_to: Option<String>,
     loader_id: String,
     requests: VecDeque<NetworkRequest>,
     messages: VecDeque<Value>,
@@ -64,7 +68,10 @@ impl PageDiagnostics {
         match method {
             "Page.frameNavigated" if params["frame"].get("parentId").is_none() => {
                 self.frame_id = params["frame"]["id"].as_str().unwrap_or_default().into();
-                self.document(params["frame"]["loaderId"].as_str().unwrap_or_default());
+                let loader = params["frame"]["loaderId"].as_str().unwrap_or_default();
+                self.frame_loader = loader.into();
+                self.navigating_to = None;
+                self.document(loader);
             }
             "Network.requestWillBeSent" => {
                 if params["type"] == "Document"

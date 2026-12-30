@@ -8,7 +8,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Lock, Thread
+from threading import Event, Lock, Thread
 from unittest.mock import Mock
 
 import psutil
@@ -852,6 +852,61 @@ def test_native_subresource_error_preserves_page_and_http_failure_recovers(nativ
         page = native.call("navigate", url=url + "/good")
         assert page["success"] and "Available" in page["markdown"], page
     finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_native_retired_subresource_does_not_break_http_recovery(native):
+    release, finished = Event(), Event()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            status, mime = 200, "text/html"
+            if self.path == "/first":
+                body = b"<h1>First</h1>"
+            elif self.path == "/slow":
+                if not release.wait(10):
+                    return
+                mime, body = "image/png", b"old image"
+            elif self.path == "/unavailable":
+                status, body = 503, b'<link rel="icon" href="/slow">Unavailable'
+            elif self.path == "/recovered":
+                body = b'<h1>Recovered</h1><script src="/ready.js"></script>'
+            elif self.path == "/ready.js":
+                # The new document has committed. Complete the old interception
+                # while the broker is still serving the new document.
+                release.set()
+                if not finished.wait(5):
+                    return
+                mime, body = "text/javascript", b"document.body.append('Ready')"
+            else:
+                status, body = 204, b""
+            self.send_response(status)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            if self.path == "/slow":
+                finished.set()
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}"
+        first = native.call("navigate", url=url + "/first")
+        assert first["success"], first
+        failed = native.call("navigate", url=url + "/unavailable")
+        assert failed["error"]["code"] == "HTTP_ERROR", failed
+        page = native.call("navigate", url=url + "/recovered")
+        assert page["success"] and "Recovered" in page["markdown"], page
+        assert finished.is_set() and "Ready" in page["markdown"], page
+    finally:
+        release.set()
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)

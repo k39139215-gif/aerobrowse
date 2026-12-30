@@ -119,7 +119,11 @@ class _Encodings:
         with suppress(Exception):
             self("cl100k_base")
 
-    def prewarm(self) -> None:
+    def prewarm(self, *, for_extraction: bool = False) -> None:
+        # The parent measures deferred output. Rust already counts its own page
+        # tokens, so only Python extraction needs a second encoder in the worker.
+        if not for_extraction and _defer_output.get():
+            return
         # Never wait for vocabulary I/O on the request or event-loop thread.
         if not self._lock.acquire(blocking=False):
             return

@@ -23,8 +23,51 @@ const MAX_PENDING_BACKGROUND: usize = 512;
 const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 const ACTION_RUNTIME: &str = include_str!("../../aerobrowse/action_runtime.js");
-type BrokerResult = (String, String, bool, Result<Value, String>);
 const OUTPUT_THREAD_NAME: &str = "aero-native-output";
+
+struct BrokerResult {
+    session_id: String,
+    request_id: String,
+    main_frame: bool,
+    subresource: Option<Subresource>,
+    result: Result<Value, String>,
+}
+
+struct Subresource {
+    session: String,
+    loader: String,
+}
+
+impl Subresource {
+    fn paused(session: &str, params: &Value, page: &diagnostics::PageDiagnostics) -> Option<Self> {
+        if params["resourceType"].as_str()? == "Document"
+            || params["frameId"].as_str()? != page.frame_id
+            || page.frame_loader.is_empty()
+        {
+            return None;
+        }
+        Some(Self {
+            session: session.into(),
+            loader: page.frame_loader.clone(),
+        })
+    }
+
+    fn retired(
+        &self,
+        frame: &Value,
+        pages: &HashMap<String, diagnostics::PageDiagnostics>,
+    ) -> bool {
+        // Chromium can discard a paused interception as its owning document goes
+        // away, without a Network.loadingFailed event. Never retry on the network.
+        frame["sessionId"] == self.session
+            && frame["error"]["code"] == -32602
+            && frame["error"]["message"] == "Invalid InterceptionId."
+            && pages.get(&self.session).is_some_and(|page| {
+                let loader = page.navigating_to.as_ref().unwrap_or(&page.frame_loader);
+                !loader.is_empty() && *loader != self.loader
+            })
+    }
+}
 
 struct OutputMessage {
     bytes: Vec<u8>,
@@ -118,7 +161,7 @@ pub struct FidelitySession {
     socket_handshakes: HashMap<u64, (websocket::Key, Value)>,
     read_buffer: Vec<u8>,
     next_id: u64,
-    pending_background: HashSet<u64>,
+    pending_background: HashMap<u64, Option<Subresource>>,
     pending_sockets: HashSet<u64>,
     socket_token: String,
     session: String,
@@ -416,7 +459,7 @@ impl FidelitySession {
             socket_handshakes: HashMap::new(),
             read_buffer: Vec::new(),
             next_id: 0,
-            pending_background: HashSet::new(),
+            pending_background: HashMap::new(),
             pending_sockets: HashSet::new(),
             socket_token: uuid::Uuid::new_v4().simple().to_string(),
             session: String::new(),
@@ -574,11 +617,20 @@ impl FidelitySession {
         params: Value,
         session: Option<&str>,
     ) -> Result<(), String> {
+        self.send_background(method, params, session, None).await
+    }
+    async fn send_background(
+        &mut self,
+        method: &str,
+        params: Value,
+        session: Option<&str>,
+        subresource: Option<Subresource>,
+    ) -> Result<(), String> {
         if self.pending_background.len() >= MAX_PENDING_BACKGROUND {
             return Err("CDP_CAPACITY_EXCEEDED".into());
         }
         let id = self.send_to(method, params, session).await?;
-        self.pending_background.insert(id);
+        self.pending_background.insert(id, subresource);
         Ok(())
     }
     async fn read(&mut self) -> Result<Value, String> {
@@ -623,7 +675,13 @@ impl FidelitySession {
                     self.event(frame).await
                 }
             }
-            BrowserActivity::Http((session_id, request_id, main_frame, result)) => {
+            BrowserActivity::Http(BrokerResult {
+                session_id,
+                request_id,
+                main_frame,
+                subresource,
+                result,
+            }) => {
                 if !self.diagnostics.contains_key(&session_id) {
                     return Ok(());
                 }
@@ -637,17 +695,23 @@ impl FidelitySession {
                         {
                             self.network_error = Some("HTTP_ERROR".into());
                         }
-                        self.background_to("Fetch.fulfillRequest", response, Some(&session_id))
-                            .await
+                        self.send_background(
+                            "Fetch.fulfillRequest",
+                            response,
+                            Some(&session_id),
+                            subresource,
+                        )
+                        .await
                     }
                     Err(code) => {
                         if main_frame && session_id == self.session {
                             self.network_error = Some(code);
                         }
-                        self.background_to(
+                        self.send_background(
                             "Fetch.failRequest",
                             json!({"requestId":request_id,"errorReason":"BlockedByClient"}),
                             Some(&session_id),
+                            subresource,
                         )
                         .await
                     }
@@ -731,10 +795,13 @@ impl FidelitySession {
         if self.pending_sockets.remove(&id) {
             return Ok(());
         }
-        if !self.pending_background.remove(&id) {
-            return Err("CDP_CORRELATION_ERROR".into());
-        }
-        if frame.get("error").is_some() {
+        let subresource = self
+            .pending_background
+            .remove(&id)
+            .ok_or("CDP_CORRELATION_ERROR")?;
+        if frame.get("error").is_some()
+            && !subresource.is_some_and(|request| request.retired(frame, &self.diagnostics))
+        {
             return Err("CDP_BROKER_FAILED".into());
         }
         Ok(())
@@ -856,6 +923,10 @@ impl FidelitySession {
                 let main_frame = active
                     && params["resourceType"].as_str() == Some("Document")
                     && params["frameId"].as_str() == Some(self.main_frame.as_str());
+                let subresource = self
+                    .diagnostics
+                    .get(session_id)
+                    .and_then(|page| Subresource::paused(session_id, &params, page));
                 let session_id = session_id.to_string();
                 self.broker_jobs.spawn(async move {
                     let id = params["requestId"].as_str().unwrap_or_default().to_string();
@@ -863,7 +934,13 @@ impl FidelitySession {
                         Some(code) => Err(code),
                         None => policy.fulfill(&params).await,
                     };
-                    (session_id, id, main_frame, result)
+                    BrokerResult {
+                        session_id,
+                        request_id: id,
+                        main_frame,
+                        subresource,
+                        result,
+                    }
                 });
             }
             Some("Page.domContentEventFired") => self.loaded = true,
@@ -998,6 +1075,13 @@ impl FidelitySession {
                 .network_error
                 .clone()
                 .unwrap_or_else(|| "NAVIGATION_FAILED".into()));
+        }
+        // Both an old document's pause and its error reply can arrive between
+        // Page.navigate's acknowledgement and Page.frameNavigated.
+        if let Some(loader) = result["loaderId"].as_str() {
+            if let Some(page) = self.diagnostics.get_mut(&self.session) {
+                page.navigating_to = Some(loader.into());
+            }
         }
         self.wait_loaded().await?;
         self.capture_snapshot(400).await
@@ -1511,6 +1595,47 @@ mod tests {
     async fn unsupported_platforms_fail_closed_before_browser_launch() {
         let result = FidelitySession::launch().await;
         assert!(matches!(result, Err(code) if code == "NETWORK_ISOLATION_UNAVAILABLE"));
+    }
+
+    #[test]
+    fn only_retired_subresource_interceptions_are_discarded() {
+        let mut pages = HashMap::new();
+        let mut page = diagnostics::PageDiagnostics::default();
+        page.event(
+            "Page.frameNavigated",
+            &json!({"frame":{"id":"main","loaderId":"old"}}),
+        );
+        let resource = json!({"frameId":"main", "resourceType":"Image"});
+        let request = Subresource::paused("tab", &resource, &page).unwrap();
+        let document = json!({"frameId":"main", "resourceType":"Document"});
+        assert!(Subresource::paused("tab", &document, &page).is_none());
+        let mut reply =
+            json!({"sessionId":"tab", "error":{"code":-32602,"message":"Invalid InterceptionId."}});
+        page.event(
+            "Network.requestWillBeSent",
+            &json!({"type":"Document","frameId":"main","loaderId":"new"}),
+        );
+        pages.insert("tab".into(), page);
+        assert!(!request.retired(&reply, &pages));
+        pages.get_mut("tab").unwrap().navigating_to = Some("new".into());
+        let late = Subresource::paused("tab", &resource, &pages["tab"]).unwrap();
+        assert!(late.retired(&reply, &pages));
+        pages.get_mut("tab").unwrap().event(
+            "Page.frameNavigated",
+            &json!({"frame":{"id":"main","loaderId":"new"}}),
+        );
+        assert!(request.retired(&reply, &pages));
+        assert!(late.retired(&reply, &pages));
+        let current = Subresource::paused("tab", &resource, &pages["tab"]).unwrap();
+        assert!(!current.retired(&reply, &pages));
+        reply["sessionId"] = json!("other");
+        assert!(!request.retired(&reply, &pages));
+        reply["sessionId"] = json!("tab");
+        reply["error"]["code"] = json!(-32000);
+        assert!(!request.retired(&reply, &pages));
+        reply["error"]["code"] = json!(-32602);
+        reply["error"]["message"] = json!("Invalid parameters");
+        assert!(!request.retired(&reply, &pages));
     }
 
     #[test]
