@@ -965,6 +965,7 @@ impl FidelitySession {
         if let Some(error) = live.get("error") {
             return Err(match error.as_str() {
                 Some("FRAME_TIMEOUT") => "FRAME_TIMEOUT",
+                Some("CONTENT_TIMEOUT") => "CONTENT_TIMEOUT",
                 _ => "HTML_TOO_LARGE",
             }
             .into());

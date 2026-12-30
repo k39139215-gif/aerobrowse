@@ -6,6 +6,7 @@ use url::Url;
 mod markdown;
 #[cfg(all(feature = "native-js", target_os = "linux"))]
 pub(crate) mod mount;
+mod pending;
 mod source_nodes;
 mod tables;
 
@@ -562,6 +563,8 @@ impl SemanticPruner {
         let mut targets = [None; MOUNT_IDS.len()];
         let mut written = [false; MOUNT_IDS.len()];
         let mut record_write = false;
+        let mut pending = pending::Pending::default();
+        let mut busy = false;
         let mut stack = vec![(document.tree.root(), false)];
         while let Some((node, mut noscript)) = stack.pop() {
             if let scraper::node::Node::Element(value) = node.value() {
@@ -575,6 +578,7 @@ impl SemanticPruner {
                         if let Some(source) =
                             scraper::ElementRef::wrap(node).and_then(Self::inline_javascript)
                         {
+                            pending.script(source);
                             if let Some(i) =
                                 Self::literal_write_target(source).and_then(mount_index)
                             {
@@ -605,6 +609,11 @@ impl SemanticPruner {
                     iframe |= name == "iframe"
                         && (value.attr("src").is_some() || value.attr("srcdoc").is_some());
                     custom |= name.contains('-') && !RESERVED.contains(&name);
+                    if static_page && !busy && !value.attrs.is_empty() {
+                        busy = value
+                            .attr("aria-busy")
+                            .is_some_and(|v| v.eq_ignore_ascii_case("true"));
+                    }
                 }
             }
             if let scraper::node::Node::Text(value) = node.value() {
@@ -639,6 +648,10 @@ impl SemanticPruner {
             ("iframe", iframe),
             ("custom_element", custom),
             ("declarative_shadow", shadow),
+            (
+                "pending_content",
+                !shell && (busy || pending.unresolved(document)),
+            ),
         ]
         .into_iter()
         .filter(|(_, found)| *found)
