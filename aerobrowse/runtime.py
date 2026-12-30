@@ -85,6 +85,10 @@ class ResourceLimits:
 class Cgroup:
     def __init__(self, path: Path, memory: int, cpu: int, processes: int):
         self.path = path
+        # Reuse paths across watchdog and request checks, never the counter values.
+        self._cpu_stat = path / "cpu.stat"
+        self._pids_events = path / "pids.events"
+        self._memory_events = path / "memory.events"
         try:
             path.mkdir()
             for name, value in {
@@ -105,15 +109,11 @@ class Cgroup:
         """Kernel counters, including child events when called on the pool group."""
         pids = dict(
             line.split()
-            for line in (self.path / "pids.events")
-            .read_text(encoding="ascii")
-            .splitlines()
+            for line in self._pids_events.read_text(encoding="ascii").splitlines()
         )
         memory = dict(
             line.split()
-            for line in (self.path / "memory.events")
-            .read_text(encoding="ascii")
-            .splitlines()
+            for line in self._memory_events.read_text(encoding="ascii").splitlines()
         )
         return {
             "pids_max": int(pids.get("max", "0")),
@@ -125,9 +125,7 @@ class Cgroup:
     def cpu_seconds(self) -> float:
         stats = dict(
             line.split()
-            for line in (self.path / "cpu.stat")
-            .read_text(encoding="ascii")
-            .splitlines()
+            for line in self._cpu_stat.read_text(encoding="ascii").splitlines()
         )
         return int(stats["usage_usec"]) / 1_000_000
 

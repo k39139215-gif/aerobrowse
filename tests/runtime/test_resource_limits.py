@@ -1,11 +1,13 @@
 import io
 import sys
+from pathlib import Path
 
 import pytest
 
 from aerobrowse.errors import AeroError
 from aerobrowse.runtime import (
     MAX_FRAME,
+    Cgroup,
     ProcessWorker,
     ResourceLimits,
     ResourcePool,
@@ -300,19 +302,58 @@ def test_operator_task_budget_keeps_defaults_and_aggregate_ceiling(monkeypatch):
 
 
 def test_cgroup_resource_diagnostics_include_aggregate_limits(tmp_path):
-    from aerobrowse.runtime import Cgroup
-
     root = tmp_path / "pool"
     child = root / "worker"
-    child.mkdir(parents=True)
+    pool = Cgroup(root, memory=1024, cpu=200, processes=8)
+    session = Cgroup(child, memory=512, cpu=100, processes=4)
     for group, exhausted in [(root, True), (child, False)]:
         (group / "pids.events").write_text("max " + ("1" if exhausted else "0") + "\n")
         (group / "memory.events").write_text("max 0\noom 0\noom_kill 0\n")
-    pool = Cgroup.__new__(Cgroup)
-    pool.path = root
-    session = Cgroup.__new__(Cgroup)
-    session.path = child
     assert pool.resource_events()["pids_max"] == 1
     assert session.resource_events()["pids_max"] == 0
     (root / "memory.events").write_text("max 3\noom 1\noom_kill 1\n")
     assert pool.resource_events()["oom_kill"] == 1
+
+
+def test_cgroup_reuses_counter_paths_but_reads_fresh_values(tmp_path, monkeypatch):
+    group = Cgroup(tmp_path / "worker", memory=512, cpu=100, processes=4)
+    cpu = group.path / "cpu.stat"
+    pids = group.path / "pids.events"
+    memory = group.path / "memory.events"
+    reads = {cpu: [], pids: [], memory: []}
+    read_text = Path.read_text
+
+    def track_read(path, *args, **kwargs):
+        if path in reads:
+            reads[path].append(path)
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", track_read)
+    for value in (0, 1):
+        cpu.write_text(f"usage_usec {value * 250000}\n")
+        pids.write_text(f"max {value}\n")
+        memory.write_text(f"max {value * 3}\noom {value * 2}\noom_kill {value}\n")
+        assert group.cpu_seconds() == value / 4
+        assert group.resource_events() == {
+            "pids_max": value,
+            "memory_max": value * 3,
+            "oom": value * 2,
+            "oom_kill": value,
+        }
+
+    for first, second in reads.values():
+        assert first is second
+
+
+def test_removed_cgroup_does_not_return_stale_counters(tmp_path):
+    group = Cgroup(tmp_path / "worker", memory=512, cpu=100, processes=4)
+    (group.path / "cpu.stat").write_text("usage_usec 500000\n")
+    (group.path / "pids.events").write_text("max 0\n")
+    (group.path / "memory.events").write_text("oom 0\n")
+    assert group.cpu_seconds() == 0.5
+    assert group.resource_events()["oom"] == 0
+    group.path.rename(tmp_path / "removed")
+    with pytest.raises(FileNotFoundError):
+        group.cpu_seconds()
+    with pytest.raises(FileNotFoundError):
+        group.resource_events()
