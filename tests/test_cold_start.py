@@ -44,6 +44,38 @@ with AeroBrowser('turbo', policy=NetworkPolicy(allow_networks=('127.0.0.1/32',))
     )
 
 
+@pytest.mark.browser
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux Fidelity integration")
+def test_fidelity_defers_parser_through_capture_until_first_snapshot(site):
+    isolated(
+        """
+import sys
+from aerobrowse.fidelity import FidelityEngine
+from aerobrowse.security import NetworkPolicy
+
+engine = FidelityEngine(policy=NetworkPolicy(allow_networks=("127.0.0.1/32",)))
+try:
+    engine.start_browser(screenshot_batch=True)
+    index, png = engine.capture_next(
+        [(1, sys.argv[1])], concurrency=2, viewport=(320, 240), full_page=False
+    )
+    assert index == 1 and png.startswith(b'\\x89PNG')
+    assert 'aerobrowse.pruner' not in sys.modules
+    assert 'bs4' not in sys.modules
+
+    page = engine.navigate(sys.argv[1])
+    assert page['success'] and 'Form fixture' in page['markdown']
+    assert 'bs4' in sys.modules
+    pruner = engine.pruner
+    assert engine.snapshot()['markdown'] == page['markdown']
+    assert engine.pruner is pruner
+finally:
+    engine.close()
+""",
+        site + "/form",
+    )
+
+
 def test_engine_import_defers_static_transport_modules():
     isolated(
         """

@@ -7,6 +7,7 @@ import re
 import sys
 import time
 import uuid
+from functools import cached_property
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -21,11 +22,11 @@ from aerobrowse.diagnostics import PageDiagnostics, validate_limit
 from aerobrowse.errors import AeroError
 from aerobrowse.isolation import IsolatedLauncher
 from aerobrowse.portable import LIMIT, RUNTIME, state_cookies, upload_value
-from aerobrowse.pruner import SemanticPruner
 from aerobrowse.security import NetworkPolicy, SafeTransport
 from aerobrowse.tokens import measure_output
 
 if TYPE_CHECKING:
+    from aerobrowse.pruner import SemanticPruner
     from aerobrowse.websocket_broker import WebSocketBroker
 
 log = logging.getLogger(__name__)
@@ -103,7 +104,6 @@ class FidelityEngine:
         self.current_context: Any = None
         self.current_page: Any = None
         self.launcher = IsolatedLauncher()
-        self.pruner = SemanticPruner()
         self.generation = ""
         self._network_errors: dict[Any, AeroError] = {}
         self._action_context: ActionContext | None = None
@@ -115,6 +115,12 @@ class FidelityEngine:
         self.max_tabs = 8
         self._broker_slots: asyncio.Semaphore | None = None
         self._captures: dict[asyncio.Task[bytes], tuple[int, FidelityEngine]] = {}
+
+    @cached_property
+    def pruner(self) -> "SemanticPruner":
+        from aerobrowse.pruner import SemanticPruner
+
+        return SemanticPruner()
 
     def start_browser(self, *, screenshot_batch: bool = False) -> None:
         if self.browser and not self.browser.is_connected():
