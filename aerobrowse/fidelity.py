@@ -17,6 +17,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from aerobrowse.actions import ActionContext
+from aerobrowse.cdp_broker import Request as CDPRequest
 from aerobrowse.cdp_broker import install as install_broker
 from aerobrowse.diagnostics import PageDiagnostics, validate_limit
 from aerobrowse.errors import AeroError
@@ -84,6 +85,19 @@ def _redirect_count(request: Any, limit: int) -> int:
             break
         previous = getattr(previous, "redirected_from", None)
     return count
+
+
+def _document_frame(request: Any) -> tuple[Any, bool] | None:
+    """Resolve the owning page without guessing from the currently active tab."""
+    if isinstance(request, CDPRequest):
+        return request.page, request.is_main_frame
+    try:
+        frame = request.frame
+        page = frame.page
+        return page, frame is page.main_frame
+    except PlaywrightError:
+        # A navigation can be intercepted before Playwright creates its frame.
+        return None
 
 
 class FidelityEngine:
@@ -593,25 +607,35 @@ class FidelityEngine:
             self._network_errors[page] = error
 
     def _request_failed(self, request: Any, error: AeroError) -> None:
-        if request.is_main_frame:
-            self._broker_failed(request.page, error, True)
-        elif request.resource_type == "document" and request.page in self._frame_errors:
+        if request.resource_type != "document":
+            return
+        owner = _document_frame(request)
+        if owner is None:
+            return
+        page, main_frame = owner
+        if main_frame:
+            self._broker_failed(page, error, True)
+        elif page in self._frame_errors:
             # A refused child request during navigation is different from a
             # successfully loaded foreign frame whose body is inaccessible.
-            self._frame_errors[request.page] = error
+            self._frame_errors[page] = error
 
     def _check_document(self, request: Any, response: Any) -> None:
         # Check the actual document even on warm navigations that skip Turbo.
         # Avoid parsing ordinary pages or matching examples in scripts/comments.
         if (
             request.resource_type != "document"
-            or not request.is_main_frame
-            or request.page not in self._frame_errors
             or not 200 <= response.status < 300
             or not re.search(rb"shadowrootmode", response.body, re.IGNORECASE)
             or not re.search(rb"closed", response.body, re.IGNORECASE)
         ):
             return
+        owner = _document_frame(request)
+        if owner is not None:
+            page, main_frame = owner
+            if not main_frame or page not in self._frame_errors:
+                return
+        # Fail closed for a confirmed closed root if its frame is still unknown.
         from aerobrowse.pruner import has_closed_shadow
         from aerobrowse.turbo import _decode_html
 
