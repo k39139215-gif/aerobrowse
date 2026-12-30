@@ -135,7 +135,13 @@ class _Encodings:
 
 
 encoding = _Encodings()
-prewarm = encoding.prewarm
+
+
+def prewarm(*, for_extraction: bool = False) -> None:
+    # The parent measures deferred output. Rust already counts its own page
+    # tokens, so only Python extraction needs a second encoder in the worker.
+    if for_extraction or not _defer_output.get():
+        encoding.prewarm()
 
 
 def version(package: str) -> str:

@@ -26,10 +26,10 @@ def measure_output(result: dict[str, Any]) -> dict[str, Any]:
     return implementation(result)
 
 
-def prewarm() -> None:
+def prewarm(*, for_extraction: bool = False) -> None:
     from aerobrowse.tokens import prewarm as implementation
 
-    implementation()
+    implementation(for_extraction=for_extraction)
 
 
 def _fallback_reason(result: dict[str, Any]) -> str | None:
@@ -145,9 +145,6 @@ class AeroBrowser:
         capture_viewport: tuple[int, int] | None = None,
     ) -> dict[str, Any]:
         with self._lock:
-            # Start exact tokenizer initialization before importing the static
-            # transport and parser. The daemon work overlaps network startup.
-            prewarm()
             # Failed navigation invalidates previous state rather than exposing it as current.
             self.current_url, self.active_engine, self._snapshot = None, None, None
             live = (
@@ -155,6 +152,7 @@ class AeroBrowser:
                 or self.default_mode == "fidelity"
                 or (self._fidelity is not None and self._fidelity.tabs()["tabs"])
             )
+            prewarm(for_extraction=bool(live))
             # Only the final envelope contains the session and fallback fields.
             with defer_output_measurement():
                 if live:
@@ -170,6 +168,7 @@ class AeroBrowser:
                     if self.default_mode == "auto" and (
                         reason := _fallback_reason(result)
                     ):
+                        prewarm(for_extraction=True)
                         result = self._get_fidelity().navigate(result["url"])
                         result["fallback_reason"] = reason
             return self._remember(result)

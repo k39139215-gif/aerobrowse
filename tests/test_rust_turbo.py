@@ -78,6 +78,37 @@ def test_turbo_uses_one_persistent_rust_worker_when_configured(monkeypatch, site
     engine.close()
 
 
+def test_supervised_rust_fetch_leaves_output_tokenizer_to_parent(monkeypatch):
+    from aerobrowse import tokens
+    from aerobrowse.engine import AeroBrowser
+    from aerobrowse.runtime import _execute
+
+    monkeypatch.setattr(
+        "aerobrowse.turbo.find_rust_binary", lambda: "/owned/aerobrowse"
+    )
+    monkeypatch.setattr("aerobrowse.turbo.RustTurboWorker", FakeRustWorker)
+    starts = []
+    original = threading.Thread.start
+
+    def record_start(thread):
+        if thread.name == "aero-tokenizer":
+            starts.append(thread)
+            return
+        original(thread)
+
+    tokens.encoding.cache_clear()
+    monkeypatch.setattr(threading.Thread, "start", record_start)
+    with AeroBrowser() as browser:
+        page = _execute(browser, "navigate", ["https://example.org/"], {}, True)
+    assert page["success"] and page["extracted_tokens"] == 3
+    assert "serialized_output" not in page and not starts
+    assert tokens.encoding.cache_info().currsize == 0
+    final = tokens.finish_response(page, "request", "session")
+    assert (
+        final["serialized_output"] == tokens.measure_output(final)["serialized_output"]
+    )
+
+
 def test_rust_worker_error_preserves_tokenizer_error(monkeypatch, site):
     class FailedWorker(FakeRustWorker):
         def fetch(self, url, headers=None):

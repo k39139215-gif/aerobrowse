@@ -282,7 +282,7 @@ class TurboEngine:
 
     def fetch(self, url: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
         start = time.monotonic()
-        prewarm()
+        prewarm(for_extraction=self._native is None and self._rust is None)
         if self._native is not None:
             try:
                 result = _rust_result(self._native.fetch(url, headers))
