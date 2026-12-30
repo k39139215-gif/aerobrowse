@@ -106,6 +106,7 @@ class FidelityEngine:
         self.launcher = IsolatedLauncher()
         self.generation = ""
         self._network_errors: dict[Any, AeroError] = {}
+        self._frame_errors: dict[Any, AeroError | None] = {}
         self._action_context: ActionContext | None = None
         self._tabs: dict[str, Any] = {}
         self._brokers: dict[Any, Any] = {}
@@ -587,10 +588,17 @@ class FidelityEngine:
             ).result()
 
     def _broker_failed(self, page: Any, error: AeroError, main_frame: bool) -> None:
-        # A failed image/script/iframe request does not invalidate the document.
-        # Keep errors attached to the exact tab and only propagate top-level errors.
+        # Keep top-level navigation errors separate from subresource failures.
         if main_frame:
             self._network_errors[page] = error
+
+    def _request_failed(self, request: Any, error: AeroError) -> None:
+        if request.is_main_frame:
+            self._broker_failed(request.page, error, True)
+        elif request.resource_type == "document" and request.page in self._frame_errors:
+            # A refused child request during navigation is different from a
+            # successfully loaded foreign frame whose body is inaccessible.
+            self._frame_errors[request.page] = error
 
     def _broker(self, route: Any) -> Any:
         if not hasattr(route, "fulfill_async"):
@@ -617,7 +625,7 @@ class FidelityEngine:
             headers = self._response_headers(response)
             route.fulfill(status=response.status, headers=headers, body=response.body)
         except AeroError as exc:
-            self._broker_failed(route.request.page, exc, route.request.is_main_frame)
+            self._request_failed(route.request, exc)
             route.abort("blockedbyclient")
         except PlaywrightError:
             log.warning(
@@ -669,7 +677,7 @@ class FidelityEngine:
                 status=response.status, headers=headers, body=response.body
             )
         except AeroError as exc:
-            self._broker_failed(route.request.page, exc, route.request.is_main_frame)
+            self._request_failed(route.request, exc)
             await route.abort_async()
         except PlaywrightError:
             log.warning(
@@ -701,6 +709,7 @@ class FidelityEngine:
                 self._resize(page, viewport)
             self._network_errors.pop(page, None)
             deadline = time.monotonic() + timeout_ms / 1000
+            self._frame_errors[page] = None
             page.goto(url, wait_until=wait_until, timeout=timeout_ms)
             if error := self._network_errors.get(page):
                 raise error
@@ -734,6 +743,8 @@ class FidelityEngine:
                     pass
             log.warning("navigation_failed", extra={"error_code": error.code})
             return {**error.result(), "engine": "fidelity"}
+        finally:
+            self._frame_errors.pop(page, None)
 
     def _invalidate(self) -> None:
         self.generation = ""
@@ -762,13 +773,23 @@ class FidelityEngine:
                 if navigation_deadline is not None
                 else 0
             )
+            if navigation_deadline is not None and not wait_ms:
+                self._invalidate()
+                raise AeroError("NAVIGATION_TIMEOUT", "Navigation deadline expired")
             live = self._action_context.snapshot(
                 self.generation, self.policy.limits.response_bytes, wait_ms=wait_ms
             )
             if navigation_deadline is not None:
                 elapsed_ms += (time.monotonic() - capture_start) * 1000
+            if error := self._frame_errors.get(page):
+                self._invalidate()
+                raise error
             if live.get("error"):
                 self._invalidate()
+                if live["error"] == "FRAME_TIMEOUT":
+                    raise AeroError(
+                        "FRAME_TIMEOUT", "Child document did not finish loading"
+                    )
                 raise AeroError("HTML_TOO_LARGE", "Rendered document exceeds limit")
             if not live["url"].startswith(("http://", "https://")):
                 raise AeroError(

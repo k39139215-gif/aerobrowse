@@ -863,10 +863,12 @@ def _worker_main() -> None:
     from aerobrowse.security import Limits, NetworkPolicy
     from aerobrowse.views import SnapshotViews
 
-    requested_mode = command.get("default_mode") or ("auto" if quotas else "turbo")
     views = SnapshotViews()
     browser = AeroBrowser(
-        default_mode=requested_mode if quotas else "turbo",
+        # Keep the Auto decision without delegation, but reject escalation
+        # before launching a browser or retaining an incomplete snapshot.
+        default_mode=command.get("default_mode") or "auto",
+        fidelity_allowed=quotas,
         policy=NetworkPolicy(
             allow_networks=tuple(command.get("allow_networks", ())),
             limits=Limits(**command.get("network_limits", {})),

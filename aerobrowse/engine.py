@@ -32,13 +32,28 @@ def prewarm() -> None:
     implementation()
 
 
+def _fallback_reason(result: dict[str, Any]) -> str | None:
+    if not result.get("success"):
+        return None
+    if result.get("needs_fidelity"):
+        return "dynamic_content"
+    if "iframe" in result.get("static_incomplete_reasons", ()):
+        return "iframe"
+    return None
+
+
 class AeroBrowser:
     def __init__(
-        self, default_mode: str = "auto", *, policy: NetworkPolicy | None = None
+        self,
+        default_mode: str = "auto",
+        *,
+        policy: NetworkPolicy | None = None,
+        fidelity_allowed: bool = True,
     ):
         if default_mode not in {"auto", "turbo", "fidelity"}:
             raise ValueError("default_mode must be auto, turbo or fidelity")
         self.default_mode = default_mode
+        self._fidelity_allowed = fidelity_allowed
         self._policy: NetworkPolicy | None = policy
         self._turbo: TurboEngine | None = None
         self._fidelity: FidelityEngine | None = None
@@ -69,6 +84,11 @@ class AeroBrowser:
         return self._turbo
 
     def _get_fidelity(self) -> FidelityEngine:
+        if not self._fidelity_allowed:
+            raise AeroError(
+                "RESOURCE_ISOLATION_UNAVAILABLE",
+                "Fidelity requires enforced aggregate quotas",
+            )
         if self._fidelity is None:
             from aerobrowse.fidelity import FidelityEngine
 
@@ -129,13 +149,11 @@ class AeroBrowser:
                     )
                 else:
                     result = self.turbo.fetch(url)
-                    if (
-                        self.default_mode == "auto"
-                        and result.get("success")
-                        and result.get("needs_fidelity")
+                    if self.default_mode == "auto" and (
+                        reason := _fallback_reason(result)
                     ):
                         result = self._get_fidelity().navigate(result["url"])
-                        result["fallback_reason"] = "dynamic_content"
+                        result["fallback_reason"] = reason
             return self._remember(result)
 
     def _interactive(self) -> dict[str, Any] | None:

@@ -22,7 +22,7 @@ const INPUT_FRAME_LIMIT: usize = 8 * 1024 * 1024;
 const MAX_PENDING_BACKGROUND: usize = 512;
 const MAX_NETWORK_BROKER_JOBS: usize = 512;
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
-const ACTION_RUNTIME: &str = include_str!("action_runtime.js");
+const ACTION_RUNTIME: &str = include_str!("../../aerobrowse/action_runtime.js");
 type BrokerResult = (String, String, bool, Result<Value, String>);
 const OUTPUT_THREAD_NAME: &str = "aero-native-output";
 
@@ -962,8 +962,12 @@ impl FidelitySession {
                 json!(self.generation)
             ))
             .await?;
-        if live.get("error").is_some() {
-            return Err("HTML_TOO_LARGE".into());
+        if let Some(error) = live.get("error") {
+            return Err(match error.as_str() {
+                Some("FRAME_TIMEOUT") => "FRAME_TIMEOUT",
+                _ => "HTML_TOO_LARGE",
+            }
+            .into());
         }
         let url = live["url"].as_str().ok_or("SNAPSHOT_FAILED")?;
         self.policy.parse(url)?;
