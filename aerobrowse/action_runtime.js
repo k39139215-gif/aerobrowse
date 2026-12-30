@@ -69,26 +69,66 @@ const pendingFrame = frame => {
   return child!==null && (child.URL==='about:blank' || child.readyState==='loading');
  } catch {return false}
 };
-const pendingRegion = node => {
- if(node.matches('[aria-busy="true" i]'))return true;
- if(!node.matches('main,section,article,[role="main"],[role="region"]') ||
-    node.shadowRoot || !node.ownerDocument.scripts.length)return false;
- return !node.firstChild || (node.firstChild===node.lastChild &&
-    node.firstChild.nodeType===Node.TEXT_NODE && !node.firstChild.data.trim());
+// A busy flag or an identified mount is a commitment to supply content.
+// An empty semantic region alone is only a hint and may stay empty.
+const pendingContent = (node,targets) => {
+ if(node.localName==='iframe' && pendingFrame(node))return 'FRAME_TIMEOUT';
+ if(node.matches('[aria-busy="true" i]'))return 'CONTENT_TIMEOUT';
+ const doc=node.ownerDocument;
+ if(!doc.scripts.length || !(node.id || node.localName.includes('-') ||
+    node.matches('main,section,article,[role="main"],[role="region"]')))return null;
+ const root=node.shadowRoot || node;
+ for(const child of root.childNodes){
+  if(child.nodeType===Node.ELEMENT_NODE || (child.nodeType===Node.TEXT_NODE && child.data.trim()))return null;
+ }
+ if(node.localName.includes('-') && node.matches(':defined'))return 'CONTENT_TIMEOUT';
+ if(['app','root','__next'].includes(node.id))return 'CONTENT_TIMEOUT';
+ if(node.id && mountTargets(doc,targets).has(node.id))return 'CONTENT_TIMEOUT';
+ return node.matches('main,section,article,[role="main"],[role="region"]')?'optional':null;
 };
-const pendingContent = node => node.localName==='iframe' ? pendingFrame(node) : pendingRegion(node);
-const finishNavigation = async (pending,deadline,generation,limit,waitMs) => {
- while(pending.some(node=>node.isConnected && pendingContent(node))){
+// Collect literal targets once per document and pass. Never execute source.
+const mountTargets = (doc,targets) => {
+ if(targets.has(doc))return targets.get(doc);
+ const ids=new Set();targets.set(doc,ids);
+ let remaining=262144;
+ for(const script of doc.scripts){
+  if(script.src || script.noModule || !/^(?:module|(?:text|application)\/javascript)?$/i.test(script.type.trim()))continue;
+  const code=script.textContent;
+  if((remaining-=code.length)<0)break;
+  const timer=/^(?:window\s*\.\s*)?setTimeout\s*\(\s*(?:function\s*\(\s*\)|\(\s*\)\s*=>)\s*\{?/;
+  const body=code.trimStart().replace(timer,'').trimStart();
+  const lookup=/^(?:(?:let|var|const)\s+(\w+)\s*=\s*)?document\s*\.\s*(querySelector|getElementById)\s*\(\s*(['"])([^'"]+)\3\s*\)/;
+  const match=lookup.exec(body);
+  if(!match)continue;
+  let rest=body.slice(match[0].length).trimStart();
+  if(match[1]){
+   if(!rest.startsWith(';'))continue;
+   rest=rest.slice(1).trimStart();
+   if(!rest.startsWith(match[1]))continue;
+   rest=rest.slice(match[1].length).trimStart();
+  }
+  if(!/^\.\s*(?:innerHTML|textContent|innerText)\s*=(?!=|>)/.test(rest))continue;
+  if(match[2]==='getElementById')ids.add(match[4]);
+  else if(match[4].startsWith('#'))ids.add(match[4].slice(1));
+ }
+ return ids;
+};
+const finishNavigation = async (pending,targets,links,deadline,generation,limit,waitMs,start) => {
+ while(pending.some(node=>node.isConnected && pendingContent(node,targets)) ||
+       links.some(node=>node.isConnected && !metadata(node).label && safeURL(node.href)===safeURL(location.href))){
   const left=deadline-performance.now();
   if(left<=0)break;
   await new Promise(resolve=>setTimeout(resolve,Math.min(20,left)));
  }
  // A new document can introduce another child. All passes share one deadline.
- return state.snapshot(generation,limit,waitMs,deadline);
+ return state.snapshot(generation,limit,waitMs,start);
 };
-state.snapshot = (generation,limit,waitMs=0,deadline=performance.now()+Math.min(waitMs,400)) => {
+state.snapshot = (generation,limit,waitMs=0,start=performance.now()) => {
+ const initialDeadline=start+Math.min(waitMs,400);
+ const optional=performance.now()<initialDeadline;
  const pending=[];
- let framePending=false;
+ const targets=new WeakMap();
+ let required=null;
  state.generation=generation;state.nodes.clear();state.documents.clear();state.url=location.href;
  observer.disconnect();
  const actions=[];
@@ -105,9 +145,10 @@ state.snapshot = (generation,limit,waitMs=0,deadline=performance.now()+Math.min(
   // Head metadata has no layout box, but hidden/non-content descendants remain excluded.
   if(!['html','head','title'].includes(tag)&&excluded(node))return null;
   if(node.matches('[hidden],[inert],[aria-hidden="true"]'))return null;
-  if(waitMs>0 && (tag==='iframe'||pending.length<32) && pendingContent(node)){
-   if(tag==='iframe')framePending=true;
-   if(pending.length<32)pending.push(node);
+  if(waitMs>0){
+   const reason=pendingContent(node,targets);
+   if(reason && reason!=='optional' && required!=='FRAME_TIMEOUT')required=reason;
+   if(reason && (reason!=='optional' || optional) && pending.length<32)pending.push(node);
   }
   if(node.matches(selector)&&visible(node)){
    const data=metadata(node),id=generation+':'+(actions.length+1);
@@ -140,10 +181,28 @@ state.snapshot = (generation,limit,waitMs=0,deadline=performance.now()+Math.min(
  try{
   const html=copy(document.documentElement).outerHTML;
   if(new TextEncoder().encode(html).length>limit)throw new RangeError('snapshot limit');
-  if(pending.length && (framePending || performance.now()<deadline)){
+  // A repeated group of unlabelled same-document links alongside a JS
+  // notice can still be a loading skeleton after DOMContentLoaded.
+  const links=[];
+  if(waitMs && actions.length>=2 && /enable javascript/i.test(html)){
+   const self=safeURL(location.href);
+   for(const a of actions){
+    if(a.tag==='a' && !a.label && a.href===self)links.push(state.nodes.get(a.id).node);
+    if(links.length===32)break;
+   }
+   if(links.length<2)links.length=0;
+   else required ||= 'CONTENT_TIMEOUT';
+  }
+  // Frames and speculative probes retain the original budget. Only a
+  // positively pending mount may continue, under the same navigation clock.
+  const deadline=required==='CONTENT_TIMEOUT' && !optional ? start+Math.min(waitMs,1200) : initialDeadline;
+  if((pending.length || links.length) && (required || performance.now()<deadline)){
    state.nodes.clear();state.documents.clear();observer.disconnect();
-   if(performance.now()>=deadline && framePending)return {error:'FRAME_TIMEOUT'};
-   return finishNavigation(pending,deadline,generation,limit,waitMs);
+   if(performance.now()>=deadline && required){
+    if(optional && required==='CONTENT_TIMEOUT' && waitMs>400)return state.snapshot(generation,limit,waitMs,start);
+    return {error:required};
+   }
+   return finishNavigation(pending,targets,links,deadline,generation,limit,waitMs,start);
   }
   state.captured=epoch();return {actions,url:state.url,html};
  }catch(error){state.nodes.clear();if(error instanceof RangeError)return {error:'HTML_TOO_LARGE'};throw error}

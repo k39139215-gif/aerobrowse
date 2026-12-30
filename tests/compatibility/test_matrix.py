@@ -33,6 +33,8 @@ def test_escalation_matches_delivery(case, owned):
             expected = ["iframe"]
         if case["feature"] == "shadow" and not expected:
             expected = ["declarative_shadow"]
+        if case["feature"] == "lazy" and not expected:
+            expected = ["pending_content"]
         assert result.get("static_incomplete_reasons") == expected
         assert compact_snapshot(result)["static_incomplete_reasons"] == expected
 

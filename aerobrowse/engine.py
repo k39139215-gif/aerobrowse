@@ -37,8 +37,26 @@ def _fallback_reason(result: dict[str, Any]) -> str | None:
         return None
     if result.get("needs_fidelity"):
         return "dynamic_content"
-    if "iframe" in result.get("static_incomplete_reasons", ()):
+    reasons = result.get("static_incomplete_reasons", ())
+    if "iframe" in reasons:
         return "iframe"
+    if "declarative_shadow" in reasons:
+        return "declarative_shadow"
+    if "pending_content" in reasons:
+        return "pending_content"
+    # A JS notice alone can be documentation. Repeated unlabelled links
+    # pointing back at the document are additional evidence of placeholders.
+    actions = result.get("actions", ())
+    if len(actions) >= 2 and "enable javascript" in result.get("markdown", "").lower():
+        url = str(result.get("url", "")).split("?", 1)[0].split("#", 1)[0]
+        if (
+            sum(
+                a.get("tag") == "a" and not a.get("label") and a.get("href") == url
+                for a in actions
+            )
+            >= 2
+        ):
+            return "pending_content"
     return None
 
 

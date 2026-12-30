@@ -583,6 +583,78 @@
     "markdown": "[Read...](https://example.org/right/read)"
   },
   {
+    "name": "async_named_mount",
+    "html": "<p>Bulletin</p><div id='report'></div><script>setTimeout(()=>{let cell=document.getElementById('report'); cell.innerText='Updated'},120)</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": ["pending_content"]
+  },
+  {
+    "name": "timer_before_target",
+    "html": "<script type='module'>window.setTimeout(function(){document.querySelector('#orders').textContent='Updated'},200)</script><section id='orders'> <!-- empty --> </section>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": ["pending_content"]
+  },
+  {
+    "name": "busy_visible",
+    "html": "<article aria-busy='TRUE'>Wait</article>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": ["pending_content"]
+  },
+  {
+    "name": "registered_empty_element",
+    "html": "<order-list></order-list><script>customElements.define('order-list',class extends HTMLElement {})</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": ["custom_element","pending_content"]
+  },
+  {
+    "name": "populated_custom_element",
+    "html": "<order-list><b>Contents</b></order-list><script>customElements.define('order-list',class extends HTMLElement {})</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": ["custom_element"]
+  },
+  {
+    "name": "hidden_or_inert",
+    "html": "<p>Story</p><div hidden aria-busy='true'></div><div style='display:none' id='report'></div><script>setTimeout(()=>document.querySelector('#report').textContent='Updated',200)</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "script_examples",
+    "html": "<div id='report'></div><script>/* setTimeout(()=>document.querySelector('#report').innerText='Updated',120) */</script><script>const example=\"document.getElementById('report').textContent='Updated'\"</script><script type='application/json'>document.getElementById('report').innerHTML='Updated'</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": []
+  },
+  {
+    "name": "unrelated_timer",
+    "html": "<div id='report'></div><script>setTimeout(()=>document.querySelector('#other').textContent='Updated',150)</script><script>setTimeout(()=>document.querySelector('#report').innerText==='Updated',130)</script>",
+    "base_url": "https://example.org/",
+    "needs_fidelity": false,
+    "actions": [],
+    "absent": ["Updated"],
+    "static_incomplete_reasons": []
+  },
+  {
     "name": "ellipsis_link_titles",
     "html": "<a href='/a'>One...</a> <a href='/b' title=' '>Two\u2026</a> <a href='/c' title=' Three items '>Three\u2026</a>",
     "base_url": "https://example.org/",

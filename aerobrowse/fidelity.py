@@ -600,6 +600,27 @@ class FidelityEngine:
             # successfully loaded foreign frame whose body is inaccessible.
             self._frame_errors[request.page] = error
 
+    def _check_document(self, request: Any, response: Any) -> None:
+        # Check the actual document even on warm navigations that skip Turbo.
+        # Avoid parsing ordinary pages or matching examples in scripts/comments.
+        if (
+            request.resource_type != "document"
+            or not request.is_main_frame
+            or request.page not in self._frame_errors
+            or not 200 <= response.status < 300
+            or not re.search(rb"shadowrootmode", response.body, re.IGNORECASE)
+            or not re.search(rb"closed", response.body, re.IGNORECASE)
+        ):
+            return
+        from aerobrowse.pruner import has_closed_shadow
+        from aerobrowse.turbo import _decode_html
+
+        html = _decode_html(response.body, response.headers.get("content-type", ""))
+        if has_closed_shadow(html, self.policy.limits):
+            raise AeroError(
+                "UNRESOLVED_SHADOW", "Closed shadow content is inaccessible"
+            )
+
     def _broker(self, route: Any) -> Any:
         if not hasattr(route, "fulfill_async"):
             return self._broker_sync(route)
@@ -622,6 +643,7 @@ class FidelityEngine:
                 headers=request.all_headers(),
                 body=request.post_data_buffer or b"",
             )
+            self._check_document(request, response)
             headers = self._response_headers(response)
             route.fulfill(status=response.status, headers=headers, body=response.body)
         except AeroError as exc:
@@ -672,6 +694,7 @@ class FidelityEngine:
                     headers=request.all_headers(),
                     body=request.post_data_buffer or b"",
                 )
+            self._check_document(request, response)
             headers = self._response_headers(response)
             await route.fulfill_async(
                 status=response.status, headers=headers, body=response.body
@@ -789,6 +812,10 @@ class FidelityEngine:
                 if live["error"] == "FRAME_TIMEOUT":
                     raise AeroError(
                         "FRAME_TIMEOUT", "Child document did not finish loading"
+                    )
+                if live["error"] == "CONTENT_TIMEOUT":
+                    raise AeroError(
+                        "CONTENT_TIMEOUT", "Page content did not finish loading"
                     )
                 raise AeroError("HTML_TOO_LARGE", "Rendered document exceeds limit")
             if not live["url"].startswith(("http://", "https://")):

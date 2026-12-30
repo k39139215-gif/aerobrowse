@@ -135,11 +135,80 @@ def _hidden(tag: Tag) -> bool:
     )
 
 
+def has_closed_shadow(html: str, limits: Limits) -> bool:
+    """Chromium consumes declarative templates before isolated worlds can see them."""
+    soup = BeautifulSoup(html, "html.parser")
+    _validate_tree(soup, limits)
+    for template in soup.find_all("template", shadowrootmode=True):
+        if str(template["shadowrootmode"]).lower() == "closed" and not any(
+            _hidden(parent) or parent.name in {"noscript", "template"}
+            for parent in template.parents
+        ):
+            return True
+    return False
+
+
+_TIMER = re.compile(r"setTimeout\s*\(\s*(?:function\s*\(\s*\)|\(\s*\)\s*=>)\s*\{?")
+_REGISTER = re.compile(r"""customElements\s*\.\s*define\s*\(\s*(['"])([^'"]+)\1""")
+_WRITER = re.compile(
+    r"(?:(?:let|var|const)\s+(?P<alias>\w+)\s*=\s*)?"
+    r"document\s*\.\s*(querySelector|getElementById)\s*\(\s*"
+    r"""(['"])([^'"]+)\3\s*\)\s*"""
+    r"(?(alias);\s*(?P=alias)\s*)"
+    r"\.\s*(?:innerHTML|innerText|textContent)\s*=(?!=|>)\s*[^\s;]"
+)
+
+
+def _mount_writer(script: Tag) -> tuple[str, str] | None:
+    """Recognize a leading literal write or registration, never execute it."""
+    if script.has_attr("src") or script.has_attr("nomodule"):
+        return None
+    if str(script.get("type", "")).strip().lower() not in {
+        "",
+        "module",
+        "text/javascript",
+        "application/javascript",
+    } or (
+        not script.has_attr("type")
+        and str(script.get("language", "")).lower() not in {"", "javascript"}
+    ):
+        return None
+    source = re.sub(r"^window\s*\.\s*", "", str(script.string or "").lstrip())
+    if registration := _REGISTER.match(source):
+        return "tag", registration[2]
+    if timer := _TIMER.match(source):
+        source = source[timer.end() :].lstrip()
+    if write := _WRITER.match(source):
+        if write[2] == "getElementById":
+            return "id", write[4]
+        if write[4].startswith("#"):
+            return "id", write[4][1:]
+    return None
+
+
+def _empty_mount(node: Tag) -> bool:
+    for parent in (node, *node.parents):
+        for rule in str(parent.get("style", "")).lower().split(";"):
+            key, _, value = rule.partition(":")
+            if (key.strip(), value.partition("!")[0].strip()) in {
+                ("display", "none"),
+                ("visibility", "hidden"),
+            }:
+                return False
+    return all(
+        isinstance(c, Comment) or (isinstance(c, NavigableString) and not c.strip())
+        for c in node.contents
+    )
+
+
 def _static_signals(soup: BeautifulSoup) -> tuple[bool, list[str]]:
     """Inspect the bounded DOM before pruning. Noscript supplies notice text only."""
     notice_text: list[str] = []
     visible_words = 0
     mount = iframe = custom = shadow = False
+    busy = False
+    writers: set[tuple[str, str]] = set()
+    candidates: list[tuple[tuple[str, str], Tag]] = []
     stack: list[tuple[PageElement, bool]] = [(soup, False)]
     while stack:
         node, noscript = stack.pop()
@@ -156,6 +225,8 @@ def _static_signals(soup: BeautifulSoup) -> tuple[bool, list[str]]:
         noscript = noscript or tag == "noscript"
         if tag == "template" and not noscript:
             shadow |= node.has_attr("shadowrootmode") or node.has_attr("shadowroot")
+        if tag == "script" and not noscript and (writer := _mount_writer(node)):
+            writers.add(writer)
         if tag != "noscript" and tag in SemanticPruner.UNWANTED_TAGS:
             continue
         if not noscript:
@@ -168,7 +239,14 @@ def _static_signals(soup: BeautifulSoup) -> tuple[bool, list[str]]:
             iframe |= tag == "iframe" and (
                 node.has_attr("src") or node.has_attr("srcdoc")
             )
-            custom |= "-" in tag and tag not in RESERVED_HYPHENATED
+            is_custom = "-" in tag and tag not in RESERVED_HYPHENATED
+            custom |= is_custom
+            if is_custom:
+                candidates.append((("tag", tag), node))
+            if node.attrs:
+                busy |= str(node.get("aria-busy", "")).lower() == "true"
+                if node.get("id"):
+                    candidates.append((("id", str(node["id"])), node))
         stack.extend((child, noscript) for child in reversed(node.contents))
     text = " ".join(" ".join(notice_text).split()).lower()
     notice = any(
@@ -180,12 +258,19 @@ def _static_signals(soup: BeautifulSoup) -> tuple[bool, list[str]]:
         )
     )
     shell = mount and visible_words < 30
+    pending = busy or (
+        bool(writers)
+        and any(
+            key in writers and _empty_mount(tag_node) for key, tag_node in candidates
+        )
+    )
     signals = (
         ("javascript_notice", notice),
         ("javascript_shell", shell),
         ("iframe", iframe),
         ("custom_element", custom),
         ("declarative_shadow", shadow),
+        ("pending_content", not shell and pending),
     )
     return notice or shell, [code for code, present in signals if present]
 
