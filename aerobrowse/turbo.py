@@ -198,6 +198,7 @@ def _rust_result(envelope: dict[str, Any]) -> dict[str, Any]:
                 "href": href,
                 "name": action.get("name") or "",
                 "attributes": {
+                    **action.get("attributes", {}),
                     "required": bool(action.get("required", False)),
                     "readonly": bool(action.get("readonly", False)),
                 },

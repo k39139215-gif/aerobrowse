@@ -661,6 +661,41 @@ fn hidden_ancestors_and_credential_urls_do_not_leak_into_actions() {
 }
 
 #[test]
+fn declared_semantics_follow_controls_and_do_not_disclose_form_values() {
+    let html = r#"<fieldset disabled><legend hidden>First</legend>
+        <legend><button>Frozen</button></legend></fieldset>
+        <span id="label-private">Schedule</span><span id="note-private">In UTC</span>
+        <span id="data-private"><textarea>SECRET</textarea><i hidden>SECRET</i></span>
+        <input aria-labelledby="label-private" aria-label="Backup" type=radio
+            aria-describedby="note-private data-private" value="SECRET">
+        <button aria-disabled="TRUE" aria-current="page" aria-haspopup="listbox">Go</button>
+        <button aria-pressed="SECRET" aria-controls="label-private" form="note-private">Other</button>"#;
+    let result = SemanticPruner::extract(html, "", true, None).unwrap();
+    let actions = &result.actions;
+    let [frozen, textarea, radio, go, other] = actions.as_slice() else {
+        panic!("missing control")
+    };
+    assert_eq!(textarea.tag, "textarea");
+    assert!(frozen.disabled && go.disabled);
+    assert_eq!(radio.label, "Schedule");
+    assert_eq!(radio.attributes["default_checked"], false);
+    assert_eq!(radio.attributes["description"], "In UTC");
+    assert_eq!(go.attributes["aria-current"], "page");
+    assert_eq!(go.attributes["aria-haspopup"], "listbox");
+    assert_eq!(other.attributes.len(), 1);
+    assert_eq!(other.attributes["controls"], "Schedule");
+    assert!(actions.iter().all(|a| !a.executable));
+    let json = serde_json::to_string(actions).unwrap();
+    assert!(!json.contains("SECRET") && !json.contains("-private"));
+    let plain = SemanticPruner::extract("<button>Copy</button>", "", true, None).unwrap();
+    assert!(!serde_json::to_value(&plain.actions[0])
+        .unwrap()
+        .as_object()
+        .unwrap()
+        .contains_key("attributes"));
+}
+
+#[test]
 fn accessible_name_priority_and_image_text_match_static_contract() {
     let result = SemanticPruner::prune(
         r#"<label for="n">Full name</label><input id="n"><button aria-label="Accessible">Visual</button><a href="/photo"><img alt="Photo detail"></a>"#,
