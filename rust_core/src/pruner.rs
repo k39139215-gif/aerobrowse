@@ -3,6 +3,7 @@ use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+mod actions;
 mod markdown;
 #[cfg(all(feature = "native-js", target_os = "linux"))]
 pub(crate) mod mount;
@@ -30,6 +31,8 @@ pub struct ActionElement {
     pub required: bool,
     #[serde(default)]
     pub readonly: bool,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub attributes: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -283,11 +286,22 @@ impl SemanticPruner {
         if static_actions {
             // Build label indexes once; never scan the full document for each control.
             let mut ids = std::collections::HashMap::new();
+            let mut exempt_legends = std::collections::HashSet::new();
             let mut labels: std::collections::HashMap<String, Vec<String>> =
                 std::collections::HashMap::new();
             for element in candidates.iter().copied() {
                 if let Some(id) = element.value().attr("id") {
                     ids.entry(id.to_string()).or_insert(element);
+                }
+                if element.value().name() == "fieldset" && element.attr("disabled").is_some() {
+                    // Inspect the original children once. A hidden first legend
+                    // still occupies the exemption for this fieldset.
+                    if let Some(legend) = element
+                        .child_elements()
+                        .find(|e| e.value().name() == "legend")
+                    {
+                        exempt_legends.insert(legend.id());
+                    }
                 }
                 if element.value().name() == "label" {
                     if let Some(target) = element.value().attr("for") {
@@ -312,13 +326,13 @@ impl SemanticPruner {
                     id,
                     executable: false,
                     tag,
+                    attributes: actions::declarations(element, &ids, &label),
                     label,
                     href,
                     input_type,
                     role: val.attr("role").unwrap_or("").to_string(),
                     name: val.attr("name").unwrap_or("").to_string(),
-                    disabled: val.attr("disabled").is_some()
-                        || val.attr("aria-disabled") == Some("true"),
+                    disabled: actions::disabled(element, &exempt_legends),
                     required: val.attr("required").is_some(),
                     readonly: val.attr("readonly").is_some(),
                 });
@@ -777,9 +791,6 @@ impl SemanticPruner {
         labels: &std::collections::HashMap<String, Vec<String>>,
     ) -> String {
         let val = element.value();
-        if let Some(label) = val.attr("aria-label").filter(|s| !s.trim().is_empty()) {
-            return label.trim().to_string();
-        }
         if let Some(ids_attr) = val.attr("aria-labelledby") {
             let labels = ids_attr
                 .split_whitespace()
@@ -787,9 +798,12 @@ impl SemanticPruner {
                 .map(|node| Self::label_text(*node))
                 .collect::<Vec<_>>()
                 .join(" ");
-            if !labels.is_empty() {
-                return labels;
+            if !labels.trim().is_empty() {
+                return labels.trim().to_owned();
             }
+        }
+        if let Some(label) = val.attr("aria-label").filter(|s| !s.trim().is_empty()) {
+            return label.trim().to_string();
         }
         if let Some(id) = val.attr("id") {
             if let Some(label) = labels.get(id) {

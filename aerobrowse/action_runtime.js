@@ -12,21 +12,98 @@ const excluded = el => {
  return false;
 };
 const visible = el => el.isConnected && el.getClientRects().length>0 && !excluded(el);
-const disabled = el => el.matches(':disabled') || el.getAttribute('aria-disabled')==='true';
+const disabled = el => el.matches(':disabled,[aria-disabled="true" i]');
 const safeURL = (raw,base=location.href) => {try {const u=new URL(raw,base);if(!['http:','https:'].includes(u.protocol))return '';u.username='';u.password='';u.search='';u.hash='';return u.href}catch{return ''}};
 const labelText = (node,controls=false) => {
  if(node.nodeType===Node.TEXT_NODE)return node.textContent;
- if(node.nodeType!==Node.ELEMENT_NODE||excluded(node)||(controls&&node.matches('input,textarea,select,button')))return '';
+ if(node.nodeType!==Node.ELEMENT_NODE||excluded(node)||node.matches('input,textarea,select')||(controls&&node.matches('button')))return '';
  return Array.from(node.childNodes).map(child=>labelText(child,controls)).join('');
+};
+// Use the element's own tree for references. Do not cross frames or shadow roots.
+const referenceText = target => {
+ if(!target || excluded(target))return '';
+ const walker=target.ownerDocument.createTreeWalker(target,NodeFilter.SHOW_ALL);
+ const parts=[];
+ let count=0,length=0;
+ while(walker.nextNode()){
+  if(++count>64)return '';
+  const node=walker.currentNode;
+  if(node.nodeType!==Node.TEXT_NODE || !node.parentElement || node.parentElement.closest('textarea,select,input') || excluded(node.parentElement))continue;
+  if((length+=node.length)>160)return '';
+  parts.push(node.data);
+ }
+ return parts.join(' ').replace(/\s+/g,' ').trim();
+};
+const language=/^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,2}$/i;
+const tokens={
+ 'aria-disabled':/^(true|false)$/, 'aria-busy':/^(true|false)$/,
+ 'aria-expanded':/^(true|false)$/, 'aria-selected':/^(true|false)$/,
+ 'aria-pressed':/^(true|false|mixed)$/, 'aria-checked':/^(true|false|mixed)$/,
+ 'aria-current':/^(true|false|page|step|location|date|time)$/,
+ 'aria-invalid':/^(true|false|grammar|spelling)$/,
+ 'aria-haspopup':/^(true|false|menu|listbox|tree|grid|dialog)$/,
+ inputmode:/^(none|text|decimal|numeric|tel|search|email|url)$/
+};
+const declarations = (el,tag,type,label,root) => {
+ const out={required:el.hasAttribute('required'),readonly:el.hasAttribute('readonly'),multiple:el.hasAttribute('multiple')};
+ const get=key=>el.getAttribute(key)||'';
+ const context=[];
+ for(let p=el.parentElement;p && context.length<4;p=p.parentElement){
+  if(p.matches('del,ins,strong,em,mark,q,aside,blockquote'))context.push(p.localName);
+ }
+ if(context.length)out.context=context;
+ for(const key of Object.keys(tokens)){
+  const value=get(key).toLowerCase();
+  if(tokens[key].test(value))out[key]=value;
+ }
+ if(language.test(get('lang')))out.lang=get('lang');
+ if(/^(?:(?:Alt|Control|Shift|Meta)\+){1,4}[a-zA-Z0-9]$/.test(get('aria-keyshortcuts')))out['aria-keyshortcuts']=get('aria-keyshortcuts');
+ if(/^-?[0-9]{1,9}$/.test(get('tabindex')))out.tabindex=get('tabindex');
+ const title=get('title').trim();
+ if(title && title!==label && title.length<=160 && !title.includes('://'))out.title=title;
+ if(tag==='a'){
+  if(language.test(get('hreflang')))out.hreflang=get('hreflang');
+  if(/^_(blank|self|parent|top)$/i.test(get('target')))out.target=get('target').toLowerCase();
+  const rel=get('rel').toLowerCase().split(/\s+/).filter(s=>/^(alternate|author|bookmark|external|help|license|next|nofollow|noopener|noreferrer|prev|search|tag)$/.test(s));
+  if(rel.length)out.rel=[...new Set(rel)].sort().join(' ');
+  if(el.hasAttribute('download')){
+   out.download=true;
+   const ext=/\.(pdf|csv|tsv|txt|json|xml|zip|png|jpg|xlsx|docx)$/i.exec(get('download'));
+   if(ext)out.download_type=ext[1].toLowerCase();
+  }
+ }
+ if(el.matches('input,textarea,select,button')){
+  if(tag==='input' && ['number','range'].includes(type)){
+   for(const key of ['min','max','step']){
+    const value=get(key);
+    if(value.length<=32 && (/^-?(?:[0-9]+\.)?[0-9]+$/.test(value) || (key==='step' && value==='any')))out[key]=value;
+   }
+  }
+  for(const key of ['minlength','maxlength'])if(/^[0-9]{1,9}$/.test(get(key)))out[key]=get(key);
+  const autofill=get('autocomplete').trim().replace(/\s+/g,' ').toLowerCase();
+  if(/^(?:(?:shipping|billing) )?(?:on|off|name|given-name|family-name|email|tel|postal-code|country|street-address|address-line1|address-line2|username|new-password|current-password|one-time-code)$/.test(autofill))out.autocomplete=autofill;
+  if(el.hasAttribute('form') && el.form){
+   const owner=referenceText(el.form);
+   if(owner && owner.length<=160)out.form_owner=owner;
+  }
+ }
+ for(const [key,field] of [['aria-describedby','description'],['aria-controls','controls']]){
+  if(!el.hasAttribute(key))continue;
+  const refs=get(key).trim().split(/\s+/,5);
+  if(refs.length>4)continue;
+  const text=refs.map(id=>referenceText(root.getElementById?.(id))).filter(Boolean).join(' ');
+  if(text && text.length<=160)out[field]=text;
+ }
+ return out;
 };
 const metadata = el => {
  const tag=el.tagName.toLowerCase(),type=(el.getAttribute('type')||'').toLowerCase();
  const root=el.getRootNode();
  const referenced=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>{const node=root.getElementById?.(id);return node?labelText(node):''}).join(' ');
  const labels=Array.from(el.labels||[]).map(label=>labelText(label,true)).join(' ');
- const label=(el.getAttribute('aria-label')||referenced||labels||labelText(el)||el.getAttribute('alt')||el.getAttribute('title')||el.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim();
+ const label=(referenced.trim()||el.getAttribute('aria-label')?.trim()||labels||labelText(el)||el.getAttribute('alt')||el.getAttribute('title')||el.getAttribute('placeholder')||'').replace(/\s+/g,' ').trim();
  const role=el.getAttribute('role')||({a:'link',button:'button',textarea:'textbox',select:'combobox',summary:'button'}[tag])||(tag==='input'?(type==='checkbox'?'checkbox':type==='radio'?'radio':'textbox'):'');
- return {tag,element_type:tag,label,accessible_name:label,role,input_type:type,disabled:disabled(el),visible:visible(el),value:null,checked:typeof el.checked==='boolean'?el.checked:null,href:el.hasAttribute('href')?safeURL(el.getAttribute('href'),el.baseURI):'',name:el.getAttribute('name')||'',attributes:{required:el.hasAttribute('required'),readonly:el.hasAttribute('readonly'),multiple:el.hasAttribute('multiple')}};
+ return {tag,element_type:tag,label,accessible_name:label,role,input_type:type,disabled:disabled(el),visible:visible(el),value:null,checked:typeof el.checked==='boolean'?el.checked:null,href:el.hasAttribute('href')?safeURL(el.getAttribute('href'),el.baseURI):'',name:el.getAttribute('name')||'',attributes:declarations(el,tag,type,label,root)};
 };
 const selector='a[href],button,input:not([type="hidden"]),textarea,select,summary,[role="button"],[role="link"],[role="textbox"],[role="checkbox"],[role="combobox"],[role="radio"],[role="switch"],[role="menuitem"],[contenteditable="true"]';
 // Chromium withholds contentDocument for inaccessible and sandboxed origins.
@@ -170,6 +247,9 @@ state.snapshot = (generation,limit,waitMs=0,start=performance.now()) => {
    if(!attribute.name.startsWith('on')&&!['srcdoc','value'].includes(attribute.name))clone.setAttribute(attribute.name,attribute.value);
   }
   if(tag==='a'&&node.hasAttribute('href'))clone.setAttribute('href',safeURL(node.getAttribute('href'),node.baseURI));
+  // The checked attribute is the source default. Live state belongs to the
+  // action, so property-only changes remain action-only in snapshot diffs.
+  if(tag==='input')clone.removeAttribute('checked');
   if(tag==='textarea')return clone;
   let children=node.childNodes;
   if(node.shadowRoot){observe(node.shadowRoot);children=node.shadowRoot.childNodes}

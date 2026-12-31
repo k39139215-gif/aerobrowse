@@ -15,6 +15,7 @@ from bs4 import (
 )
 from bs4.element import PageElement
 
+from aerobrowse.action_semantics import declarations, inherit_disabled
 from aerobrowse.errors import AeroError
 from aerobrowse.security import Limits
 from aerobrowse.tokens import measure, measure_output
@@ -302,14 +303,14 @@ def _referenced_label(
     if not node.get("aria-labelledby"):
         return ""
     return " ".join(
-        found.get_text(" ", strip=True)
+        _label_text(found)
         for identifier in str(node["aria-labelledby"]).split()
-        if (
+        if isinstance(
             found := identifiers.get(identifier)
             if identifiers is not None
-            else soup.find(id=identifier)
+            else soup.find(id=identifier),
+            Tag,
         )
-        is not None
     )
 
 
@@ -325,9 +326,10 @@ def _action_label(
     identifiers: dict[str, Tag],
     labels_by_target: dict[str, list[Tag]],
 ) -> str:
-    label = str(node.get("aria-label") or "")
-    if not label:
-        label = _referenced_label(node, soup, identifiers)
+    label = (
+        _referenced_label(node, soup, identifiers).strip()
+        or str(node.get("aria-label") or "").strip()
+    )
     if not label and node.get("id"):
         labels = labels_by_target.get(str(node["id"]), [])
         label = " ".join(_label_text(item) for item in labels)
@@ -369,16 +371,14 @@ def _action(
         "role": str(node.get("role", "")),
         "input_type": str(node.get("type", "")),
         "value": None,
-        "disabled": node.has_attr("disabled") or node.get("aria-disabled") == "true",
+        "disabled": node.has_attr("disabled")
+        or str(node.get("aria-disabled", "")).lower() == "true",
         "visible": None,
         "executable": False,
         "generation": None,
         "href": safe_link(str(node.get("href", "")), base_url),
         "name": str(node.get("name", "")),
-        "attributes": {
-            "required": node.has_attr("required"),
-            "readonly": node.has_attr("readonly"),
-        },
+        "attributes": declarations(node, identifiers, label),
     }
 
 
@@ -749,6 +749,8 @@ class SemanticPruner:
         count = _validate_tree(soup, self.limits)
         signals = _static_signals(soup) if live_actions is None else None
         base_url = _document_base(soup, base_url)
+        if live_actions is None and re.search(r"<fieldset", html, re.IGNORECASE):
+            inherit_disabled(soup)
         _sanitize(soup, self.UNWANTED_TAGS)
         title = _document_title(soup, html)
         embedded = soup.find_all(list(EMBEDDED_TAGS))
