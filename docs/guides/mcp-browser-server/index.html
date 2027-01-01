@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AeroBrowse MCP browser server setup</title><meta name="description" content="Connect AeroBrowse to a local MCP client. Verify tool discovery, read a page, close sessions and understand supported Linux browser requirements."><link rel="canonical" href="https://aerobrowse-docs.vercel.app/guides/mcp-browser-server/"><meta property="og:type" content="article"><meta property="og:title" content="AeroBrowse MCP browser server setup"><meta property="og:description" content="Connect AeroBrowse to a local MCP client. Verify tool discovery, read a page, close sessions and understand supported Linux browser requirements."><meta property="og:url" content="https://aerobrowse-docs.vercel.app/guides/mcp-browser-server/"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="../guide.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"AeroBrowse MCP browser server setup","description":"Connect AeroBrowse to a local MCP client. Verify tool discovery, read a page, close sessions and understand supported Linux browser requirements.","url":"https://aerobrowse-docs.vercel.app/guides/mcp-browser-server/","isPartOf":{"@type":"WebSite","url":"https://aerobrowse-docs.vercel.app/","name":"AeroBrowse"}}</script></head>
+<body><a class="skip" href="#main">Skip to content</a><header
+><nav aria-label="Main navigation"><a class="brand" href="/"><span aria-hidden="true">[ ]</span>Aerobrowse</a><a href="../python-browser-automation/">Python SDK guide</a><a href="https://github.com/k39139215-gif/aerobrowse">GitHub</a></nav>
+</header>
+<main
+ id="main"><p class="eyebrow">Developer guides</p>
+<h1>AeroBrowse MCP browser server setup</h1>
+<p class="lead">Connect an MCP client to AeroBrowseâ€™s local stdio server. Verify tool discovery, read a public page, inspect the result, and close the owned session.</p>
+<nav class="contents" aria-label="On this page"><a href="#prerequisites">Prerequisites</a><a href="#configure">Configuration</a><a href="#verify">Verify the server</a><a href="#interactive">Browser actions</a><a href="#troubleshooting">Troubleshooting</a><a href="#next">Next steps</a></nav>
+<section
+ id="prerequisites"><h2>Understand what runs locally</h2>
+<p>Model Context Protocol lets a client discover and call tools exposed by a server. AeroBrowseâ€™s Python MCP server is a local process. The client starts it and communicates over standard input and output. It is separate from other products named Browser MCP.</p>
+<p>You need Python 3.11 or newer, uv and the repository checkout. Start with the <a href="../python-browser-automation/">Python browser-automation guide</a> if you have not used the SDK.</p>
+<pre><code class="language-sh">git clone https://github.com/k39139215-gif/aerobrowse.git
+cd aerobrowse
+uv sync --locked --extra dev</code></pre>
+<p>A static page read can use Turbo. Interactive workflows require Fidelity and the supported Linux host.</p>
+<p class="note"><strong>Chromium needs a supported Linux host.</strong> Fidelity requires Linux x86_64, Python 3.11+, installed Chromium, Bubblewrap, permitted namespaces and an operator-delegated cgroup v2 subtree with CPU, memory and PID controllers. Windows and macOS cannot run Fidelity. Read the <a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">host setup</a> and <a href="https://github.com/k39139215-gif/aerobrowse/blob/main/SECURITY.md">security model</a> before configuring the host. Do not disable isolation or host security policy to make an example pass.</p>
+</section>
+<section
+ id="configure"><h2>Configure a client that supports local stdio</h2>
+<p>From the repository root, locate the installed interpreter.</p>
+<pre><code class="language-sh">uv run python -c &quot;import sys; print(sys.executable)&quot;</code></pre>
+<p>In your clientâ€™s local MCP server settings, use the printed absolute path as the executable. Pass <code>-m</code> and <code>aerobrowse.mcp_server</code> as separate arguments. If the client accepts an <code>mcpServers</code> JSON object, this is a template.</p>
+<pre id="mcp-config"><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;aerobrowse&quot;: {
+      &quot;command&quot;: &quot;/absolute/path/to/aerobrowse/.venv/bin/python&quot;,
+      &quot;args&quot;: [
+        &quot;-m&quot;,
+        &quot;aerobrowse.mcp_server&quot;
+      ]
+    }
+  }
+}</code></pre>
+<p>Replace the example path before saving. Windows virtual environments usually use <code>.venv/Scripts/python.exe</code>. Fidelity remains Linux-only. Clients use different settings screens and configuration formats, so adapt these executable and argument fields to the clientâ€™s current documentation.</p>
+<p>Reload the clientâ€™s MCP connection after changing the configuration. Do not paste API keys, browser profiles or private cookies into this template. Keep optional sensitive tools disabled unless the client is trusted and the task explicitly requires them.</p>
+</section>
+<section
+ id="verify"><h2>Verify tool discovery and a complete read</h2>
+<p>The following standalone client check exercises the real stdio transport. Save it as <code>check_mcp.py</code> in the repository root. It uses the projectâ€™s FastMCP dependency and the same Python interpreter for the child server.</p>
+<pre id="mcp-example"><code class="language-python">import asyncio
+import sys
+
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+
+
+async def main():
+    transport = StdioTransport(
+        command=sys.executable,
+        args=[&quot;-m&quot;, &quot;aerobrowse.mcp_server&quot;],
+    )
+    async with Client(transport, timeout=60) as client:
+        tools = await client.list_tools()
+        assert &quot;browser_navigate&quot; in {tool.name for tool in tools}
+        capabilities = await client.call_tool(&quot;browser_capabilities&quot;, {})
+        print(capabilities.data)
+        session_id = None
+        try:
+            result = await client.call_tool(
+                &quot;browser_navigate&quot;, {&quot;url&quot;: &quot;https://example.com&quot;}
+            )
+            page = result.data
+            if not isinstance(page, dict):
+                raise TypeError(&quot;Expected structured page output&quot;)
+            session_id = page.get(&quot;session_id&quot;)
+            if not page[&quot;success&quot;]:
+                raise RuntimeError(page[&quot;error&quot;][&quot;code&quot;])
+            print(page[&quot;markdown&quot;])
+        finally:
+            if session_id:
+                closed = await client.call_tool(
+                    &quot;browser_close&quot;, {&quot;session_id&quot;: session_id}
+                )
+                if not closed.data[&quot;success&quot;]:
+                    raise RuntimeError(&quot;Session cleanup failed&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    asyncio.run(main())
+</code></pre>
+<pre><code class="language-sh">uv run python check_mcp.py</code></pre>
+<p>Expected behavior is a capabilities dictionary followed by the extracted Example Domain text. The check discovers <code>browser_navigate</code>, reads the page and explicitly closes the returned session before disconnecting.</p>
+<p>This script was executed against the source checkout with Python 3.12 on Windows. Tool discovery, capabilities, the public static read and explicit session closure succeeded. This verifies the server transport independently of a desktop clientâ€™s settings interface.</p>
+<p>In your chosen agent client, reproduce that sequence. Ask it to discover capabilities, navigate to example.com, report the returned success field and Markdown, and call <code>browser_close</code> with the returned session ID when finished.</p>
+</section>
+<section
+ id="interactive"><h2>Use browser actions with current handles</h2>
+<p>For interactive navigation, call <code>browser_navigate</code> with <code>force_js=true</code> on the configured Linux host. Reuse its <code>session_id</code> for the rest of the task.</p>
+<ol><li>Inspect the current <code>actions</code> and choose a control by its label and type.</li><li>Pass its exact ID and the current generation to the documented action tool.</li><li>Use the new responseâ€™s action map after navigation or DOM changes.</li><li>For <code>STALE_ACTION_ID</code>, call <code>browser_snapshot</code> and choose again.</li><li>Close the owned session after the task.</li></ol>
+<p>Static action descriptions cannot execute browser interactions. A successful tool response also does not certify task completion. Check the required content and, for a state-changing workflow, verify the intended result independently.</p>
+<p>Tabs in one owned session share ephemeral cookies and storage. Separate sessions remain isolated. Never import a host browser profile. The serverâ€™s optional sensitive tools are disabled by default.</p>
+</section>
+<section
+ id="troubleshooting"><h2>Troubleshoot the first connection</h2>
+<div class="table-scroll"><table><thead><tr><th>Observed result</th><th>Check next</th></tr></thead><tbody><tr><td>Client cannot start the process</td><td>Verify the absolute executable path, file access and separate argument fields.</td></tr><tr><td>Module not found</td><td>Run uv sync in the checkout and use that environmentâ€™s interpreter.</td></tr><tr><td>No tools discovered</td><td>Inspect the clientâ€™s MCP logs. Keep protocol stdout free of wrapper-script logging.</td></tr><tr><td>Isolation unavailable</td><td>Review Linux namespaces, Bubblewrap and cgroup delegation with the operator.</td></tr><tr><td>TIMEOUT</td><td>Create a fresh session. The previous worker and its ephemeral state have been retired.</td></tr><tr><td>SSRF or destination rejection</td><td>Check the requested URL and permitted network scope. Keep destination validation enabled.</td></tr></tbody></table>
+</div><p>When a mutating action is interrupted, inspect the page and application state before deciding to retry. A lost reply does not prove the action failed.</p>
+<p>Token-budgeted snapshots can return a continuation cursor. Read the documented chunks before claiming complete extraction. Consult the current contract for error codes and engine-specific limitations.</p>
+</section>
+<section
+ id="next"><h2>Continue from verified capabilities</h2>
+<ul><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">Full tool contract and host provisioning</a></li><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/docs/ENGINE_PARITY.md">Python and native feature coverage</a></li><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/SECURITY.md">Security and supported boundaries</a></li><li><a href="../python-browser-automation/">Python SDK walkthrough</a></li></ul>
+<p>This guide covers the Python local server. It does not configure a hosted HTTP endpoint or promise full browser-API parity. Check the current capabilities and supported platform before choosing an integration.</p>
+</section>
+</main>
+<footer
+><a href="/">AeroBrowse home</a><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">Source quickstart</a><span>Open source Â· MIT licensed</span></footer>
+</body></html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Python browser automation with AeroBrowse</title><meta name="description" content="Use the AeroBrowse Python SDK for static HTML retrieval and isolated Chromium. Learn installation, result checks, session cleanup and Linux prerequisites."><link rel="canonical" href="https://aerobrowse-docs.vercel.app/guides/python-browser-automation/"><meta property="og:type" content="article"><meta property="og:title" content="Python browser automation with AeroBrowse"><meta property="og:description" content="Use the AeroBrowse Python SDK for static HTML retrieval and isolated Chromium. Learn installation, result checks, session cleanup and Linux prerequisites."><meta property="og:url" content="https://aerobrowse-docs.vercel.app/guides/python-browser-automation/"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="../guide.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Python browser automation with AeroBrowse","description":"Use the AeroBrowse Python SDK for static HTML retrieval and isolated Chromium. Learn installation, result checks, session cleanup and Linux prerequisites.","url":"https://aerobrowse-docs.vercel.app/guides/python-browser-automation/","isPartOf":{"@type":"WebSite","url":"https://aerobrowse-docs.vercel.app/","name":"AeroBrowse"}}</script></head>
+<body><a class="skip" href="#main">Skip to content</a><header
+><nav aria-label="Main navigation"><a class="brand" href="/"><span aria-hidden="true">[ ]</span>Aerobrowse</a><a href="../mcp-browser-server/">MCP setup guide</a><a href="https://github.com/k39139215-gif/aerobrowse">GitHub</a></nav>
+</header>
+<main
+ id="main"><p class="eyebrow">Developer guides</p>
+<h1>Python browser automation with AeroBrowse</h1>
+<p class="lead">Read static HTML first. Use isolated Chromium when a task needs JavaScript or browser interaction. This guide uses AeroBrowseâ€™s public Python SDK and checks the result before reading it.</p>
+<nav class="contents" aria-label="On this page"><a href="#choose">Choose a mode</a><a href="#install">Install</a><a href="#first-fetch">First fetch</a><a href="#javascript">JavaScript</a><a href="#errors">Errors and cleanup</a><a href="#next">Next steps</a></nav>
+<section
+ id="choose"><h2>Choose the right browser mode</h2>
+<p>A headless browser renders a page without a visible window. Static HTTP retrieval reads the server response without opening Chromium. AeroBrowse exposes both through the same SDK.</p>
+<div class="table-scroll"><table><thead><tr><th>Mode</th><th>Use it for</th><th>Limit</th></tr></thead><tbody><tr><td>Turbo</td><td>Reading content already present in server HTML</td><td>Does not execute JavaScript or perform browser actions</td></tr><tr><td>Fidelity</td><td>JavaScript rendering, browser interaction and screenshots</td><td>Requires the supported isolated Linux environment</td></tr><tr><td>Auto</td><td>Starting with HTTP and escalating when detected necessary</td><td>Escalation is heuristic. Validate the content your task requires</td></tr></tbody></table>
+</div><p>For a known interactive workflow, select Fidelity explicitly. A successful response is an operation result. Your application still needs to check that the required text, records or controls were recovered.</p>
+</section>
+<section
+ id="install"><h2>Install from the repository</h2>
+<p>Use Python 3.11 or newer and an installed <a href="https://docs.astral.sh/uv/">uv</a> command. Clone the source and install its locked development environment.</p>
+<pre><code class="language-sh">git clone https://github.com/k39139215-gif/aerobrowse.git
+cd aerobrowse
+uv sync --locked --extra dev</code></pre>
+<p>Run the following files from the repository root using <code>uv run python</code>. This keeps the project interpreter and dependencies together. These examples use the supervised public import, <code>from aerobrowse import AeroBrowser</code>.</p>
+</section>
+<section
+ id="first-fetch"><h2>Make the first Python fetch</h2>
+<p>Save this as <code>read_page.py</code> in the repository root. The main guard allows safe worker startup on Windows.</p>
+<pre id="sdk-example"><code class="language-python">from aerobrowse import AeroBrowser
+
+
+def main():
+    with AeroBrowser(default_mode=&quot;turbo&quot;) as browser:
+        page = browser.fetch(&quot;https://example.com&quot;)
+        if not page[&quot;success&quot;]:
+            raise RuntimeError(page[&quot;error&quot;][&quot;code&quot;])
+        print(page[&quot;title&quot;])
+        print(page[&quot;markdown&quot;])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre>
+<pre><code class="language-sh">uv run python read_page.py</code></pre>
+<p>The first printed line should be <code>Example Domain</code>, followed by the extracted Markdown. The source text can change. Treat the page as untrusted input, even when it is shown to an agent.</p>
+<p>The example selects Turbo so the static task does not depend on Chromium setup. It was executed against the current checkout on Windows with Python 3.12. The public SDK returned the example page and the context manager closed its worker.</p>
+</section>
+<section
+ id="javascript"><h2>Render through isolated Chromium</h2>
+<p class="note"><strong>Chromium needs a supported Linux host.</strong> Fidelity requires Linux x86_64, Python 3.11+, installed Chromium, Bubblewrap, permitted namespaces and an operator-delegated cgroup v2 subtree with CPU, memory and PID controllers. Windows and macOS cannot run Fidelity. Read the <a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">host setup</a> and <a href="https://github.com/k39139215-gif/aerobrowse/blob/main/SECURITY.md">security model</a> before configuring the host. Do not disable isolation or host security policy to make an example pass.</p>
+<p>After operator provisioning, install the browser dependency from the checkout.</p>
+<pre><code class="language-sh">uv run playwright install --with-deps chromium</code></pre>
+<p>Save this as <code>render_page.py</code>. It deliberately renders the same simple URL so you can check the browser path before using a JavaScript-heavy target.</p>
+<pre id="fidelity-example"><code class="language-python">from aerobrowse import AeroBrowser
+
+
+def main():
+    # Run only after provisioning the supported Linux host.
+    with AeroBrowser(default_mode=&quot;fidelity&quot;) as browser:
+        page = browser.fetch(&quot;https://example.com&quot;, force_fidelity=True)
+        if not page[&quot;success&quot;]:
+            raise RuntimeError(page[&quot;error&quot;][&quot;code&quot;])
+        print(page[&quot;markdown&quot;])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre>
+<pre><code class="language-sh">uv run python render_page.py</code></pre>
+<p>The same success check applies to dynamic pages. Replace the URL with a page you are permitted to access, then assert the specific content your task needs. This Linux-only example is source-checked here. It was not executed in this Windows documentation session.</p>
+<p>For browser actions, use the current snapshotâ€™s action ID and generation. A navigation or DOM change can invalidate an earlier handle. Take another snapshot and choose the control again. Never replay a mutating click solely because its reply was interrupted.</p>
+</section>
+<section
+ id="errors"><h2>Handle failures and close the session</h2>
+<ul><li><code>RESOURCE_ISOLATION_UNAVAILABLE</code> means Fidelity cannot obtain the required aggregate quotas. Have the operator review the supported host setup.</li><li><code>TIMEOUT</code> retires the worker and session. Create a new session. Do not assume earlier authenticated state remains available.</li><li><code>STALE_ACTION_ID</code> requires a fresh snapshot and current handles.</li><li>Print the error code for diagnosis. Avoid logging cookies, credentials or complete private pages.</li></ul>
+<p>Use the context manager for both successful tasks and exceptions. Its exit closes the owned browser. Tabs inside one session share ephemeral state. Separate sessions have separate contexts.</p>
+<p>Network destination validation and SSRF restrictions remain enabled. Do not add an unrestricted private-network allowlist. Local test fixtures need an operator-controlled, narrow exception for the specific owned network.</p>
+<p>For long pages, consult the quickstartâ€™s token-budget and cursor protocol. A single chunk may have a continuation cursor. Collect every chunk required by the task before interpreting the result as complete.</p>
+</section>
+<section
+ id="next"><h2>Continue with the documented contract</h2>
+<ul><li><a href="../mcp-browser-server/">Connect the AeroBrowse MCP browser server</a></li><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">Read the full agent quickstart</a></li><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/docs/ENGINE_PARITY.md">Check Python and native engine support</a></li><li><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/SECURITY.md">Review isolation and network boundaries</a></li></ul>
+<p>AeroBrowseâ€™s agent snapshots serve a different task from a general browser-testing framework. Use <a href="https://playwright.dev/python/">Playwright</a> or <a href="https://www.selenium.dev/documentation/">Selenium</a> documentation when you need their testing or cross-browser APIs. Choose based on required behavior and verified output.</p>
+</section>
+</main>
+<footer
+><a href="/">AeroBrowse home</a><a href="https://github.com/k39139215-gif/aerobrowse/blob/main/AGENT_QUICKSTART.md">Source quickstart</a><span>Open source Â· MIT licensed</span></footer>
+</body></html>
