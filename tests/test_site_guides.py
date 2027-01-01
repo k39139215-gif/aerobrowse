@@ -155,6 +155,7 @@ class GuideTests(unittest.TestCase):
             {"browser_navigate", "browser_capabilities", "browser_close"} <= functions
         )
 
+    def test_sensitive_setup_and_runtime_limits_remain_explicit(self):
         for slug in SLUGS:
             text = (DOCS / "guides" / slug / "index.html").read_text()
             for term in ("Linux", "Bubblewrap", "cgroup", "TIMEOUT", "SSRF"):
